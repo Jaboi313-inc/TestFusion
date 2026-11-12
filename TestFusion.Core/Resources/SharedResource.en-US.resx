@@ -840,4 +840,10 @@
   <data name="PDFSelectAtLeastOneTest" xml:space="preserve">
     <value>Select at least one test</value>
   </data>
+  <data name="PDFSelectRedTests" xml:space="preserve">
+    <value>Select red tests</value>
+  </data>
+  <data name="PDFSelectGreenOrWorseTests" xml:space="preserve">
+    <value>Select green or worse</value>
+  </data>
 </root>

@@ -840,4 +840,10 @@
   <data name="PDFSelectAtLeastOneTest" xml:space="preserve">
     <value>Selecteer minimaal één test</value>
   </data>
+  <data name="PDFSelectRedTests" xml:space="preserve">
+    <value>Tests met rood selecteren</value>
+  </data>
+  <data name="PDFSelectGreenOrWorseTests" xml:space="preserve">
+    <value>Groen en slechter selecteren</value>
+  </data>
 </root>
