@@ -846,4 +846,16 @@
   <data name="PDFSelectGreenOrWorseTests" xml:space="preserve">
     <value>Select green or worse</value>
   </data>
+  <data name="SettingsAnalysisResultIndicatorMode" xml:space="preserve">
+    <value>Test result display</value>
+  </data>
+  <data name="SettingsAnalysisResultIndicatorModeDescription" xml:space="preserve">
+    <value>Determines how test results are displayed in the analysis test selector</value>
+  </data>
+  <data name="SettingsAnalysisResultIndicatorModeColorBlocks" xml:space="preserve">
+    <value>Color blocks</value>
+  </data>
+  <data name="SettingsAnalysisResultIndicatorModeStatusIcons" xml:space="preserve">
+    <value>Status icons</value>
+  </data>
 </root>

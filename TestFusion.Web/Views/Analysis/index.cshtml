@@ -11,6 +11,7 @@
 
 @{
     ViewData["Title"] = Localizer["PageTitleAnalysis"];
+
     var selectedLayoutMode = Model.Settings.PdfDefaultLayoutMode;
     var requestedLayoutMode = Context.Request.Query["layoutMode"].FirstOrDefault();
 
@@ -22,6 +23,8 @@
     var showDebugInformation = Model.Settings.ShowDebugInformation;
     var groupTestsByBaseName = Model.Settings.GroupTestsByBaseName;
     var showFullySkippedTests = Model.Settings.ShowFullySkippedTests;
+    var useStatusIcons = Model.Settings.AnalysisResultIndicatorMode == AnalysisResultIndicatorModeEnum.StatusIcons;
+
     var matchCustomerName = Model.Settings.MatchCustomerName;
     var matchCustomerPhone = Model.Settings.MatchCustomerPhone;
     var matchCustomerMail = Model.Settings.MatchCustomerMail;
@@ -44,6 +47,7 @@
         .ToList();
 
     var orderedInjectors = customerGroups.SelectMany(group => group.Injectors).ToList();
+
     var customerSegmentStartIndexes = new HashSet<int>();
     var customerStartIndex = 0;
 
@@ -73,9 +77,11 @@
     public string NormalizeTestName(string name, bool groupTestsByBaseName)
     {
         var normalizedName = name.Replace(" : SKIPPED", "").Trim();
+
         if (!groupTestsByBaseName) return normalizedName;
 
         var separatorIndex = normalizedName.IndexOf(':');
+
         return separatorIndex >= 0 ? normalizedName[..separatorIndex].Trim() : normalizedName;
     }
 
@@ -347,6 +353,7 @@
         }
 
         result.Details.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Message, right.Message));
+
         return result;
     }
 
@@ -400,7 +407,8 @@
             {
                 differences.Add(
                     $"{localizer["AnalysisValidationDetailTankPosition"]} {position} — {localizer["AnalysisValidationDetailTankCount"]}: " +
-                    $"{referenceSubTests.Count} ≠ {otherSubTests.Count}");
+                    $"{referenceSubTests.Count} ≠ " +
+                    $"{otherSubTests.Count}");
 
                 continue;
             }
@@ -524,6 +532,7 @@
     private string DisplayComparisonValue(string? value)
     {
         var normalized = NormalizeComparisonValue(value);
+
         return string.IsNullOrWhiteSpace(normalized) ? "-" : normalized;
     }
 
@@ -531,6 +540,7 @@
     {
         var customerName = string.IsNullOrWhiteSpace(injector.Data.CustomerName) ? "-" : NormalizeComparisonValue(injector.Data.CustomerName);
         var dateTime = TimeZoneService.FormatForUser(injector.Data.TimeOffTesting, "dd-MM-yyyy HH:mm");
+
         return $"{customerName} - {dateTime}";
     }
 
@@ -569,6 +579,23 @@
         var decoded = System.Net.WebUtility.HtmlDecode(withoutHtml);
 
         return System.Text.RegularExpressions.Regex.Replace(decoded, @"\s+", " ").Trim();
+    }
+
+    private string GetResultIconPath(int resultColor)
+    {
+        return resultColor switch
+        {
+            5 => "~/images/test-results/result-blue.png",
+            6 => "~/images/test-results/result-green.png",
+            _ => "~/images/test-results/result-red.png"
+        };
+    }
+
+    private string GetStatusIconPath(bool isSkipped)
+    {
+        return isSkipped
+            ? "~/images/test-results/result-skipped.png"
+            : "~/images/test-results/result-empty.png";
     }
 
     public bool IsFullySkippedTest(TestModel test, List<TestResultViewModel> injectors, bool groupTestsByBaseName)
@@ -753,17 +780,24 @@
 
                                                             <span class="analysis-pdf-test-injector-colors"
                                                                   title="@injectorTitle">
-
                                                                 @if (selectorTanks.Count == 0)
                                                                 {
                                                                     var blockTitle = injectorTestIsSkipped
-                                                                        ? $"{testKey} - {injectorTitle} - {Localizer["TestSkipped"]}"
-                                                                        : $"{testKey} - {injectorTitle}";
+                                                                        ? $"{testKey} - {injectorTitle} - {Localizer["TestSkipped"]}{Localizer["SymbolDot"]}"
+                                                                        : $"{testKey} - {injectorTitle} - {Localizer["TestNoResults"]}{Localizer["SymbolDot"]}";
 
                                                                     <button type="button"
-                                                                            class="analysis-pdf-test-color analysis-pdf-test-color-link @(injectorTestIsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty")"
+                                                                            class="analysis-pdf-test-color analysis-pdf-test-color-link @(injectorTestIsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty") @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
                                                                             data-scroll-target="@scrollTarget"
-                                                                            title="@blockTitle"></button>
+                                                                            title="@blockTitle"
+                                                                            aria-label="@blockTitle">
+                                                                        @if (useStatusIcons)
+                                                                        {
+                                                                            <img src="@Url.Content(GetStatusIconPath(injectorTestIsSkipped))"
+                                                                                 class="analysis-pdf-test-result-icon"
+                                                                                 alt="" />
+                                                                        }
+                                                                    </button>
                                                                 }
                                                                 else
                                                                 {
@@ -771,12 +805,20 @@
                                                                     {
                                                                         if (injectorTestIsSkipped)
                                                                         {
-                                                                            var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestSkipped"]}";
+                                                                            var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestSkipped"]}{Localizer["SymbolDot"]}";
 
                                                                             <button type="button"
-                                                                                    class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-skipped"
+                                                                                    class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-skipped @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
                                                                                     data-scroll-target="@scrollTarget"
-                                                                                    title="@blockTitle"></button>
+                                                                                    title="@blockTitle"
+                                                                                    aria-label="@blockTitle">
+                                                                                @if (useStatusIcons)
+                                                                                {
+                                                                                    <img src="@Url.Content("~/images/test-results/result-skipped.png")"
+                                                                                         class="analysis-pdf-test-result-icon"
+                                                                                         alt="" />
+                                                                                }
+                                                                            </button>
                                                                         }
                                                                         else
                                                                         {
@@ -785,21 +827,39 @@
                                                                                 .SelectMany(injectorTest => injectorTest.SubTests)
                                                                                 .FirstOrDefault(subTest => subTest.TankName == selectorTank.TankName);
 
-                                                                            var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName}";
-
-                                                                            if (tankResult == null)
+                                                                            if (tankResult == null || tankResult.Results == null || tankResult.Results.Count == 0)
                                                                             {
+                                                                                var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestNoResults"]}{Localizer["SymbolDot"]}";
+
                                                                                 <button type="button"
-                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-empty"
+                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-empty @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
                                                                                         data-scroll-target="@scrollTarget"
-                                                                                        title="@blockTitle"></button>
+                                                                                        title="@blockTitle"
+                                                                                        aria-label="@blockTitle">
+                                                                                    @if (useStatusIcons)
+                                                                                    {
+                                                                                        <img src="@Url.Content("~/images/test-results/result-empty.png")"
+                                                                                             class="analysis-pdf-test-result-icon"
+                                                                                             alt="" />
+                                                                                    }
+                                                                                </button>
                                                                             }
                                                                             else
                                                                             {
+                                                                                var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName}";
+
                                                                                 <button type="button"
-                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link result-@tankResult.ResultColor"
+                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link result-@tankResult.ResultColor @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
                                                                                         data-scroll-target="@scrollTarget"
-                                                                                        title="@blockTitle"></button>
+                                                                                        title="@blockTitle"
+                                                                                        aria-label="@blockTitle">
+                                                                                    @if (useStatusIcons)
+                                                                                    {
+                                                                                        <img src="@Url.Content(GetResultIconPath(tankResult.ResultColor))"
+                                                                                             class="analysis-pdf-test-result-icon"
+                                                                                             alt="" />
+                                                                                    }
+                                                                                </button>
                                                                             }
                                                                         }
                                                                     }
@@ -1038,6 +1098,7 @@
                 @for (var injectorIndex = 0; injectorIndex < orderedInjectors.Count; injectorIndex++)
                 {
                     var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
+
                     <th class="@segmentClass"></th>
                 }
             </tr>

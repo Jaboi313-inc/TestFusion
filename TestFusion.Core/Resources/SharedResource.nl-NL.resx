@@ -846,4 +846,16 @@
   <data name="PDFSelectGreenOrWorseTests" xml:space="preserve">
     <value>Groen en slechter selecteren</value>
   </data>
+  <data name="SettingsAnalysisResultIndicatorMode" xml:space="preserve">
+    <value>Weergave testresultaten</value>
+  </data>
+  <data name="SettingsAnalysisResultIndicatorModeDescription" xml:space="preserve">
+    <value>Bepaalt hoe testresultaten worden weergegeven in de testselectie van de analyse</value>
+  </data>
+  <data name="SettingsAnalysisResultIndicatorModeColorBlocks" xml:space="preserve">
+    <value>Kleurblokken</value>
+  </data>
+  <data name="SettingsAnalysisResultIndicatorModeStatusIcons" xml:space="preserve">
+    <value>Statusiconen</value>
+  </data>
 </root>

@@ -175,6 +175,26 @@
                                     </span>
                                 </label>
 
+                                <div class="settings-field">
+                                    <label asp-for="AnalysisResultIndicatorMode">
+                                        @Localizer["SettingsAnalysisResultIndicatorMode"]
+                                    </label>
+
+                                    <select asp-for="AnalysisResultIndicatorMode"
+                                            class="form-select">
+                                        @foreach (var indicatorMode in Enum.GetValues<AnalysisResultIndicatorModeEnum>())
+                                        {
+                                            <option value="@indicatorMode">
+                                                @Localizer[$"SettingsAnalysisResultIndicatorMode{indicatorMode}"]
+                                            </option>
+                                        }
+                                    </select>
+
+                                    <small>
+                                        @Localizer["SettingsAnalysisResultIndicatorModeDescription"]@Localizer["SymbolDot"]
+                                    </small>
+                                </div>
+
                                 <div class="settings-option-group">
                                     <label class="settings-checkbox">
                                         <input asp-for="AnalysisValidationEnabled"

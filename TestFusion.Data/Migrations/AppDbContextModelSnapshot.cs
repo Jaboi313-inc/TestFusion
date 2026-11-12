@@ -30,6 +30,9 @@ namespace TestFusion.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AnalysisResultIndicatorMode")
+                        .HasColumnType("integer");
+
                     b.Property<int>("AnalysisValidationDisplayMode")
                         .HasColumnType("integer");
 

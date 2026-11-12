@@ -314,6 +314,24 @@
     background-color: #d9dde1;
 }
 
+.analysis-pdf-test-color.analysis-pdf-test-icon-mode {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    overflow: visible;
+    background: transparent !important;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+}
+
+.analysis-pdf-test-result-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
 #pdf-download-button:disabled {
     cursor: not-allowed;
     opacity: 0.65;
@@ -642,6 +660,18 @@ table.table {
 .result-6 {
     background-color: #00AB4F;
     color: #FFFFFF;
+}
+
+.analysis-pdf-test-icon-mode.result-1,
+.analysis-pdf-test-icon-mode.result-2,
+.analysis-pdf-test-icon-mode.result-3,
+.analysis-pdf-test-icon-mode.result-4,
+.analysis-pdf-test-icon-mode.result-5,
+.analysis-pdf-test-icon-mode.result-6,
+.analysis-pdf-test-icon-mode.result-7,
+.analysis-pdf-test-icon-mode.result-8 {
+    background: transparent !important;
+    color: inherit;
 }
 
 @media (max-width: 1100px) {

@@ -365,3 +365,4 @@ FodyWeavers.xsd
 /TestFusion.Web/playwright-session
 /TestFusion.Services/playwright-session
 /DataProtectionKeys
+/TestFusion.Web/wwwroot/images/test-results

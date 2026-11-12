@@ -10,6 +10,7 @@ public class SettingsViewModel {
     public bool ShowFullySkippedTests { get; set; }
     public bool AnalysisValidationEnabled { get; set; }
     public AnalysisValidationDisplayModeEnum AnalysisValidationDisplayMode { get; set; }
+    public AnalysisResultIndicatorModeEnum AnalysisResultIndicatorMode { get; set; }
     public bool MatchCustomerName { get; set; }
     public bool MatchCustomerPhone { get; set; }
     public bool MatchCustomerMail { get; set; }

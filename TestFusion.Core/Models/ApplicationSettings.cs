@@ -13,6 +13,7 @@ public class ApplicationSettings {
     private const bool DefaultShowFullySkippedTests = true;
     private const bool DefaultAnalysisValidationEnabled = true;
     private const AnalysisValidationDisplayModeEnum DefaultAnalysisValidationDisplayMode = AnalysisValidationDisplayModeEnum.OnlyWhenInvalid;
+    private const AnalysisResultIndicatorModeEnum DefaultAnalysisResultIndicatorMode = AnalysisResultIndicatorModeEnum.ColorBlocks;
     private const bool DefaultMatchCustomerName = true;
     private const bool DefaultMatchCustomerPhone = true;
     private const bool DefaultMatchCustomerMail = true;
@@ -29,6 +30,7 @@ public class ApplicationSettings {
     public bool ShowFullySkippedTests { get; set; }
     public bool AnalysisValidationEnabled { get; set; }
     public AnalysisValidationDisplayModeEnum AnalysisValidationDisplayMode { get; set; }
+    public AnalysisResultIndicatorModeEnum AnalysisResultIndicatorMode { get; set; }
     public bool MatchCustomerName { get; set; }
     public bool MatchCustomerPhone { get; set; }
     public bool MatchCustomerMail { get; set; }
@@ -48,6 +50,7 @@ public class ApplicationSettings {
         ShowFullySkippedTests = DefaultShowFullySkippedTests;
         AnalysisValidationEnabled = DefaultAnalysisValidationEnabled;
         AnalysisValidationDisplayMode = DefaultAnalysisValidationDisplayMode;
+        AnalysisResultIndicatorMode = DefaultAnalysisResultIndicatorMode;
         MatchCustomerName = DefaultMatchCustomerName;
         MatchCustomerPhone = DefaultMatchCustomerPhone;
         MatchCustomerMail = DefaultMatchCustomerMail;
