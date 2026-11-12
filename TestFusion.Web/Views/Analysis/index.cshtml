@@ -46,9 +46,7 @@
         })
         .ToList();
 
-    var orderedInjectors = customerGroups
-        .SelectMany(group => group.Injectors)
-        .ToList();
+    var orderedInjectors = customerGroups.SelectMany(group => group.Injectors).ToList();
 
     var customerSegmentStartIndexes = new HashSet<int>();
     var customerStartIndex = 0;
@@ -76,87 +74,43 @@
 }
 
 @functions {
-    public string NormalizeTestName(
-        string name,
-        bool groupTestsByBaseName)
+    public string NormalizeTestName(string name, bool groupTestsByBaseName)
     {
-        var normalizedName =
-            name.Replace(" : SKIPPED", "").Trim();
+        var normalizedName = name.Replace(" : SKIPPED", "").Trim();
 
-        if (!groupTestsByBaseName)
-            return normalizedName;
+        if (!groupTestsByBaseName) return normalizedName;
 
-        var separatorIndex =
-            normalizedName.IndexOf(':');
+        var separatorIndex = normalizedName.IndexOf(':');
 
-        return separatorIndex >= 0
-            ? normalizedName[..separatorIndex].Trim()
-            : normalizedName;
+        return separatorIndex >= 0 ? normalizedName[..separatorIndex].Trim() : normalizedName;
     }
 
-    public string GetCustomerKey(
-        string? name,
-        string? phone,
-        string? mail,
-        string? notes,
-        bool matchName,
-        bool matchPhone,
-        bool matchMail,
-        bool matchNotes)
+    public string GetCustomerKey(string? name, string? phone, string? mail, string? notes, bool matchName, bool matchPhone, bool matchMail, bool matchNotes)
     {
         var values = new List<string>();
 
-        if (matchName)
-            values.Add(
-                "NAME:" +
-                NormalizeCustomerValue(name));
+        if (matchName) values.Add("NAME:" + NormalizeCustomerValue(name));
 
-        if (matchPhone)
-            values.Add(
-                "PHONE:" +
-                NormalizeCustomerValue(phone));
+        if (matchPhone) values.Add("PHONE:" + NormalizeCustomerValue(phone));
 
-        if (matchMail)
-            values.Add(
-                "MAIL:" +
-                NormalizeCustomerValue(mail));
+        if (matchMail) values.Add("MAIL:" + NormalizeCustomerValue(mail));
 
-        if (matchNotes)
-            values.Add(
-                "NOTES:" +
-                NormalizeCustomerValue(notes));
+        if (matchNotes) values.Add("NOTES:" + NormalizeCustomerValue(notes));
 
-        return string.Join(
-            "\u001F",
-            values);
+        return string.Join("\u001F", values);
     }
 
-    private string NormalizeCustomerValue(
-        string? value)
+    private string NormalizeCustomerValue(string? value)
     {
-        if (value == null)
-            return "<NULL>";
+        if (value == null) return "<NULL>";
 
-        var withoutHtml =
-            System.Text.RegularExpressions.Regex.Replace(
-                value,
-                "<.*?>",
-                " ");
+        var withoutHtml = System.Text.RegularExpressions.Regex.Replace(value, "<.*?>", " ");
 
-        var decoded =
-            System.Net.WebUtility.HtmlDecode(
-                withoutHtml);
+        var decoded = System.Net.WebUtility.HtmlDecode(withoutHtml);
 
-        var normalized =
-            System.Text.RegularExpressions.Regex
-                .Replace(
-                    decoded,
-                    @"\s+",
-                    " ")
-                .Trim();
+        var normalized = System.Text.RegularExpressions.Regex.Replace(decoded, @"\s+", " ").Trim();
 
-        if (normalized.Length == 0)
-            return "<EMPTY>";
+        if (normalized.Length == 0) return "<EMPTY>";
 
         return normalized.ToUpperInvariant();
     }
@@ -180,19 +134,13 @@
         public TestModel Test { get; init; } = null!;
     }
 
-    public ComparisonValidationResult ValidateComparison(
-        List<TestResultViewModel> injectors,
-        IStringLocalizer<SharedResource> localizer,
-        bool groupTestsByBaseName)
+    public ComparisonValidationResult ValidateComparison(List<TestResultViewModel> injectors, IStringLocalizer<SharedResource> localizer, bool groupTestsByBaseName)
     {
-        var result =
-            new ComparisonValidationResult();
+        var result = new ComparisonValidationResult();
 
-        if (injectors.Count <= 1)
-            return result;
+        if (injectors.Count <= 1) return result;
 
-        var referenceInjector =
-            injectors[0];
+        var referenceInjector = injectors[0];
 
         var partNumberMismatches =
             injectors
@@ -336,10 +284,7 @@
             if (firstAvailableTest == null)
                 continue;
 
-            var displayName =
-                NormalizeTestName(
-                    firstAvailableTest.TestName,
-                    groupTestsByBaseName);
+            var displayName = NormalizeTestName(firstAvailableTest.TestName, groupTestsByBaseName);
 
             var missingInjectors =
                 availableTests
@@ -536,8 +481,7 @@
                         canonicalTestName].Value +
                     localizer["SymbolDot"].Value);
 
-                var referenceDefinition =
-                    definitionGroups[0].First();
+                var referenceDefinition = definitionGroups[0].First();
 
                 foreach (
                     var entry in
@@ -547,11 +491,7 @@
                             group =>
                                 group))
                 {
-                    var differences =
-                        GetSubTestDefinitionDifferences(
-                            referenceDefinition.Test,
-                            entry.Test,
-                            localizer);
+                    var differences = GetSubTestDefinitionDifferences(referenceDefinition.Test, entry.Test, localizer);
 
                     foreach (var difference in differences)
                     {
@@ -583,8 +523,7 @@
         return result;
     }
 
-    private string GetSubTestDefinitionSignature(
-        TestModel test)
+    private string GetSubTestDefinitionSignature(TestModel test)
     {
         return string.Join(
             "||",
@@ -625,13 +564,9 @@
                                 subTest.ProcentText))));
     }
 
-    private List<string> GetSubTestDefinitionDifferences(
-        TestModel referenceTest,
-        TestModel otherTest,
-        IStringLocalizer<SharedResource> localizer)
+    private List<string> GetSubTestDefinitionDifferences(TestModel referenceTest, TestModel otherTest, IStringLocalizer<SharedResource> localizer)
     {
-        var differences =
-            new List<string>();
+        var differences = new List<string>();
 
         var positions =
             referenceTest.SubTests
@@ -691,11 +626,9 @@
                 i < referenceSubTests.Count;
                 i++)
             {
-                var reference =
-                    referenceSubTests[i];
+                var reference = referenceSubTests[i];
 
-                var other =
-                    otherSubTests[i];
+                var other = otherSubTests[i];
 
                 AddDifference(
                     differences,
@@ -812,13 +745,7 @@
         return differences;
     }
 
-    private void AddDifference(
-        List<string> differences,
-        int position,
-        IStringLocalizer<SharedResource> localizer,
-        string field,
-        string referenceValue,
-        string otherValue)
+    private void AddDifference(List<string> differences, int position, IStringLocalizer<SharedResource> localizer, string field, string referenceValue, string otherValue)
     {
         if (
             !string.Equals(
@@ -832,8 +759,7 @@
         }
     }
 
-    private List<string> GetDistinctValues(
-        IEnumerable<string?> values)
+    private List<string> GetDistinctValues(IEnumerable<string?> values)
     {
         return values
             .Select(DisplayComparisonValue)
@@ -842,11 +768,9 @@
             .ToList();
     }
 
-    private string DisplayComparisonValue(
-        string? value)
+    private string DisplayComparisonValue(string? value)
     {
-        var normalized =
-            NormalizeComparisonValue(value);
+        var normalized = NormalizeComparisonValue(value);
 
         return string.IsNullOrWhiteSpace(
             normalized)
@@ -854,50 +778,28 @@
                 : normalized;
     }
 
-    private string GetInjectorComparisonName(
-        TestResultViewModel injector)
+    private string GetInjectorComparisonName(TestResultViewModel injector)
     {
-        var customerName =
-            string.IsNullOrWhiteSpace(
-                injector.Data.CustomerName)
-                ? "-"
-                : NormalizeComparisonValue(
-                    injector.Data.CustomerName);
+        var customerName = string.IsNullOrWhiteSpace(injector.Data.CustomerName) ? "-" : NormalizeComparisonValue(injector.Data.CustomerName);
 
-        var dateTime =
-            TimeZoneService.FormatForUser(
-                injector.Data.TimeOffTesting,
-                "dd-MM-yyyy HH:mm");
+        var dateTime = TimeZoneService.FormatForUser(injector.Data.TimeOffTesting, "dd-MM-yyyy HH:mm");
 
         return $"{customerName} - {dateTime}";
     }
 
-    private string GetGeneralValidationTargetId(
-        TestResultViewModel injector)
+    private string GetGeneralValidationTargetId(TestResultViewModel injector)
     {
-        return
-            $"comparison-general-injector-" +
-            $"{GetInjectorTargetKey(injector)}";
+        return $"comparison-general-injector-" + $"{GetInjectorTargetKey(injector)}";
     }
 
-    private string GetValidationTargetId(
-        int testId,
-        TestResultViewModel injector)
+    private string GetValidationTargetId(int testId, TestResultViewModel injector)
     {
-        return
-            $"comparison-test-{testId}-injector-" +
-            $"{GetInjectorTargetKey(injector)}";
+        return $"comparison-test-{testId}-injector-" + $"{GetInjectorTargetKey(injector)}";
     }
 
-    private string GetInjectorTargetKey(
-        TestResultViewModel injector)
+    private string GetInjectorTargetKey(TestResultViewModel injector)
     {
-        var rawValue =
-            !string.IsNullOrWhiteSpace(
-                injector.Data.Id)
-                ? injector.Data.Id
-                : $"{injector.Data.CustomerName}-" +
-                  $"{injector.Data.TimeOffTesting:yyyyMMddHHmmssfff}";
+        var rawValue = !string.IsNullOrWhiteSpace(injector.Data.Id) ? injector.Data.Id : $"{injector.Data.CustomerName}-" + $"{injector.Data.TimeOffTesting:yyyyMMddHHmmssfff}";
 
         return
             System.Text.RegularExpressions.Regex.Replace(
@@ -906,9 +808,7 @@
                 "-");
     }
 
-    private bool ComparisonValueEquals(
-        string? first,
-        string? second)
+    private bool ComparisonValueEquals(string? first, string? second)
     {
         return string.Equals(
             NormalizeComparisonValue(first),
@@ -916,21 +816,14 @@
             StringComparison.OrdinalIgnoreCase);
     }
 
-    private string NormalizeComparisonValue(
-        string? value)
+    private string NormalizeComparisonValue(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;
 
-        var withoutHtml =
-            System.Text.RegularExpressions.Regex.Replace(
-                value,
-                "<.*?>",
-                " ");
+        var withoutHtml = System.Text.RegularExpressions.Regex.Replace(value, "<.*?>", " ");
 
-        var decoded =
-            System.Net.WebUtility.HtmlDecode(
-                withoutHtml);
+        var decoded = System.Net.WebUtility.HtmlDecode(withoutHtml);
 
         return
             System.Text.RegularExpressions.Regex
@@ -1025,94 +918,142 @@
                             <div class="analysis-pdf-test-selector-divider"></div>
 
                             <div class="analysis-pdf-test-selector-list">
-                                @foreach (var test in displayTests)
-                                {
-                                    var testKey = NormalizeTestName(test.TestName, groupTestsByBaseName);
+                                <div class="analysis-pdf-test-selector-content">
+                                    @if (customerGroups.Count > 1)
+                                    {
+                                        var separatorOffset = 0;
 
-                                    var selectorTanks = orderedInjectors
-                                        .SelectMany(injector => injector.Data.Tests)
-                                        .Where(injectorTest =>
-                                            NormalizeTestName(
-                                                injectorTest.TestName,
-                                                groupTestsByBaseName) ==
-                                            testKey &&
-                                            injectorTest.TestStatus != 1)
-                                        .SelectMany(injectorTest => injectorTest.SubTests)
-                                        .GroupBy(subTest => subTest.TankName)
-                                        .Select(group => group.First())
-                                        .OrderBy(subTest => subTest.TankPosition)
-                                        .ThenBy(subTest => subTest.TankName)
-                                        .ToList();
-
-                                    <label class="analysis-pdf-test-selector-item">
-                                        <input type="checkbox"
-                                               class="analysis-pdf-test-checkbox"
-                                               name="selectedTests"
-                                               value="@testKey"
-                                               checked />
-
-                                        <span class="analysis-pdf-test-name">@testKey</span>
-
-                                        <span class="analysis-pdf-test-colors">
-                                            @foreach (var injector in orderedInjectors)
+                                        <div class="analysis-pdf-test-customer-separators" aria-hidden="true">
+                                            @for (var customerGroupIndex = 0; customerGroupIndex < customerGroups.Count - 1; customerGroupIndex++)
                                             {
-                                                var injectorTestsForSelection = injector.Data.Tests
-                                                    .Where(injectorTest =>
-                                                        NormalizeTestName(
-                                                            injectorTest.TestName,
-                                                            groupTestsByBaseName) ==
-                                                        testKey)
-                                                    .ToList();
+                                                var customerGroup = customerGroups[customerGroupIndex];
+                                                var customerGroupWidth = customerGroup.Injectors.Count * 16 + Math.Max(0, customerGroup.Injectors.Count - 1) * 4;
 
-                                                var injectorTestIsSkipped =
-                                                    injectorTestsForSelection.Count > 0 &&
-                                                    injectorTestsForSelection.All(injectorTest =>
-                                                        injectorTest.TestStatus == 1);
+                                                separatorOffset += customerGroupWidth;
 
-                                                var injectorTitle = GetInjectorComparisonName(injector);
+                                                var separatorLeft = 196 + separatorOffset + customerGroupIndex * 12 + 5;
 
-                                                <span class="analysis-pdf-test-injector-colors"
-                                                      title="@injectorTitle">
-                                                    @if (selectorTanks.Count == 0)
-                                                    {
-                                                        <span class="analysis-pdf-test-color @(injectorTestIsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty")"
-                                                              title="@(injectorTestIsSkipped ? $"{injectorTitle} - {Localizer["TestSkipped"]}" : injectorTitle)"></span>
-                                                    }
-                                                    else
-                                                    {
-                                                        @foreach (var selectorTank in selectorTanks)
+                                                <span class="analysis-pdf-test-customer-separator"
+                                                      style="left: @(separatorLeft)px"></span>
+                                            }
+                                        </div>
+
+                                        <div class="analysis-pdf-test-customer-header">
+                                            <span></span>
+                                            <span></span>
+
+                                            <span class="analysis-pdf-test-customer-groups">
+                                                @foreach (var customerGroup in customerGroups)
+                                                {
+                                                    var selectorCustomerName = string.IsNullOrWhiteSpace(customerGroup.Injectors[0].Data.CustomerName)
+                                                        ? "-"
+                                                        : customerGroup.Injectors[0].Data.CustomerName;
+
+                                                    var customerGroupWidth = customerGroup.Injectors.Count * 16 + Math.Max(0, customerGroup.Injectors.Count - 1) * 4;
+
+                                                    <span class="analysis-pdf-test-customer-label"
+                                                          style="width: @(customerGroupWidth)px"
+                                                          title="@selectorCustomerName">
+                                                        @selectorCustomerName
+                                                    </span>
+                                                }
+                                            </span>
+                                        </div>
+                                    }
+
+                                    @foreach (var test in displayTests)
+                                    {
+                                        var testKey = NormalizeTestName(test.TestName, groupTestsByBaseName);
+                                        var selectorTanks = orderedInjectors
+                                            .SelectMany(injector => injector.Data.Tests)
+                                            .Where(injectorTest =>
+                                                NormalizeTestName(
+                                                    injectorTest.TestName,
+                                                    groupTestsByBaseName) ==
+                                                testKey &&
+                                                injectorTest.TestStatus != 1)
+                                            .SelectMany(injectorTest => injectorTest.SubTests)
+                                            .GroupBy(subTest => subTest.TankName)
+                                            .Select(group => group.First())
+                                            .OrderBy(subTest => subTest.TankPosition)
+                                            .ThenBy(subTest => subTest.TankName)
+                                            .ToList();
+
+                                        <label class="analysis-pdf-test-selector-item">
+                                            <input type="checkbox"
+                                                   class="analysis-pdf-test-checkbox"
+                                                   name="selectedTests"
+                                                   value="@testKey"
+                                                   checked />
+
+                                            <span class="analysis-pdf-test-name">@testKey</span>
+
+                                            <span class="analysis-pdf-test-colors">
+                                                @foreach (var customerGroup in customerGroups)
+                                                {
+                                                    <span class="analysis-pdf-test-customer-colors">
+                                                        @foreach (var injector in customerGroup.Injectors)
                                                         {
-                                                            if (injectorTestIsSkipped)
-                                                            {
-                                                                <span class="analysis-pdf-test-color analysis-pdf-test-color-skipped"
-                                                                      title="@($"{injectorTitle} - {selectorTank.TankName} - {Localizer["TestSkipped"]}")"></span>
-                                                            }
-                                                            else
-                                                            {
-                                                                var tankResult = injectorTestsForSelection
-                                                                    .Where(injectorTest => injectorTest.TestStatus != 1)
-                                                                    .SelectMany(injectorTest => injectorTest.SubTests)
-                                                                    .FirstOrDefault(subTest =>
-                                                                        subTest.TankName == selectorTank.TankName);
+                                                            var injectorTestsForSelection = injector.Data.Tests
+                                                                .Where(injectorTest =>
+                                                                    NormalizeTestName(
+                                                                        injectorTest.TestName,
+                                                                        groupTestsByBaseName) ==
+                                                                    testKey)
+                                                                .ToList();
 
-                                                                if (tankResult == null)
+                                                            var injectorTestIsSkipped =
+                                                                injectorTestsForSelection.Count > 0 &&
+                                                                injectorTestsForSelection.All(injectorTest =>
+                                                                    injectorTest.TestStatus == 1);
+
+                                                            var injectorTitle = GetInjectorComparisonName(injector);
+
+                                                            <span class="analysis-pdf-test-injector-colors"
+                                                                  title="@injectorTitle">
+                                                                @if (selectorTanks.Count == 0)
                                                                 {
-                                                                    <span class="analysis-pdf-test-color analysis-pdf-test-color-empty"
-                                                                          title="@($"{injectorTitle} - {selectorTank.TankName}")"></span>
+                                                                    <span class="analysis-pdf-test-color @(injectorTestIsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty")"
+                                                                          title="@(injectorTestIsSkipped ? $"{injectorTitle} - {Localizer["TestSkipped"]}" : injectorTitle)"></span>
                                                                 }
                                                                 else
                                                                 {
-                                                                    <span class="analysis-pdf-test-color result-@tankResult.ResultColor"
-                                                                          title="@($"{injectorTitle} - {selectorTank.TankName}")"></span>
+                                                                    @foreach (var selectorTank in selectorTanks)
+                                                                    {
+                                                                        if (injectorTestIsSkipped)
+                                                                        {
+                                                                            <span class="analysis-pdf-test-color analysis-pdf-test-color-skipped"
+                                                                                  title="@($"{injectorTitle} - {selectorTank.TankName} - {Localizer["TestSkipped"]}")"></span>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            var tankResult = injectorTestsForSelection
+                                                                                .Where(injectorTest => injectorTest.TestStatus != 1)
+                                                                                .SelectMany(injectorTest => injectorTest.SubTests)
+                                                                                .FirstOrDefault(subTest =>
+                                                                                    subTest.TankName == selectorTank.TankName);
+
+                                                                            if (tankResult == null)
+                                                                            {
+                                                                                <span class="analysis-pdf-test-color analysis-pdf-test-color-empty"
+                                                                                      title="@($"{injectorTitle} - {selectorTank.TankName}")"></span>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <span class="analysis-pdf-test-color result-@tankResult.ResultColor"
+                                                                                      title="@($"{injectorTitle} - {selectorTank.TankName}")"></span>
+                                                                            }
+                                                                        }
+                                                                    }
                                                                 }
-                                                            }
+                                                            </span>
                                                         }
-                                                    }
-                                                </span>
-                                            }
-                                        </span>
-                                    </label>
-                                }
+                                                    </span>
+                                                }
+                                            </span>
+                                        </label>
+                                    }
+                                </div>
                             </div>
                         </div>
                     </details>
@@ -1190,7 +1131,6 @@
 
     <table class="table table-bordered table-striped analysis-table">
         <thead>
-            <!-- General information -->
             <tr id="comparison-general-info"
                 class="info-row analysis-scroll-target">
 
@@ -1225,8 +1165,7 @@
 
                 @foreach (var customerGroup in customerGroups)
                 {
-                    var customer =
-                        customerGroup.Injectors[0].Data;
+                    var customer = customerGroup.Injectors[0].Data;
 
                     <th class="info-column customer-segment-start"
                         colspan="@customerGroup.Injectors.Count">
@@ -1283,7 +1222,6 @@
                 }
             </tr>
 
-            <!-- Injector information -->
             <tr>
                 <th class="info-row">
                     <br />
@@ -1310,14 +1248,9 @@
                     injectorIndex < orderedInjectors.Count;
                     injectorIndex++)
                 {
-                    var injector =
-                        orderedInjectors[injectorIndex];
+                    var injector = orderedInjectors[injectorIndex];
 
-                    var segmentClass =
-                        customerSegmentStartIndexes.Contains(
-                            injectorIndex)
-                            ? "customer-segment-start"
-                            : "";
+                    var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
                     <th id="@GetGeneralValidationTargetId(injector)"
                         class="injector-info @segmentClass analysis-scroll-target">
@@ -1356,7 +1289,6 @@
                 }
             </tr>
 
-            <!-- Test / tank header -->
             <tr>
                 <th>
                     <br />
@@ -1372,11 +1304,7 @@
                     injectorIndex < orderedInjectors.Count;
                     injectorIndex++)
                 {
-                    var segmentClass =
-                        customerSegmentStartIndexes.Contains(
-                            injectorIndex)
-                            ? "customer-segment-start"
-                            : "";
+                    var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
                     <th class="@segmentClass"></th>
                 }
@@ -1386,10 +1314,7 @@
         <tbody>
             @foreach (var test in displayTests)
             {
-                var normalizedTest =
-                    NormalizeTestName(
-                        test.TestName,
-                        groupTestsByBaseName);
+                var normalizedTest = NormalizeTestName(test.TestName, groupTestsByBaseName);
 
                 var injectorTests =
                     orderedInjectors
@@ -1433,7 +1358,6 @@
                                 g.First())
                         .ToList();
 
-                <!-- Test header -->
                 <tr id="comparison-test-@test.TestId"
                     class="test-header analysis-scroll-target">
 
@@ -1460,19 +1384,11 @@
                         injectorIndex < orderedInjectors.Count;
                         injectorIndex++)
                     {
-                        var injector =
-                            orderedInjectors[injectorIndex];
+                        var injector = orderedInjectors[injectorIndex];
 
-                        var segmentClass =
-                            customerSegmentStartIndexes.Contains(
-                                injectorIndex)
-                                ? "customer-segment-start"
-                                : "";
+                        var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
-                        var validationTargetId =
-                            GetValidationTargetId(
-                                test.TestId,
-                                injector);
+                        var validationTargetId = GetValidationTargetId(test.TestId, injector);
 
                         <td id="@validationTargetId"
                             class="@segmentClass analysis-scroll-target">
@@ -1494,13 +1410,8 @@
                             i < injectorTests.Count;
                             i++)
                         {
-                            var injectorTest =
-                                injectorTests[i];
-
-                            var segmentClass =
-                                customerSegmentStartIndexes.Contains(i)
-                                    ? "customer-segment-start"
-                                    : "";
+                            var injectorTest = injectorTests[i];
+                            var segmentClass = customerSegmentStartIndexes.Contains(i) ? "customer-segment-start" : "";
 
                             if (
                                 injectorTest == null ||
@@ -1529,10 +1440,7 @@
                             i < orderedInjectors.Count;
                             i++)
                         {
-                            var segmentClass =
-                                customerSegmentStartIndexes.Contains(i)
-                                    ? "customer-segment-start"
-                                    : "";
+                            var segmentClass = customerSegmentStartIndexes.Contains(i) ? "customer-segment-start" : "";
 
                             <td class="skipped-cell @segmentClass">
                                 <strong>
@@ -1545,18 +1453,13 @@
 
                 @if (hasAnyNonSkippedTest)
                 {
-                    <!-- Tank / result rows -->
                     @foreach (var tank in tankSubData)
                     {
                         <tr class="tank-row">
-                            <!-- Tank information -->
                             <td>
                                 @{
-                                    var average =
-                                        (tank.Min + tank.Max) / 2;
-
-                                    var tolerance =
-                                        average - tank.Min;
+                                    var average = (tank.Min + tank.Max) / 2;
+                                    var tolerance = average - tank.Min;
                                 }
 
                                 <strong>
@@ -1585,20 +1488,13 @@
                                 </small>
                             </td>
 
-                            <!-- Injector results -->
                             @for (
                                 var injectorIndex = 0;
                                 injectorIndex < orderedInjectors.Count;
                                 injectorIndex++)
                             {
-                                var injector =
-                                    orderedInjectors[injectorIndex];
-
-                                var segmentClass =
-                                    customerSegmentStartIndexes.Contains(
-                                        injectorIndex)
-                                        ? "customer-segment-start"
-                                        : "";
+                                var injector = orderedInjectors[injectorIndex];
+                                var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
                                 var injectorTest =
                                     injector.NormalizedTests
@@ -1670,14 +1566,8 @@
                                             actualTest != null &&
                                             actualSub != null)
                                         {
-                                            var debugAverage =
-                                                (actualSub.Min +
-                                                 actualSub.Max) /
-                                                2;
-
-                                            var debugTolerance =
-                                                debugAverage -
-                                                actualSub.Min;
+                                            var debugAverage = (actualSub.Min + actualSub.Max) / 2;
+                                            var debugTolerance = debugAverage - actualSub.Min;
 
                                             <div>
                                                 <strong>
@@ -1737,17 +1627,11 @@
                                         }
 
                                         @{
-                                            var results =
-                                                sub.Results;
+                                            var results = sub.Results;
+                                            var resultMinCalculated = results.Min();
 
-                                            var resultMinCalculated =
-                                                results.Min();
-
-                                            var resultAverageCalculated =
-                                                results.Average();
-
-                                            var resultMaxCalculated =
-                                                results.Max();
+                                            var resultAverageCalculated = results.Average();
+                                            var resultMaxCalculated = results.Max();
 
                                             <div>
                                                 <strong>
