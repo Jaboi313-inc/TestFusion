@@ -128,7 +128,7 @@
     width: max-content;
     min-width: 390px;
     max-width: calc(100vw - 24px);
-    max-height: 420px;
+    max-height: calc(100vh - 100px);
     overflow: hidden;
     background: #fff;
     color: #212529;
@@ -155,7 +155,7 @@
     width: max-content;
     min-width: 100%;
     max-width: 100%;
-    max-height: 340px;
+    max-height: calc(100vh - 180px);
     margin: 0;
     padding: 8px 0;
     overflow-x: auto;
@@ -224,7 +224,7 @@
 }
 
 .analysis-pdf-test-color-empty {
-    background-color: #fff;
+    background-color: #d9dde1;
 }
 
 #pdf-download-button:disabled {
@@ -648,6 +648,11 @@ table.table {
         left: 0;
         right: auto;
         max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 100px);
+    }
+
+    .analysis-pdf-test-selector-list {
+        max-height: calc(100vh - 180px);
     }
 
     .analysis-validation-toast {
