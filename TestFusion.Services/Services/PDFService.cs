@@ -1,9 +1,11 @@
-﻿using Microsoft.Extensions.Localization;
+﻿
+using Microsoft.Extensions.Localization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using TestFusion.Core;
 using TestFusion.Core.Enums;
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.WebModels;
 
@@ -334,6 +336,8 @@ public static class PDFService {
 
         container.Column(column => {
             var normalizedTest = NormalizeTestName(test.TestName, groupTestsByBaseName);
+            var partBrand = model.Injectors[injectorIndexes[0]].Data.PartBrand;
+            var descriptionKey = TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand);
 
             var injectorTests = injectorIndexes
                 .Select(index => model.Injectors[index].NormalizedTests
@@ -359,16 +363,24 @@ public static class PDFService {
                 .Border(1)
                 .Background(Colors.Grey.Lighten3)
                 .Padding(6)
-                .Column(header => {
-                    header.Item()
-                        .Text(normalizedTest)
-                        .Bold()
-                        .FontSize(10);
+                .Row(row => {
+                    row.ConstantItem(115)
+                        .Column(header => {
+                            header.Item()
+                                .Text(normalizedTest)
+                                .Bold()
+                                .FontSize(10);
 
-                    header.Item()
-                        .Text(
-                            $"{localizer["TestType"]}: " +
-                            $"{(string.IsNullOrWhiteSpace(test.TestType) ? "-" : test.TestType)}");
+                            header.Item()
+                                .Text($"{localizer["TestType"]}: {(string.IsNullOrWhiteSpace(test.TestType) ? "-" : test.TestType)}");
+                        });
+
+                    if (descriptionKey != null) {
+                        row.RelativeItem()
+                            .PaddingLeft(10)
+                            .Text(localizer[descriptionKey].Value + localizer["SymbolDot"].Value)
+                            .FontColor(Colors.Black);
+                    }
                 });
 
             if (hasAnyNonSkippedTest) {
