@@ -2,6 +2,7 @@
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
 @using TestFusion.Core.Enums
+@using TestFusion.Core.Helpers
 @using TestFusion.Core.Interfaces
 @using TestFusion.Core.Models.TestResult
 @using TestFusion.Core.Models.WebModels
@@ -47,6 +48,7 @@
         .ToList();
 
     var orderedInjectors = customerGroups.SelectMany(group => group.Injectors).ToList();
+    var partBrand = orderedInjectors.FirstOrDefault()?.Data.PartBrand;
 
     var customerSegmentStartIndexes = new HashSet<int>();
     var customerStartIndex = 0;
@@ -1108,6 +1110,7 @@
             @foreach (var test in displayTests)
             {
                 var normalizedTest = NormalizeTestName(test.TestName, groupTestsByBaseName);
+                var descriptionKey = TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand);
 
                 var injectorTests = orderedInjectors
                     .Select(injector => injector.NormalizedTests
@@ -1127,17 +1130,24 @@
                 <tr id="comparison-test-@test.TestId"
                     class="test-header analysis-scroll-target">
                     <td>
-                        <div>
-                            <strong>
-                                @normalizedTest
-                            </strong>
+                        <div class="analysis-test-header-content">
+                            <div class="analysis-test-header-main">
+                                <strong>
+                                    @normalizedTest
+                                </strong>
 
-                            <br />
+                                <small>
+                                    @Localizer["TestType"]:
+                                    @(string.IsNullOrWhiteSpace(test.TestType) ? "-" : test.TestType)
+                                </small>
+                            </div>
 
-                            <small>
-                                @Localizer["TestType"]:
-                                @(string.IsNullOrWhiteSpace(test.TestType) ? "-" : test.TestType)
-                            </small>
+                            @if (descriptionKey != null)
+                            {
+                                <small class="analysis-test-description">
+                                    @Localizer[descriptionKey]@Localizer["SymbolDot"]
+                                </small>
+                            }
                         </div>
                     </td>
 

@@ -858,4 +858,49 @@
   <data name="SettingsAnalysisResultIndicatorModeStatusIcons" xml:space="preserve">
     <value>Status icons</value>
   </data>
+  <data name="TestDescriptionR2LC" xml:space="preserve">
+    <value>Resistance, inductance and capacitance test for the electrical actuator</value>
+  </data>
+  <data name="TestDescriptionCFL" xml:space="preserve">
+    <value>Checks for internal and external leaks</value>
+  </data>
+  <data name="TestDescriptionNLT" xml:space="preserve">
+    <value>High-pressure nozzle leakage test</value>
+  </data>
+  <data name="TestDescriptionIVM" xml:space="preserve">
+    <value>Injector volume measurement test for full load, part load, emissions, low load and pre/post injection</value>
+  </data>
+  <data name="TestDescriptionIVMADF" xml:space="preserve">
+    <value>Injector volume measurement performance ramp using multiple test points and pressure points</value>
+  </data>
+  <data name="TestDescriptionRSP" xml:space="preserve">
+    <value>Injector nozzle response time test</value>
+  </data>
+  <data name="TestDescriptionSPR" xml:space="preserve">
+    <value>Dynamic spray test under all testing conditions up to 2800 bar</value>
+  </data>
+  <data name="TestDescriptionMIM" xml:space="preserve">
+    <value>Multiple injection metering test with up to 8 programmable delay and overlap times</value>
+  </data>
+  <data name="TestDescriptionANOP" xml:space="preserve">
+    <value>Automatic nozzle opening pressure test</value>
+  </data>
+  <data name="TestDescriptionLKT" xml:space="preserve">
+    <value>Static backleak measurement test</value>
+  </data>
+  <data name="TestDescriptionDensoFullLoad" xml:space="preserve">
+    <value>Full load test</value>
+  </data>
+  <data name="TestDescriptionDensoMediumLoad" xml:space="preserve">
+    <value>Medium load test</value>
+  </data>
+  <data name="TestDescriptionDensoPilotPreInjection" xml:space="preserve">
+    <value>Pilot / pre-injection test</value>
+  </data>
+  <data name="TestDescriptionDensoEmission" xml:space="preserve">
+    <value>Emission test</value>
+  </data>
+  <data name="TestDescriptionDensoIdleLowLoad" xml:space="preserve">
+    <value>Idle / low-load test</value>
+  </data>
 </root>

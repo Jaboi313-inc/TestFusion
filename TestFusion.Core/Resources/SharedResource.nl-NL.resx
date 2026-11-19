@@ -858,4 +858,49 @@
   <data name="SettingsAnalysisResultIndicatorModeStatusIcons" xml:space="preserve">
     <value>Statusiconen</value>
   </data>
+  <data name="TestDescriptionR2LC" xml:space="preserve">
+    <value>Test van weerstand, inductantie en capaciteit van de elektrische actuator</value>
+  </data>
+  <data name="TestDescriptionCFL" xml:space="preserve">
+    <value>Controle op interne en externe lekkages</value>
+  </data>
+  <data name="TestDescriptionNLT" xml:space="preserve">
+    <value>Hogedruktest op lekkage van de verstuivernaald</value>
+  </data>
+  <data name="TestDescriptionIVM" xml:space="preserve">
+    <value>Meting van de inspuithoeveelheid bij vollast, deellast, emissie, lage belasting en voor-/nainspuiting</value>
+  </data>
+  <data name="TestDescriptionIVMADF" xml:space="preserve">
+    <value>Prestatiemeting van de inspuithoeveelheid over meerdere meet- en drukpunten</value>
+  </data>
+  <data name="TestDescriptionRSP" xml:space="preserve">
+    <value>Responstijdtest van de verstuivernaald</value>
+  </data>
+  <data name="TestDescriptionSPR" xml:space="preserve">
+    <value>Dynamische sproeitest onder alle testcondities tot 2800 bar</value>
+  </data>
+  <data name="TestDescriptionMIM" xml:space="preserve">
+    <value>Meting van meerdere inspuitingen met maximaal 8 programmeerbare vertraging- en overlaptijden</value>
+  </data>
+  <data name="TestDescriptionANOP" xml:space="preserve">
+    <value>Automatische test van de openingsdruk van de verstuivernaald</value>
+  </data>
+  <data name="TestDescriptionLKT" xml:space="preserve">
+    <value>Statische retourlekmeting</value>
+  </data>
+  <data name="TestDescriptionDensoFullLoad" xml:space="preserve">
+    <value>Vollasttest</value>
+  </data>
+  <data name="TestDescriptionDensoMediumLoad" xml:space="preserve">
+    <value>Test bij middelhoge belasting</value>
+  </data>
+  <data name="TestDescriptionDensoPilotPreInjection" xml:space="preserve">
+    <value>Pilot-/voorinspuitingstest</value>
+  </data>
+  <data name="TestDescriptionDensoEmission" xml:space="preserve">
+    <value>Emissietest</value>
+  </data>
+  <data name="TestDescriptionDensoIdleLowLoad" xml:space="preserve">
+    <value>Stationair-/lage-belastingstest</value>
+  </data>
 </root>
