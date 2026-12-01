@@ -33,12 +33,12 @@ public class HomeController : Controller {
         const string cookieName = "TestFusion.ResultLimit";
 
         var totalCount = await _db.TestReports.CountAsync();
-        var storedResultLimitSettings = await _db.ApplicationSettings
+        var applicationSettings = await _db.ApplicationSettings
             .AsNoTracking()
             .Where(x => x.Id == 1)
-            .Select(x => x.ResultLimitSettingsJson)
+            .Select(x => new { x.ResultLimitSettingsJson, x.SamePartNumberGroupGapMinutes })
             .FirstOrDefaultAsync();
-        var resultLimitSettings = ResultLimitSettings.FromJson(storedResultLimitSettings);
+        var resultLimitSettings = ResultLimitSettings.FromJson(applicationSettings?.ResultLimitSettingsJson);
         var allowedLimits = ResultLimitOptionBuilder.Create(totalCount, resultLimitSettings);
 
         int selectedLimit;
@@ -147,6 +147,8 @@ public class HomeController : Controller {
         ViewBag.ResultLimitOptions = allowedLimits;
         ViewBag.TotalCount = totalCount;
         ViewBag.HasActiveFilters = hasActiveFilters;
+        ViewBag.SamePartNumberGroupGapMinutes = TestSelectionWindow.Normalize(
+            applicationSettings?.SamePartNumberGroupGapMinutes ?? TestSelectionWindow.DefaultMinutes);
 
         return View(items);
     }

@@ -987,4 +987,22 @@
 	<data name="SettingsResultLimitsPreviewDropdown" xml:space="preserve">
     <value>Dropdown</value>
   </data>
+	<data name="SettingsSectionTestSelection" xml:space="preserve">
+    <value>Testselectie</value>
+  </data>
+	<data name="SettingsTestSelectionDescription" xml:space="preserve">
+    <value>Stel de tijdsgrens in voor het selecteren van tests met hetzelfde onderdeelnummer</value>
+  </data>
+	<data name="SettingsSelectionWindowValue" xml:space="preserve">
+    <value>Tijdsduur</value>
+  </data>
+	<data name="SettingsSelectionWindowUnit" xml:space="preserve">
+    <value>Tijdseenheid</value>
+  </data>
+	<data name="SettingsSelectionWindowDescription" xml:space="preserve">
+    <value>Tests met hetzelfde onderdeelnummer worden samen geselecteerd als de tijd tussen twee opeenvolgende tests niet groter is dan de ingestelde periode (maximaal 365 dagen)</value>
+  </data>
+	<data name="SettingsSelectionWindowInvalid" xml:space="preserve">
+    <value>Vul een geldige tijdsduur in tussen 1 minuut en 365 dagen</value>
+  </data>
 </root>

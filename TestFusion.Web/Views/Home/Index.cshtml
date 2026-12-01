@@ -1,6 +1,7 @@
 ﻿@using System.Globalization
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
+@using TestFusion.Core.Models
 @using TestFusion.Core.Interfaces
 @inject ITimeZoneService TimeZoneService
 @inject IStringLocalizer<SharedResource> Localizer
@@ -83,7 +84,10 @@
     var differentPartNumberMessage =
         $"{Localizer["ErrorDiffirentInjectorPartNumber"].Value}{Localizer["SymbolDot"].Value}";
 
-    const int samePartNumberGroupGapMinutes = 60 * 24 * 7;
+    var samePartNumberGroupGapMinutes =
+        ViewBag.SamePartNumberGroupGapMinutes is int configuredMinutes && configuredMinutes > 0
+            ? configuredMinutes
+            : TestSelectionWindow.DefaultMinutes;
 
     var timeGroupById =
         new Dictionary<string, int>();

@@ -25,6 +25,7 @@ public class SettingsService : ISettingsService {
 
     public async Task<SettingsViewModel> GetForEditAsync() {
         var settings = await GetSettingsAsync();
+        var selectionWindow = TestSelectionWindow.ToDisplay(settings.SamePartNumberGroupGapMinutes);
         return new SettingsViewModel {
             ShowDebugInformation = settings.ShowDebugInformation,
             GroupTestsByBaseName = settings.GroupTestsByBaseName,
@@ -39,6 +40,8 @@ public class SettingsService : ISettingsService {
             MatchCustomerNotes = settings.MatchCustomerNotes,
             PdfDefaultLayoutMode = settings.PdfDefaultLayoutMode,
             PdfMaxInjectorsPerPage = settings.PdfMaxInjectorsPerPage,
+            SamePartNumberGroupGapValue = selectionWindow.Value,
+            SamePartNumberGroupGapUnit = selectionWindow.Unit,
             NavigationPages = GetNavigationPages(settings),
             ResultLimitSettings = ResultLimitSettings.FromJson(settings.ResultLimitSettingsJson),
             CurrentTestReportCount = await _dbContext.TestReports.CountAsync(),
@@ -61,6 +64,11 @@ public class SettingsService : ISettingsService {
         LogSettingChange("Match customer notes", settings.MatchCustomerNotes, model.MatchCustomerNotes);
         LogSettingChange("PDF default layout mode", settings.PdfDefaultLayoutMode, model.PdfDefaultLayoutMode);
         LogSettingChange("PDF injectors per page", settings.PdfMaxInjectorsPerPage, model.PdfMaxInjectorsPerPage);
+        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
+            throw new ArgumentException("SettingsSelectionWindowInvalid", nameof(model));
+        }
+        var selectionWindowMinutes = (int)TestSelectionWindow.ToMinutes(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit);
+        LogSettingChange("Same part number selection window (minutes)", settings.SamePartNumberGroupGapMinutes, selectionWindowMinutes);
 
         settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
         settings.ShowFullySkippedTests = model.ShowFullySkippedTests;
@@ -74,6 +82,7 @@ public class SettingsService : ISettingsService {
         settings.MatchCustomerNotes = model.MatchCustomerNotes;
         settings.PdfDefaultLayoutMode = model.PdfDefaultLayoutMode;
         settings.PdfMaxInjectorsPerPage = model.PdfMaxInjectorsPerPage;
+        settings.SamePartNumberGroupGapMinutes = selectionWindowMinutes;
 
         var resultLimitSettingsError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
         if (resultLimitSettingsError != null) { throw new ArgumentException(resultLimitSettingsError, nameof(model)); }

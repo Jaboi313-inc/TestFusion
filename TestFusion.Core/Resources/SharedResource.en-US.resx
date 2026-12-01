@@ -987,4 +987,22 @@
 	<data name="SettingsResultLimitsPreviewDropdown" xml:space="preserve">
     <value>Dropdown</value>
   </data>
+	<data name="SettingsSectionTestSelection" xml:space="preserve">
+    <value>Test selection</value>
+  </data>
+	<data name="SettingsTestSelectionDescription" xml:space="preserve">
+    <value>Set the time window for selecting tests with the same part number</value>
+  </data>
+	<data name="SettingsSelectionWindowValue" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+	<data name="SettingsSelectionWindowUnit" xml:space="preserve">
+    <value>Time unit</value>
+  </data>
+	<data name="SettingsSelectionWindowDescription" xml:space="preserve">
+    <value>Tests with the same part number are selected together when the gap between consecutive tests does not exceed this period (maximum 365 days)</value>
+  </data>
+	<data name="SettingsSelectionWindowInvalid" xml:space="preserve">
+    <value>Enter a valid duration between 1 minute and 365 days</value>
+  </data>
 </root>

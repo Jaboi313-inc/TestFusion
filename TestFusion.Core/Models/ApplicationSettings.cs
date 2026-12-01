@@ -7,6 +7,7 @@ public class ApplicationSettings {
     public const int MinPdfInjectorsPerPage = 1;
     public const int MaxPdfInjectorsPerPage = 10;
     public const int DefaultPdfMaxInjectorsPerPage = 8;
+    public const int DefaultSamePartNumberGroupGapMinutes = TestSelectionWindow.DefaultMinutes;
 
     private const bool DefaultShowDebugInformation = false;
     private const bool DefaultGroupTestsByBaseName = true;
@@ -37,6 +38,7 @@ public class ApplicationSettings {
     public bool MatchCustomerNotes { get; set; }
     public PdfLayoutModeEnum PdfDefaultLayoutMode { get; set; }
     public int PdfMaxInjectorsPerPage { get; set; }
+    public int SamePartNumberGroupGapMinutes { get; set; }
 
     [Column(TypeName = "jsonb")]
     public string? PageNavigationSettingsJson { get; set; }
@@ -61,6 +63,7 @@ public class ApplicationSettings {
         MatchCustomerNotes = DefaultMatchCustomerNotes;
         PdfDefaultLayoutMode = DefaultPdfLayoutMode;
         PdfMaxInjectorsPerPage = DefaultPdfMaxInjectorsPerPage;
+        SamePartNumberGroupGapMinutes = DefaultSamePartNumberGroupGapMinutes;
         PageNavigationSettingsJson = null;
         ResultLimitSettingsJson = ResultLimitSettings.ToJson(ResultLimitSettings.CreateDefault());
     }

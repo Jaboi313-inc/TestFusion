@@ -24,6 +24,8 @@ public class SettingsViewModel {
         ErrorMessage = "SettingsPdfMaxInjectorsPerPageRangeError")]
     public int PdfMaxInjectorsPerPage { get; set; }
 
+    public int SamePartNumberGroupGapValue { get; set; } = 7;
+    public TestSelectionTimeUnit SamePartNumberGroupGapUnit { get; set; } = TestSelectionTimeUnit.Days;
     public ResultLimitSettings ResultLimitSettings { get; set; } = ResultLimitSettings.CreateDefault();
     public int CurrentTestReportCount { get; set; }
     public Dictionary<string, PageNavigationSettings> NavigationPages { get; set; } = [];

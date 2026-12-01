@@ -24,7 +24,9 @@ public class SettingsController : Controller {
             .Where(page => !page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(page => page.Key, page => page.Value, StringComparer.OrdinalIgnoreCase);
 
-        model.ReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        model.ReturnUrl = string.IsNullOrWhiteSpace(returnUrl)
+            ? null
+            : Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 
         return View(model);
     }
@@ -32,6 +34,11 @@ public class SettingsController : Controller {
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(SettingsViewModel model) {
+        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
+            const string errorKey = "SettingsSelectionWindowInvalid";
+            ModelState.AddModelError(nameof(model.SamePartNumberGroupGapValue), _localizer?[errorKey].Value ?? errorKey);
+        }
+
         var resultLimitError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
         if (resultLimitError != null) {
             ModelState.AddModelError(nameof(model.ResultLimitSettings), _localizer?[resultLimitError].Value ?? resultLimitError);
@@ -68,7 +75,9 @@ public class SettingsController : Controller {
         TempData["SuccessDuration"] = 6000;
 
         return RedirectToAction(nameof(Index), new {
-            returnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null
+            returnUrl = string.IsNullOrWhiteSpace(returnUrl)
+                ? null
+                : Url.IsLocalUrl(returnUrl) ? returnUrl : null
         });
     }
 }

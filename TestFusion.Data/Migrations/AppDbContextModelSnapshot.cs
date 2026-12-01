@@ -72,6 +72,9 @@ namespace TestFusion.Data.Migrations
                     b.Property<string>("ResultLimitSettingsJson")
                         .HasColumnType("jsonb");
 
+                    b.Property<int>("SamePartNumberGroupGapMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("ShowDebugInformation")
                         .HasColumnType("boolean");
 

@@ -956,3 +956,18 @@
 .settings-result-limit-table td:nth-child(3) {
     width: auto;
 }
+
+.settings-selection-window-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+    .settings-selection-window-fields .settings-field select {
+        min-width: 150px;
+        padding: 8px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: #fff;
+    }
