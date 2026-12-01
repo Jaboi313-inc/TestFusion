@@ -912,4 +912,79 @@
 	<data name="AnalysisTestDescriptionInfo" xml:space="preserve">
     <value>Toon testomschrijving</value>
   </data>
+	<data name="SettingsSectionResultLimits" xml:space="preserve">
+    <value>Resultatenweergave</value>
+  </data>
+	<data name="SettingsResultLimitsDescription" xml:space="preserve">
+    <value>Beheer de aantallen in de dropdown op de overzichtspagina</value>
+  </data>
+	<data name="SettingsResultLimitsMaximum" xml:space="preserve">
+    <value>Maximaal aantal keuzes</value>
+  </data>
+	<data name="SettingsResultLimitsMaximumDescription" xml:space="preserve">
+    <value>Tussen 2 en 10 keuzes, inclusief Alles; Alles blijft altijd beschikbaar</value>
+  </data>
+	<data name="SettingsResultLimitsRules" xml:space="preserve">
+    <value>Grensregels</value>
+  </data>
+	<data name="SettingsResultLimitsRulesDescription" xml:space="preserve">
+    <value>Kies vanaf hoeveel resultaten een nieuwe stapgrootte geldt. De beginwaarde wordt automatisch bepaald</value>
+  </data>
+	<data name="SettingsResultLimitsFrom" xml:space="preserve">
+    <value>Vanaf aantal resultaten</value>
+  </data>
+	<data name="SettingsResultLimitsStart" xml:space="preserve">
+    <value>Extra vanaf</value>
+  </data>
+	<data name="SettingsResultLimitsStep" xml:space="preserve">
+    <value>Stapgrootte</value>
+  </data>
+	<data name="SettingsResultLimitsAddRule" xml:space="preserve">
+    <value>Regel toevoegen</value>
+  </data>
+	<data name="SettingsResultLimitsRemoveRule" xml:space="preserve">
+    <value>Regel verwijderen</value>
+  </data>
+	<data name="SettingsResultLimitsPreview" xml:space="preserve">
+    <value>Live voorbeeld</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewDescription" xml:space="preserve">
+    <value>De tabel laat direct zien welke aantallen beschikbaar zijn bij verschillende totalen, inclusief het huidige aantal uit de database</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewTotal" xml:space="preserve">
+    <value>Totaal resultaten</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewError" xml:space="preserve">
+    <value>Controleer de regels: elke grens moet uniek zijn, beginnen bij 0 en een positieve stapgrootte hebben</value>
+  </data>
+	<data name="SettingsResultLimitsErrorMaximum" xml:space="preserve">
+    <value>Kies tussen 2 en 10 dropdownopties</value>
+  </data>
+	<data name="SettingsResultLimitsErrorRules" xml:space="preserve">
+    <value>Geef minimaal 1 en maximaal 20 grensregels op</value>
+  </data>
+	<data name="SettingsResultLimitsErrorInitialRule" xml:space="preserve">
+    <value>Er moet een grensregel vanaf 0 resultaten zijn</value>
+  </data>
+	<data name="SettingsResultLimitsErrorRuleValues" xml:space="preserve">
+    <value>Gebruik niet-negatieve grenzen en een positieve stapgrootte</value>
+  </data>
+	<data name="SettingsResultLimitsErrorDuplicateRules" xml:space="preserve">
+    <value>Iedere grenswaarde mag maar één keer voorkomen</value>
+  </data>
+	<data name="SettingsResultLimitsDragRule" xml:space="preserve">
+    <value>Versleep om de regel te verplaatsen; gebruik pijltje omhoog of omlaag met het toetsenbord</value>
+  </data>
+	<data name="SettingsResultLimitsInsertBelow" xml:space="preserve">
+    <value>Regel hieronder toevoegen</value>
+  </data>
+	<data name="SettingsResultLimitsOrderHint" xml:space="preserve">
+    <value>Versleep regels met het handvat of gebruik de pijltjestoetsen. Met + voeg je een regel tussen bestaande regels toe. De grens Vanaf totaal wordt bij verplaatsen automatisch aangepast</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewCurrent" xml:space="preserve">
+    <value>Huidig</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewDropdown" xml:space="preserve">
+    <value>Dropdown</value>
+  </data>
 </root>

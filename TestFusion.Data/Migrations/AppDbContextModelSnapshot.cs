@@ -69,6 +69,9 @@ namespace TestFusion.Data.Migrations
                     b.Property<int>("PdfMaxInjectorsPerPage")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ResultLimitSettingsJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<bool>("ShowDebugInformation")
                         .HasColumnType("boolean");
 

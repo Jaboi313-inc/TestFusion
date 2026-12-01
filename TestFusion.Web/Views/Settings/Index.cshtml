@@ -93,6 +93,11 @@
                         @Localizer["SettingsSectionPdfExport"]
                     </a>
 
+                    <a href="#settings-result-limits"
+                       class="settings-navigation-main">
+                        @Localizer["SettingsSectionResultLimits"]
+                    </a>
+
                     <a href="#settings-navigation"
                        class="settings-navigation-main">
                         @Localizer["SettingsSectionNavigation"]
@@ -340,6 +345,98 @@
                                         ]@Localizer["SymbolDot"]
                                     </small>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="settings-result-limits"
+                         class="settings-section">
+                    <div class="settings-section-header">
+                        <h2>@Localizer["SettingsSectionResultLimits"]</h2>
+                        <p>@Localizer["SettingsResultLimitsDescription"]@Localizer["SymbolDot"]</p>
+                    </div>
+
+                    <div class="settings-section-content">
+                        <div class="settings-result-limit-general">
+                            <div class="settings-field">
+                                <label asp-for="ResultLimitSettings.MaxOptions">@Localizer["SettingsResultLimitsMaximum"]</label>
+                                <input asp-for="ResultLimitSettings.MaxOptions" type="number" min="2" max="10" />
+                                <small>@Localizer["SettingsResultLimitsMaximumDescription"]@Localizer["SymbolDot"]</small>
+                            </div>
+                        </div>
+
+                        <div class="settings-result-limit-rules-header">
+                            <div>
+                                <h3>@Localizer["SettingsResultLimitsRules"]</h3>
+                                <p>@Localizer["SettingsResultLimitsRulesDescription"]@Localizer["SymbolDot"]</p>
+                                <p class="settings-result-limit-order-hint">@Localizer["SettingsResultLimitsOrderHint"]@Localizer["SymbolDot"]</p>
+                            </div>
+                            <button type="button" class="btn settings-result-limit-add" id="result-limit-add-rule">@Localizer["SettingsResultLimitsAddRule"]</button>
+                        </div>
+
+                        <div class="settings-result-limit-table-wrapper">
+                            <table class="settings-result-limit-table">
+                                <thead>
+                                    <tr>
+                                        <th class="settings-result-limit-drag-cell"></th>
+                                        <th>@Localizer["SettingsResultLimitsFrom"]</th>
+                                        <th>@Localizer["SettingsResultLimitsStep"]</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="result-limit-rules">
+                                    @for (var i = 0; i < Model.ResultLimitSettings.Rules.Count; i++)
+                                    {
+                                        <tr class="result-limit-rule">
+                                            <td class="settings-result-limit-drag-cell">
+                                                <button type="button" class="settings-result-limit-drag" draggable="true" title="@Localizer["SettingsResultLimitsDragRule"]" aria-label="@Localizer["SettingsResultLimitsDragRule"]"><span aria-hidden="true">⋮⋮</span></button>
+                                            </td>
+                                            <td><input asp-for="ResultLimitSettings.Rules[i].FromTotal" type="number" min="0" aria-label="@Localizer["SettingsResultLimitsFrom"]" /></td>
+                                            <td><input asp-for="ResultLimitSettings.Rules[i].Step" type="number" min="1" aria-label="@Localizer["SettingsResultLimitsStep"]" /></td>
+                                            <td class="settings-result-limit-actions">
+                                                <button type="button" class="settings-result-limit-insert" title="@Localizer["SettingsResultLimitsInsertBelow"]" aria-label="@Localizer["SettingsResultLimitsInsertBelow"]">+</button>
+                                                <button type="button" class="settings-result-limit-remove" title="@Localizer["SettingsResultLimitsRemoveRule"]" aria-label="@Localizer["SettingsResultLimitsRemoveRule"]">@Localizer["SymbolCross"]</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <template id="result-limit-rule-template">
+                            <tr class="result-limit-rule">
+                                <td class="settings-result-limit-drag-cell">
+                                    <button type="button" class="settings-result-limit-drag" draggable="true" title="@Localizer["SettingsResultLimitsDragRule"]" aria-label="@Localizer["SettingsResultLimitsDragRule"]"><span aria-hidden="true">⋮⋮</span></button>
+                                </td>
+                                <td><input name="ResultLimitSettings.Rules[__INDEX__].FromTotal" type="number" min="0" aria-label="@Localizer["SettingsResultLimitsFrom"]" value="0" /></td>
+                                <td><input name="ResultLimitSettings.Rules[__INDEX__].Step" type="number" min="1" aria-label="@Localizer["SettingsResultLimitsStep"]" value="250" /></td>
+                                <td class="settings-result-limit-actions">
+                                    <button type="button" class="settings-result-limit-insert" title="@Localizer["SettingsResultLimitsInsertBelow"]" aria-label="@Localizer["SettingsResultLimitsInsertBelow"]">+</button>
+                                    <button type="button" class="settings-result-limit-remove" title="@Localizer["SettingsResultLimitsRemoveRule"]" aria-label="@Localizer["SettingsResultLimitsRemoveRule"]">@Localizer["SymbolCross"]</button>
+                                </td>
+                            </tr>
+                        </template>
+
+                        <span asp-validation-for="ResultLimitSettings" class="settings-field-error"></span>
+
+                        <div class="settings-result-limit-preview" id="result-limit-preview"
+                             data-current-total="@Model.CurrentTestReportCount"
+                             data-current-label="@Localizer["SettingsResultLimitsPreviewCurrent"]"
+                             data-invalid-message="@Localizer["SettingsResultLimitsPreviewError"]"
+                             data-all-label="@Localizer["All"]">
+                            <h3>@Localizer["SettingsResultLimitsPreview"]</h3>
+                            <p>@Localizer["SettingsResultLimitsPreviewDescription"]@Localizer["SymbolDot"]</p>
+                            <div class="settings-result-limit-preview-table-wrapper">
+                                <table class="settings-result-limit-preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">@Localizer["SettingsResultLimitsPreviewTotal"]</th>
+                                            <th scope="col">@Localizer["SettingsResultLimitsPreviewDropdown"]</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="result-limit-preview-rows" aria-live="polite"></tbody>
+                                </table>
                             </div>
                         </div>
                     </div>

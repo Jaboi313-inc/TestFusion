@@ -11,11 +11,7 @@ public class HomeController : Controller {
     private readonly ISyncService _sync;
     private readonly ITimeZoneService _timeZoneService;
 
-        public HomeController(
-            AppDbContext db,
-            ISyncService sync,
-            ITimeZoneService timeZoneService)
-        {
+    public HomeController(AppDbContext db, ISyncService sync, ITimeZoneService timeZoneService) {
         _db = db;
         _sync = sync;
         _timeZoneService = timeZoneService;
@@ -37,7 +33,13 @@ public class HomeController : Controller {
         const string cookieName = "TestFusion.ResultLimit";
 
         var totalCount = await _db.TestReports.CountAsync();
-        var allowedLimits = CreateResultLimitOptions(totalCount);
+        var storedResultLimitSettings = await _db.ApplicationSettings
+            .AsNoTracking()
+            .Where(x => x.Id == 1)
+            .Select(x => x.ResultLimitSettingsJson)
+            .FirstOrDefaultAsync();
+        var resultLimitSettings = ResultLimitSettings.FromJson(storedResultLimitSettings);
+        var allowedLimits = ResultLimitOptionBuilder.Create(totalCount, resultLimitSettings);
 
         int selectedLimit;
 
@@ -58,7 +60,7 @@ public class HomeController : Controller {
             selectedLimit = savedLimit;
         }
         else {
-            selectedLimit = allowedLimits.FirstOrDefault(limit => limit >= 50);
+            selectedLimit = allowedLimits.Contains(50) ? 50 : allowedLimits.FirstOrDefault();
         }
 
         var hasActiveFilters =
@@ -147,45 +149,6 @@ public class HomeController : Controller {
         ViewBag.HasActiveFilters = hasActiveFilters;
 
         return View(items);
-    }
-
-    private static List<int> CreateResultLimitOptions(int totalCount) {
-        const int maxNumberOptions = 4;
-        const int smallThreshold = 100;
-        const int mediumThreshold = 250;
-
-        if (totalCount <= smallThreshold) {
-            return new[] { 25, 50, 75 }.Where(limit => limit < totalCount).ToList();
-        }
-
-        if (totalCount <= mediumThreshold) {
-            var options = new[] { 25, 50, 100, 150, 200 }
-                .Where(limit => limit < totalCount)
-                .ToList();
-
-            if (options.Count > maxNumberOptions) {
-                options.RemoveAt(options.Count - 2);
-            }
-
-            return options;
-        }
-
-        var candidates = new List<int>();
-
-        for (long multiplier = 1; multiplier < totalCount; multiplier *= 10) {
-            foreach (var step in new[] { 25, 50, 100 }) {
-                var limit = step * multiplier;
-                if (limit < totalCount) { candidates.Add((int)limit); }
-            }
-        }
-
-        if (candidates.Count <= maxNumberOptions) { return candidates; }
-
-        return Enumerable.Range(0, maxNumberOptions)
-            .Select(index => candidates[(int)Math.Round(
-                (double)index * (candidates.Count - 1) / (maxNumberOptions - 1),
-                MidpointRounding.AwayFromZero)])
-            .ToList();
     }
 
     [HttpPost]

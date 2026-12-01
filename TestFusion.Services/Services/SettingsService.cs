@@ -40,6 +40,8 @@ public class SettingsService : ISettingsService {
             PdfDefaultLayoutMode = settings.PdfDefaultLayoutMode,
             PdfMaxInjectorsPerPage = settings.PdfMaxInjectorsPerPage,
             NavigationPages = GetNavigationPages(settings),
+            ResultLimitSettings = ResultLimitSettings.FromJson(settings.ResultLimitSettingsJson),
+            CurrentTestReportCount = await _dbContext.TestReports.CountAsync(),
             CarbonXEmail = string.IsNullOrWhiteSpace(settings.CarbonXEmailEncrypted) ? null : _secretProtector.Unprotect(settings.CarbonXEmailEncrypted),
             HasCarbonXPassword = !string.IsNullOrWhiteSpace(settings.CarbonXPasswordEncrypted)
         };
@@ -72,6 +74,14 @@ public class SettingsService : ISettingsService {
         settings.MatchCustomerNotes = model.MatchCustomerNotes;
         settings.PdfDefaultLayoutMode = model.PdfDefaultLayoutMode;
         settings.PdfMaxInjectorsPerPage = model.PdfMaxInjectorsPerPage;
+
+        var resultLimitSettingsError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
+        if (resultLimitSettingsError != null) { throw new ArgumentException(resultLimitSettingsError, nameof(model)); }
+        var updatedResultLimitSettingsJson = ResultLimitSettings.ToJson(model.ResultLimitSettings);
+        if (settings.ResultLimitSettingsJson != updatedResultLimitSettingsJson) {
+            _logger.LogInformation("Result limit settings changed");
+            settings.ResultLimitSettingsJson = updatedResultLimitSettingsJson;
+        }
 
         var navigationPages = GetNavigationPages(settings);
 
@@ -167,11 +177,7 @@ public class SettingsService : ISettingsService {
             return settings;
         }
 
-        settings = new ApplicationSettings {
-            Id = 1,
-            PageNavigationSettingsJson = SerializeNavigationPages(PageNavigationDefaults.Create())
-        };
-
+        settings = new ApplicationSettings { Id = 1, PageNavigationSettingsJson = SerializeNavigationPages(PageNavigationDefaults.Create()) };
         _dbContext.ApplicationSettings.Add(settings);
         await _dbContext.SaveChangesAsync();
         _logger.LogInformation("Application settings record created with default values");
@@ -226,11 +232,7 @@ public class SettingsService : ISettingsService {
     }
 
     private static PageNavigationSettings CopyNavigationSettings(PageNavigationSettings settings) {
-        return new PageNavigationSettings {
-            ShowBackToLeft = settings.ShowBackToLeft,
-            ShowBackToTop = settings.ShowBackToTop,
-            ShowBackToStart = settings.ShowBackToStart
-        };
+        return new PageNavigationSettings { ShowBackToLeft = settings.ShowBackToLeft, ShowBackToTop = settings.ShowBackToTop, ShowBackToStart = settings.ShowBackToStart };
     }
 
     private static string SerializeNavigationPages(Dictionary<string, PageNavigationSettings> navigationPages) {

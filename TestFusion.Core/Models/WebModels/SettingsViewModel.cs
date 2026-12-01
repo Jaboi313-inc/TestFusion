@@ -24,6 +24,8 @@ public class SettingsViewModel {
         ErrorMessage = "SettingsPdfMaxInjectorsPerPageRangeError")]
     public int PdfMaxInjectorsPerPage { get; set; }
 
+    public ResultLimitSettings ResultLimitSettings { get; set; } = ResultLimitSettings.CreateDefault();
+    public int CurrentTestReportCount { get; set; }
     public Dictionary<string, PageNavigationSettings> NavigationPages { get; set; } = [];
     public string? CarbonXEmail { get; set; }
     public bool HasCarbonXPassword { get; set; }

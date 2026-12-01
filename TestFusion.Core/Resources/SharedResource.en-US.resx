@@ -912,4 +912,79 @@
 	<data name="AnalysisTestDescriptionInfo" xml:space="preserve">
     <value>Show test description</value>
   </data>
+	<data name="SettingsSectionResultLimits" xml:space="preserve">
+    <value>Result display</value>
+  </data>
+	<data name="SettingsResultLimitsDescription" xml:space="preserve">
+    <value>Configure the number of results shown in the overview dropdown</value>
+  </data>
+	<data name="SettingsResultLimitsMaximum" xml:space="preserve">
+    <value>Maximum number of choices</value>
+  </data>
+	<data name="SettingsResultLimitsMaximumDescription" xml:space="preserve">
+    <value>Between 2 and 10 choices including All; All always remains available</value>
+  </data>
+	<data name="SettingsResultLimitsRules" xml:space="preserve">
+    <value>Threshold rules</value>
+  </data>
+	<data name="SettingsResultLimitsRulesDescription" xml:space="preserve">
+    <value>Choose the total at which a new increment applies. The starting value is calculated automatically</value>
+  </data>
+	<data name="SettingsResultLimitsFrom" xml:space="preserve">
+    <value>From number of results</value>
+  </data>
+	<data name="SettingsResultLimitsStart" xml:space="preserve">
+    <value>Additional values start at</value>
+  </data>
+	<data name="SettingsResultLimitsStep" xml:space="preserve">
+    <value>Increment</value>
+  </data>
+	<data name="SettingsResultLimitsAddRule" xml:space="preserve">
+    <value>Add rule</value>
+  </data>
+	<data name="SettingsResultLimitsRemoveRule" xml:space="preserve">
+    <value>Remove rule</value>
+  </data>
+	<data name="SettingsResultLimitsPreview" xml:space="preserve">
+    <value>Live preview</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewDescription" xml:space="preserve">
+    <value>The table immediately shows the available limits for different totals, including the current number in the database</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewTotal" xml:space="preserve">
+    <value>Total results</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewError" xml:space="preserve">
+    <value>Check the rules: each threshold must be unique, start at 0, and have a positive increment</value>
+  </data>
+	<data name="SettingsResultLimitsErrorMaximum" xml:space="preserve">
+    <value>Choose between 2 and 10 dropdown options</value>
+  </data>
+	<data name="SettingsResultLimitsErrorRules" xml:space="preserve">
+    <value>Provide between 1 and 20 threshold rules</value>
+  </data>
+	<data name="SettingsResultLimitsErrorInitialRule" xml:space="preserve">
+    <value>A threshold rule starting at zero results is required</value>
+  </data>
+	<data name="SettingsResultLimitsErrorRuleValues" xml:space="preserve">
+    <value>Use nonnegative thresholds and positive increments</value>
+  </data>
+	<data name="SettingsResultLimitsErrorDuplicateRules" xml:space="preserve">
+    <value>Each threshold value must occur only once</value>
+  </data>
+	<data name="SettingsResultLimitsDragRule" xml:space="preserve">
+    <value>Drag to reorder the rule; use the up or down arrow keys with a keyboard</value>
+  </data>
+	<data name="SettingsResultLimitsInsertBelow" xml:space="preserve">
+    <value>Insert rule below</value>
+  </data>
+	<data name="SettingsResultLimitsOrderHint" xml:space="preserve">
+    <value>Drag rules by the handle or use the arrow keys. Use + to insert a rule between existing rules. The From total threshold is adjusted automatically when moving a rule</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewCurrent" xml:space="preserve">
+    <value>Current</value>
+  </data>
+	<data name="SettingsResultLimitsPreviewDropdown" xml:space="preserve">
+    <value>Dropdown</value>
+  </data>
 </root>

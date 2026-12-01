@@ -41,6 +41,9 @@ public class ApplicationSettings {
     [Column(TypeName = "jsonb")]
     public string? PageNavigationSettingsJson { get; set; }
 
+    [Column(TypeName = "jsonb")]
+    public string? ResultLimitSettingsJson { get; set; }
+
     public string? CarbonXEmailEncrypted { get; set; }
     public string? CarbonXPasswordEncrypted { get; set; }
 
@@ -59,5 +62,6 @@ public class ApplicationSettings {
         PdfDefaultLayoutMode = DefaultPdfLayoutMode;
         PdfMaxInjectorsPerPage = DefaultPdfMaxInjectorsPerPage;
         PageNavigationSettingsJson = null;
+        ResultLimitSettingsJson = ResultLimitSettings.ToJson(ResultLimitSettings.CreateDefault());
     }
 }
