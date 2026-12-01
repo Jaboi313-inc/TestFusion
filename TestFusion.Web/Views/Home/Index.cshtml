@@ -18,6 +18,10 @@
             ? count
             : Model.Count;
 
+    IReadOnlyList<int> resultLimitOptions =
+        ViewBag.ResultLimitOptions as IReadOnlyList<int>
+        ?? new[] { 25, 50 };
+
     var filterPartNumber =
         Context.Request.Query["partNumber"].FirstOrDefault()
         ?? string.Empty;
@@ -284,57 +288,14 @@
                             class="result-limit-select"
                             onchange="this.form.submit()">
 
-                        @if (resultLimit == 25)
+                        @foreach (var option in resultLimitOptions)
                         {
-                            <option value="25" selected>
-                                25
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="25">
-                                25
-                            </option>
+                            <option value="@option" selected="@(resultLimit == option)">@option</option>
                         }
 
-                        @if (resultLimit == 50)
-                        {
-                            <option value="50" selected>
-                                50
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="50">
-                                50
-                            </option>
-                        }
-
-                        @if (resultLimit == 100)
-                        {
-                            <option value="100" selected>
-                                100
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="100">
-                                100
-                            </option>
-                        }
-
-                        @if (resultLimit == 0)
-                        {
-                            <option value="0" selected>
-                                @Localizer["All"] (@totalCount)
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="0">
-                                @Localizer["All"] (@totalCount)
-                            </option>
-                        }
+                        <option value="0" selected="@(resultLimit == 0)">
+                            @Localizer["All"] (@totalCount)
+                        </option>
 
                     </select>
 
@@ -555,7 +516,7 @@
                     <div class="filter-field">
 
                         <label for="filter-test-notes">
-                            @Localizer["TestNotes"]
+                            @Localizer["TestNote"]
                         </label>
 
                         <input type="text"
