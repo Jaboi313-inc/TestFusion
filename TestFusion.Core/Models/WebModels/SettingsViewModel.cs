@@ -8,6 +8,7 @@ public class SettingsViewModel {
     public bool ShowDebugInformation { get; set; }
     public bool GroupTestsByBaseName { get; set; }
     public bool ShowFullySkippedTests { get; set; }
+    public bool ShowTestDescriptions { get; set; }
     public bool AnalysisValidationEnabled { get; set; }
     public AnalysisValidationDisplayModeEnum AnalysisValidationDisplayMode { get; set; }
     public AnalysisResultIndicatorModeEnum AnalysisResultIndicatorMode { get; set; }

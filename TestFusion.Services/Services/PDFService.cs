@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Extensions.Localization;
+﻿using Microsoft.Extensions.Localization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -337,7 +336,7 @@ public static class PDFService {
         container.Column(column => {
             var normalizedTest = NormalizeTestName(test.TestName, groupTestsByBaseName);
             var partBrand = model.Injectors[injectorIndexes[0]].Data.PartBrand;
-            var descriptionKey = TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand);
+            var descriptionKey = model.Settings.ShowTestDescriptions ? TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand) : null;
 
             var injectorTests = injectorIndexes
                 .Select(index => model.Injectors[index].NormalizedTests
@@ -364,7 +363,7 @@ public static class PDFService {
                 .Background(Colors.Grey.Lighten3)
                 .Padding(6)
                 .Row(row => {
-                    row.ConstantItem(115)
+                    row.ConstantItem(124)
                         .Column(header => {
                             header.Item()
                                 .Text(normalizedTest)
@@ -377,7 +376,6 @@ public static class PDFService {
 
                     if (descriptionKey != null) {
                         row.RelativeItem()
-                            .PaddingLeft(10)
                             .Text(localizer[descriptionKey].Value + localizer["SymbolDot"].Value)
                             .FontColor(Colors.Black);
                     }

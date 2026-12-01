@@ -24,6 +24,7 @@
     var showDebugInformation = Model.Settings.ShowDebugInformation;
     var groupTestsByBaseName = Model.Settings.GroupTestsByBaseName;
     var showFullySkippedTests = Model.Settings.ShowFullySkippedTests;
+    var showTestDescriptions = Model.Settings.ShowTestDescriptions;
     var useStatusIcons = Model.Settings.AnalysisResultIndicatorMode == AnalysisResultIndicatorModeEnum.StatusIcons;
 
     var matchCustomerName = Model.Settings.MatchCustomerName;
@@ -613,7 +614,7 @@
     }
 }
 
-<link rel="stylesheet" href="~/css/analysis.css" />
+<link rel="stylesheet" href="~/css/analysis.css" asp-append-version="true" />
 
 <div class="analysis-horizontal-scope">
     <div class="analysis-page-toolbar">
@@ -1132,9 +1133,20 @@
                     <td>
                         <div class="analysis-test-header-content">
                             <div class="analysis-test-header-main">
-                                <strong>
-                                    @normalizedTest
-                                </strong>
+                                <div class="analysis-test-title"
+                                     data-test-description="@(!showTestDescriptions && descriptionKey != null ? Localizer[descriptionKey].Value + Localizer["SymbolDot"].Value : null)">
+                                    <strong>@normalizedTest</strong>
+
+                                    @if (!showTestDescriptions && descriptionKey != null)
+                                    {
+                                        <button type="button"
+                                                class="analysis-test-info-button"
+                                                aria-label="@Localizer["AnalysisTestDescriptionInfo"]"
+                                                aria-expanded="false">
+                                            <img src="@Url.Content("~/images/icons/info.png")" alt="" />
+                                        </button>
+                                    }
+                                </div>
 
                                 <small>
                                     @Localizer["TestType"]:
@@ -1142,7 +1154,7 @@
                                 </small>
                             </div>
 
-                            @if (descriptionKey != null)
+                            @if (showTestDescriptions && descriptionKey != null)
                             {
                                 <small class="analysis-test-description">
                                     @Localizer[descriptionKey]@Localizer["SymbolDot"]

@@ -1,5 +1,4 @@
-﻿
-.info-row {
+﻿.info-row {
     text-align: left;
 }
 
@@ -640,6 +639,62 @@ table.table tbody > .test-header:first-child td {
     .analysis-test-header-main small {
         display: block;
         overflow-wrap: anywhere;
+    }
+
+.analysis-test-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+    .analysis-test-title[data-test-description]:not([data-test-description=""]) {
+        cursor: help;
+    }
+
+.analysis-test-info-button {
+    display: inline-flex;
+    flex: 0 0 16px;
+    justify-content: center;
+    align-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: help;
+}
+
+    .analysis-test-info-button img {
+        display: block;
+        width: 16px;
+        height: 16px;
+    }
+
+    .analysis-test-info-button:focus-visible {
+        border-radius: 50%;
+        outline: 2px solid #0d6efd;
+        outline-offset: 2px;
+    }
+
+.analysis-test-description-tooltip {
+    position: fixed;
+    z-index: 2000;
+    max-width: min(320px, calc(100vw - 24px));
+    padding: 8px 10px;
+    color: #fff;
+    background: #212529;
+    border-radius: 5px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+    pointer-events: none;
+}
+
+    .analysis-test-description-tooltip[hidden] {
+        display: none;
     }
 
 .analysis-test-description {

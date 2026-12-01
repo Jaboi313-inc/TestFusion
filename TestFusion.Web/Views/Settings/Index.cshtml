@@ -175,13 +175,21 @@
                                     </span>
                                 </label>
 
+                                <label class="settings-checkbox">
+                                    <input asp-for="ShowTestDescriptions" />
+
+                                    <span>
+                                        <strong>@Localizer["SettingsShowTestDescriptions"]</strong>
+                                        <small>@Localizer["SettingsShowTestDescriptionsDescription"]@Localizer["SymbolDot"]</small>
+                                    </span>
+                                </label>
+
                                 <div class="settings-field">
                                     <label asp-for="AnalysisResultIndicatorMode">
                                         @Localizer["SettingsAnalysisResultIndicatorMode"]
                                     </label>
 
-                                    <select asp-for="AnalysisResultIndicatorMode"
-                                            class="form-select">
+                                    <select asp-for="AnalysisResultIndicatorMode" class="form-select">
                                         @foreach (var indicatorMode in Enum.GetValues<AnalysisResultIndicatorModeEnum>())
                                         {
                                             <option value="@indicatorMode">
@@ -190,9 +198,7 @@
                                         }
                                     </select>
 
-                                    <small>
-                                        @Localizer["SettingsAnalysisResultIndicatorModeDescription"]@Localizer["SymbolDot"]
-                                    </small>
+                                    <small>@Localizer["SettingsAnalysisResultIndicatorModeDescription"]@Localizer["SymbolDot"]</small>
                                 </div>
 
                                 <div class="settings-option-group">

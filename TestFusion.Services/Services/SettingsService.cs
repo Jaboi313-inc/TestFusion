@@ -25,11 +25,11 @@ public class SettingsService : ISettingsService {
 
     public async Task<SettingsViewModel> GetForEditAsync() {
         var settings = await GetSettingsAsync();
-
         return new SettingsViewModel {
             ShowDebugInformation = settings.ShowDebugInformation,
             GroupTestsByBaseName = settings.GroupTestsByBaseName,
             ShowFullySkippedTests = settings.ShowFullySkippedTests,
+            ShowTestDescriptions = settings.ShowTestDescriptions,
             AnalysisValidationEnabled = settings.AnalysisValidationEnabled,
             AnalysisValidationDisplayMode = settings.AnalysisValidationDisplayMode,
             AnalysisResultIndicatorMode = settings.AnalysisResultIndicatorMode,
@@ -47,9 +47,9 @@ public class SettingsService : ISettingsService {
 
     public async Task UpdateAsync(SettingsViewModel model) {
         var settings = await GetSettingsAsync();
-
         LogSettingChange("Group tests by base name", settings.GroupTestsByBaseName, model.GroupTestsByBaseName);
         LogSettingChange("Show fully skipped tests", settings.ShowFullySkippedTests, model.ShowFullySkippedTests);
+        LogSettingChange("Show test descriptions", settings.ShowTestDescriptions, model.ShowTestDescriptions);
         LogSettingChange("Analysis validation enabled", settings.AnalysisValidationEnabled, model.AnalysisValidationEnabled);
         LogSettingChange("Analysis validation display mode", settings.AnalysisValidationDisplayMode, model.AnalysisValidationDisplayMode);
         LogSettingChange("Analysis result indicator mode", settings.AnalysisResultIndicatorMode, model.AnalysisResultIndicatorMode);
@@ -62,6 +62,7 @@ public class SettingsService : ISettingsService {
 
         settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
         settings.ShowFullySkippedTests = model.ShowFullySkippedTests;
+        settings.ShowTestDescriptions = model.ShowTestDescriptions;
         settings.AnalysisValidationEnabled = model.AnalysisValidationEnabled;
         settings.AnalysisValidationDisplayMode = model.AnalysisValidationDisplayMode;
         settings.AnalysisResultIndicatorMode = model.AnalysisResultIndicatorMode;
@@ -86,7 +87,6 @@ public class SettingsService : ISettingsService {
         settings.PageNavigationSettingsJson = SerializeNavigationPages(navigationPages);
 
         var oldEmail = string.IsNullOrWhiteSpace(settings.CarbonXEmailEncrypted) ? null : _secretProtector.Unprotect(settings.CarbonXEmailEncrypted);
-
         if (!string.Equals(oldEmail, model.CarbonXEmail, StringComparison.Ordinal)) {
             _logger.LogInformation("CarbonX email setting changed. Configured: {Configured}", !string.IsNullOrWhiteSpace(model.CarbonXEmail));
         }
@@ -104,12 +104,10 @@ public class SettingsService : ISettingsService {
 
     public async Task UpdateDebugAsync(bool showDebugInformation, Dictionary<string, PageNavigationSettings> navigationPages) {
         var settings = await GetSettingsAsync();
-
         LogSettingChange("Show debug information", settings.ShowDebugInformation, showDebugInformation);
         settings.ShowDebugInformation = showDebugInformation;
 
         var currentNavigationPages = GetNavigationPages(settings);
-
         foreach (var navigationPage in navigationPages) {
             if (!navigationPage.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase) || !currentNavigationPages.TryGetValue(navigationPage.Key, out var current)) {
                 continue;
@@ -120,7 +118,6 @@ public class SettingsService : ISettingsService {
         }
 
         settings.PageNavigationSettingsJson = SerializeNavigationPages(currentNavigationPages);
-
         await _dbContext.SaveChangesAsync();
         _logger.LogInformation("Debug settings saved");
     }
@@ -133,29 +130,24 @@ public class SettingsService : ISettingsService {
     public async Task ResetToDefaultsAsync() {
         var settings = await GetSettingsAsync();
         var currentNavigationPages = GetNavigationPages(settings);
-        var debugNavigationPages = currentNavigationPages
-            .Where(page => page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(page => page.Key, page => CopyNavigationSettings(page.Value), StringComparer.OrdinalIgnoreCase);
+        var debugNavigationPages = currentNavigationPages.Where(page => page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase)).ToDictionary(page => page.Key, page => CopyNavigationSettings(page.Value), StringComparer.OrdinalIgnoreCase);
         var showDebugInformation = settings.ShowDebugInformation;
 
         settings.ResetToDefaults();
         settings.ShowDebugInformation = showDebugInformation;
 
         var defaultNavigationPages = PageNavigationDefaults.Create();
-
         foreach (var debugNavigationPage in debugNavigationPages) {
             defaultNavigationPages[debugNavigationPage.Key] = debugNavigationPage.Value;
         }
 
         settings.PageNavigationSettingsJson = SerializeNavigationPages(defaultNavigationPages);
-
         await _dbContext.SaveChangesAsync();
         _logger.LogInformation("Application settings reset to defaults. Debug settings were preserved");
     }
 
     public async Task<CarbonXCredentials> GetCarbonXCredentialsAsync() {
         var settings = await GetSettingsAsync();
-
         return new CarbonXCredentials {
             Email = string.IsNullOrWhiteSpace(settings.CarbonXEmailEncrypted) ? string.Empty : _secretProtector.Unprotect(settings.CarbonXEmailEncrypted),
             Password = string.IsNullOrWhiteSpace(settings.CarbonXPasswordEncrypted) ? string.Empty : _secretProtector.Unprotect(settings.CarbonXPasswordEncrypted)
@@ -182,28 +174,23 @@ public class SettingsService : ISettingsService {
 
         _dbContext.ApplicationSettings.Add(settings);
         await _dbContext.SaveChangesAsync();
-
         _logger.LogInformation("Application settings record created with default values");
-
         return settings;
     }
 
     private static Dictionary<string, PageNavigationSettings> GetNavigationPages(ApplicationSettings settings) {
         var defaults = PageNavigationDefaults.Create();
-
         if (string.IsNullOrWhiteSpace(settings.PageNavigationSettingsJson)) {
             return defaults;
         }
 
         try {
             var stored = JsonSerializer.Deserialize<Dictionary<string, PageNavigationSettings>>(settings.PageNavigationSettingsJson, NavigationJsonOptions);
-
             if (stored == null) {
                 return defaults;
             }
 
             var result = new Dictionary<string, PageNavigationSettings>(stored, StringComparer.OrdinalIgnoreCase);
-
             foreach (var page in defaults) {
                 if (!result.ContainsKey(page.Key)) {
                     result[page.Key] = page.Value;

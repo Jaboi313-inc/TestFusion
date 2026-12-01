@@ -75,6 +75,9 @@ namespace TestFusion.Data.Migrations
                     b.Property<bool>("ShowFullySkippedTests")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ShowTestDescriptions")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.ToTable("application_settings", (string)null);

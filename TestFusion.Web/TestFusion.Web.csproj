@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -39,12 +39,20 @@
 
 	<ItemGroup>
 		<TestResultImage Include="..\TestFusion.Core\Resources\Images\Test-results\*.png" />
+		<InterfaceIcon Include="..\TestFusion.Core\Resources\Images\Icons\*.png" />
 	</ItemGroup>
 
 	<Target Name="CopyTestResultImages" BeforeTargets="Build;Publish">
 		<MakeDir Directories="$(ProjectDir)wwwroot\images\test-results" />
 		<Copy SourceFiles="@(TestResultImage)"
 			  DestinationFolder="$(ProjectDir)wwwroot\images\test-results"
+			  SkipUnchangedFiles="true" />
+	</Target>
+
+	<Target Name="CopyInterfaceIcons" BeforeTargets="Build;Publish">
+		<MakeDir Directories="$(ProjectDir)wwwroot\images\icons" />
+		<Copy SourceFiles="@(InterfaceIcon)"
+			  DestinationFolder="$(ProjectDir)wwwroot\images\icons"
 			  SkipUnchangedFiles="true" />
 	</Target>
 

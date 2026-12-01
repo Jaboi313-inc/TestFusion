@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <!-- 
+	<!-- 
     Microsoft ResX Schema 
     
     Version 2.0
@@ -59,848 +59,857 @@
             : using a System.ComponentModel.TypeConverter
             : and then encoded with base64 encoding.
     -->
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-    <xsd:element name="root" msdata:IsDataSet="true">
-      <xsd:complexType>
-        <xsd:choice maxOccurs="unbounded">
-          <xsd:element name="metadata">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" />
-              </xsd:sequence>
-              <xsd:attribute name="name" use="required" type="xsd:string" />
-              <xsd:attribute name="type" type="xsd:string" />
-              <xsd:attribute name="mimetype" type="xsd:string" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="assembly">
-            <xsd:complexType>
-              <xsd:attribute name="alias" type="xsd:string" />
-              <xsd:attribute name="name" type="xsd:string" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="data">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="resheader">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" />
-            </xsd:complexType>
-          </xsd:element>
-        </xsd:choice>
-      </xsd:complexType>
-    </xsd:element>
-  </xsd:schema>
-  <resheader name="resmimetype">
-    <value>text/microsoft-resx</value>
-  </resheader>
-  <resheader name="version">
-    <value>2.0</value>
-  </resheader>
-  <resheader name="reader">
-    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </resheader>
-  <resheader name="writer">
-    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </resheader>
-  <data name="AppName" xml:space="preserve">
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="metadata">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" />
+							</xsd:sequence>
+							<xsd:attribute name="name" use="required" type="xsd:string" />
+							<xsd:attribute name="type" type="xsd:string" />
+							<xsd:attribute name="mimetype" type="xsd:string" />
+							<xsd:attribute ref="xml:space" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="assembly">
+						<xsd:complexType>
+							<xsd:attribute name="alias" type="xsd:string" />
+							<xsd:attribute name="name" type="xsd:string" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+							<xsd:attribute ref="xml:space" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="AppName" xml:space="preserve">
     <value>TestFusion</value>
   </data>
-  <data name="ButtonClearSelected" xml:space="preserve">
+	<data name="ButtonClearSelected" xml:space="preserve">
     <value>De-selecteer geselecteerde</value>
   </data>
-  <data name="ErrorDiffirentInjectorPartNumber" xml:space="preserve">
+	<data name="ErrorDiffirentInjectorPartNumber" xml:space="preserve">
     <value>Je kunt alleen verstuivers met hetzelfde onderdeelnummer selecteren</value>
   </data>
-  <data name="ButtonGenerateAnalysis" xml:space="preserve">
+	<data name="ButtonGenerateAnalysis" xml:space="preserve">
     <value>Genereer analyse</value>
   </data>
-  <data name="InjectorBrand" xml:space="preserve">
+	<data name="InjectorBrand" xml:space="preserve">
     <value>Merk</value>
   </data>
-  <data name="InjectorComparison" xml:space="preserve">
+	<data name="InjectorComparison" xml:space="preserve">
     <value>Vergelijking verstuivers</value>
   </data>
-  <data name="InjectorDateTime" xml:space="preserve">
+	<data name="InjectorDateTime" xml:space="preserve">
     <value>Datum, Tijd</value>
   </data>
-  <data name="InjectorPartNumber" xml:space="preserve">
+	<data name="InjectorPartNumber" xml:space="preserve">
     <value>Nummer</value>
   </data>
-  <data name="InjectorType" xml:space="preserve">
+	<data name="InjectorType" xml:space="preserve">
     <value>Type</value>
   </data>
-  <data name="PageTitleAnalysis" xml:space="preserve">
+	<data name="PageTitleAnalysis" xml:space="preserve">
     <value>Gegenereerde analyse</value>
   </data>
-  <data name="PageTitleHome" xml:space="preserve">
+	<data name="PageTitleHome" xml:space="preserve">
     <value>Analyse overzicht</value>
   </data>
-  <data name="PageTitleSettings" xml:space="preserve">
+	<data name="PageTitleSettings" xml:space="preserve">
     <value>Instellingen</value>
   </data>
-  <data name="PDFOptionCompact" xml:space="preserve">
+	<data name="PDFOptionCompact" xml:space="preserve">
     <value>Zoveel mogelijk op één pagina</value>
   </data>
-  <data name="PDFOptionKeepTestTogether" xml:space="preserve">
+	<data name="PDFOptionKeepTestTogether" xml:space="preserve">
     <value>Test naar nieuwe pagina als deze niet past</value>
   </data>
-  <data name="PDFOptionOneTestPerPage" xml:space="preserve">
+	<data name="PDFOptionOneTestPerPage" xml:space="preserve">
     <value>Elke test op aparte pagina</value>
   </data>
-  <data name="ButtonRefresh" xml:space="preserve">
+	<data name="ButtonRefresh" xml:space="preserve">
     <value>Ververs</value>
   </data>
-  <data name="Settings" xml:space="preserve">
+	<data name="Settings" xml:space="preserve">
     <value>Instellingen</value>
   </data>
-  <data name="TestResultsOverview" xml:space="preserve">
+	<data name="TestResultsOverview" xml:space="preserve">
     <value>Testresultaten overzicht</value>
   </data>
-  <data name="ButtonPDFDownload" xml:space="preserve">
+	<data name="ButtonPDFDownload" xml:space="preserve">
     <value>PDF downloaden</value>
   </data>
-  <data name="Injector" xml:space="preserve">
+	<data name="Injector" xml:space="preserve">
     <value>Verstuiver</value>
   </data>
-  <data name="Customer" xml:space="preserve">
+	<data name="Customer" xml:space="preserve">
     <value>Klant</value>
   </data>
-  <data name="CustomerMail" xml:space="preserve">
+	<data name="CustomerMail" xml:space="preserve">
     <value>E-Mail</value>
   </data>
-  <data name="CustomerName" xml:space="preserve">
+	<data name="CustomerName" xml:space="preserve">
     <value>Naam</value>
   </data>
-  <data name="CustomerPhoneNumber" xml:space="preserve">
+	<data name="CustomerPhoneNumber" xml:space="preserve">
     <value>Tel</value>
   </data>
-  <data name="CustomerNote" xml:space="preserve">
+	<data name="CustomerNote" xml:space="preserve">
     <value>Notitie</value>
   </data>
-  <data name="InjectorTimeOffTesting" xml:space="preserve">
+	<data name="InjectorTimeOffTesting" xml:space="preserve">
     <value>Datum en tijd van testen</value>
   </data>
-  <data name="InjectorSerialNumber" xml:space="preserve">
+	<data name="InjectorSerialNumber" xml:space="preserve">
     <value>Verstuiver nummer</value>
   </data>
-  <data name="InjectorNote" xml:space="preserve">
+	<data name="InjectorNote" xml:space="preserve">
     <value>Notitie</value>
   </data>
-  <data name="TestTestNameAndTank" xml:space="preserve">
+	<data name="TestTestNameAndTank" xml:space="preserve">
     <value>Test / Tank</value>
   </data>
-  <data name="TestResponseTime" xml:space="preserve">
+	<data name="TestResponseTime" xml:space="preserve">
     <value>Reactie tijd</value>
   </data>
-  <data name="TestType" xml:space="preserve">
+	<data name="TestType" xml:space="preserve">
     <value>Test type</value>
   </data>
-  <data name="TestMin" xml:space="preserve">
+	<data name="TestMin" xml:space="preserve">
     <value>Min</value>
   </data>
-  <data name="TestMax" xml:space="preserve">
+	<data name="TestMax" xml:space="preserve">
     <value>Max</value>
   </data>
-  <data name="TestAvg" xml:space="preserve">
+	<data name="TestAvg" xml:space="preserve">
     <value>Gem</value>
   </data>
-  <data name="TestLimit" xml:space="preserve">
+	<data name="TestLimit" xml:space="preserve">
     <value>Limiet</value>
   </data>
-  <data name="TestSkipped" xml:space="preserve">
+	<data name="TestSkipped" xml:space="preserve">
     <value>Overgeslagen</value>
   </data>
-  <data name="TestNoResults" xml:space="preserve">
+	<data name="TestNoResults" xml:space="preserve">
     <value>Geen resultaten</value>
   </data>
-  <data name="TestResults" xml:space="preserve">
+	<data name="TestResults" xml:space="preserve">
     <value>Alle resultaten</value>
   </data>
-  <data name="SecondIndicator" xml:space="preserve">
+	<data name="SecondIndicator" xml:space="preserve">
     <value>s</value>
   </data>
-  <data name="Page" xml:space="preserve">
+	<data name="Page" xml:space="preserve">
     <value>Pagina</value>
   </data>
-  <data name="ButtonSelectAllSamePartNumber" xml:space="preserve">
+	<data name="ButtonSelectAllSamePartNumber" xml:space="preserve">
     <value>Selecteer alle</value>
   </data>
-  <data name="Total" xml:space="preserve">
+	<data name="Total" xml:space="preserve">
     <value>Totaal</value>
   </data>
-  <data name="ButtonResetSorting" xml:space="preserve">
+	<data name="ButtonResetSorting" xml:space="preserve">
     <value>Sortering resetten</value>
   </data>
-  <data name="Show" xml:space="preserve">
+	<data name="Show" xml:space="preserve">
     <value>Toon</value>
   </data>
-  <data name="All" xml:space="preserve">
+	<data name="All" xml:space="preserve">
     <value>Alle</value>
   </data>
-  <data name="PageTitleDebug" xml:space="preserve">
+	<data name="PageTitleDebug" xml:space="preserve">
     <value>Debug</value>
   </data>
-  <data name="ButtonFilter" xml:space="preserve">
+	<data name="ButtonFilter" xml:space="preserve">
     <value>Filter</value>
   </data>
-  <data name="ButtonApplyFilters" xml:space="preserve">
+	<data name="ButtonApplyFilters" xml:space="preserve">
     <value>Pas filters toe</value>
   </data>
-  <data name="ButtonClearFilters" xml:space="preserve">
+	<data name="ButtonClearFilters" xml:space="preserve">
     <value>Verwijder filters</value>
   </data>
-  <data name="FilterDateFrom" xml:space="preserve">
+	<data name="FilterDateFrom" xml:space="preserve">
     <value>Vanaf</value>
   </data>
-  <data name="FilterDateTo" xml:space="preserve">
+	<data name="FilterDateTo" xml:space="preserve">
     <value>Tot</value>
   </data>
-  <data name="FilterSectionPart" xml:space="preserve">
+	<data name="FilterSectionPart" xml:space="preserve">
     <value>Onderdeel</value>
   </data>
-  <data name="FilterSectionCustomer" xml:space="preserve">
+	<data name="FilterSectionCustomer" xml:space="preserve">
     <value>Klant</value>
   </data>
-  <data name="FilterSectionTest" xml:space="preserve">
+	<data name="FilterSectionTest" xml:space="preserve">
     <value>Test</value>
   </data>
-  <data name="FilterSectionDate" xml:space="preserve">
+	<data name="FilterSectionDate" xml:space="preserve">
     <value>Datum</value>
   </data>
-  <data name="TestNote" xml:space="preserve">
+	<data name="TestNote" xml:space="preserve">
     <value>Notitie</value>
   </data>
-  <data name="ButtonSelectSamePartNumberWithTimeRestraint" xml:space="preserve">
+	<data name="ButtonSelectSamePartNumberWithTimeRestraint" xml:space="preserve">
     <value>Selecteer alle binnen</value>
   </data>
-  <data name="TimeMinute" xml:space="preserve">
+	<data name="TimeMinute" xml:space="preserve">
     <value>minuut</value>
   </data>
-  <data name="TimeMinutes" xml:space="preserve">
+	<data name="TimeMinutes" xml:space="preserve">
     <value>minuten</value>
   </data>
-  <data name="TimeHour" xml:space="preserve">
+	<data name="TimeHour" xml:space="preserve">
     <value>uur</value>
   </data>
-  <data name="TimeHours" xml:space="preserve">
+	<data name="TimeHours" xml:space="preserve">
     <value>uur</value>
   </data>
-  <data name="TimeDay" xml:space="preserve">
+	<data name="TimeDay" xml:space="preserve">
     <value>dag</value>
   </data>
-  <data name="TimeDays" xml:space="preserve">
+	<data name="TimeDays" xml:space="preserve">
     <value>dagen</value>
   </data>
-  <data name="TimeWeek" xml:space="preserve">
+	<data name="TimeWeek" xml:space="preserve">
     <value>week</value>
   </data>
-  <data name="TimeWeeks" xml:space="preserve">
+	<data name="TimeWeeks" xml:space="preserve">
     <value>weken</value>
   </data>
-  <data name="TimeMonth" xml:space="preserve">
+	<data name="TimeMonth" xml:space="preserve">
     <value>maand</value>
   </data>
-  <data name="TimeMonths" xml:space="preserve">
+	<data name="TimeMonths" xml:space="preserve">
     <value>maanden</value>
   </data>
-  <data name="TimeYear" xml:space="preserve">
+	<data name="TimeYear" xml:space="preserve">
     <value>jaar</value>
   </data>
-  <data name="TimeYears" xml:space="preserve">
+	<data name="TimeYears" xml:space="preserve">
     <value>jaren</value>
   </data>
-  <data name="DebugJsonViewer" xml:space="preserve">
+	<data name="DebugJsonViewer" xml:space="preserve">
     <value>JSON-weergave</value>
   </data>
-  <data name="DebugJsonViewerDescription" xml:space="preserve">
+	<data name="DebugJsonViewerDescription" xml:space="preserve">
     <value>Voer een test-ID in om de ruwe, verwerkte en opgeslagen JSON te bekijken</value>
   </data>
-  <data name="DebugTestId" xml:space="preserve">
+	<data name="DebugTestId" xml:space="preserve">
     <value>Test-ID</value>
   </data>
-  <data name="DebugViewJson" xml:space="preserve">
+	<data name="DebugViewJson" xml:space="preserve">
     <value>JSON bekijken</value>
   </data>
-  <data name="DebugRawJson" xml:space="preserve">
+	<data name="DebugRawJson" xml:space="preserve">
     <value>Ruwe JSON</value>
   </data>
-  <data name="DebugProcessedJson" xml:space="preserve">
+	<data name="DebugProcessedJson" xml:space="preserve">
     <value>Verwerkte JSON</value>
   </data>
-  <data name="DebugStoredJson" xml:space="preserve">
+	<data name="DebugStoredJson" xml:space="preserve">
     <value>Opgeslagen JSON</value>
   </data>
-  <data name="DebugDownload" xml:space="preserve">
+	<data name="DebugDownload" xml:space="preserve">
     <value>Downloaden</value>
   </data>
-  <data name="DebugDownloadJson" xml:space="preserve">
+	<data name="DebugDownloadJson" xml:space="preserve">
     <value>JSON downloaden</value>
   </data>
-  <data name="DebugRawJsonDownloadDescription" xml:space="preserve">
+	<data name="DebugRawJsonDownloadDescription" xml:space="preserve">
     <value>Downloadt de originele JSON rechtstreeks van de bron</value>
   </data>
-  <data name="DebugProcessedJsonDownloadDescription" xml:space="preserve">
+	<data name="DebugProcessedJsonDownloadDescription" xml:space="preserve">
     <value>Downloadt de JSON nadat TestFusion deze heeft verwerkt</value>
   </data>
-  <data name="DebugStoredJsonDownloadDescription" xml:space="preserve">
+	<data name="DebugStoredJsonDownloadDescription" xml:space="preserve">
     <value>Downloadt de JSON die momenteel in de database is opgeslagen</value>
   </data>
-  <data name="DebugRawJsonLoadFailed" xml:space="preserve">
+	<data name="DebugRawJsonLoadFailed" xml:space="preserve">
     <value>Ruwe JSON kon niet worden geladen</value>
   </data>
-  <data name="DebugProcessedJsonLoadFailed" xml:space="preserve">
+	<data name="DebugProcessedJsonLoadFailed" xml:space="preserve">
     <value>Verwerkte JSON kon niet worden geladen</value>
   </data>
-  <data name="DebugStoredJsonNotAvailable" xml:space="preserve">
+	<data name="DebugStoredJsonNotAvailable" xml:space="preserve">
     <value>Geen opgeslagen JSON gevonden</value>
   </data>
-  <data name="DebugRawProcessedLoadError" xml:space="preserve">
+	<data name="DebugRawProcessedLoadError" xml:space="preserve">
     <value>Ruwe en verwerkte JSON konden niet worden geladen: {0}</value>
   </data>
-  <data name="DebugStoredJsonNotFound" xml:space="preserve">
+	<data name="DebugStoredJsonNotFound" xml:space="preserve">
     <value>Geen opgeslagen JSON gevonden voor ID '{0}'</value>
   </data>
-  <data name="DebugProcessedStoredEqual" xml:space="preserve">
+	<data name="DebugProcessedStoredEqual" xml:space="preserve">
     <value>Verwerkte JSON en opgeslagen JSON zijn gelijk</value>
   </data>
-  <data name="DebugProcessedStoredDifferent" xml:space="preserve">
+	<data name="DebugProcessedStoredDifferent" xml:space="preserve">
     <value>Verwerkte JSON en opgeslagen JSON zijn verschillend</value>
   </data>
-  <data name="DebugDatabase" xml:space="preserve">
+	<data name="DebugDatabase" xml:space="preserve">
     <value>Database</value>
   </data>
-  <data name="DebugDeleteSelected" xml:space="preserve">
+	<data name="DebugDeleteSelected" xml:space="preserve">
     <value>Selectie verwijderen</value>
   </data>
-  <data name="DebugDeleteAll" xml:space="preserve">
+	<data name="DebugDeleteAll" xml:space="preserve">
     <value>Alles verwijderen</value>
   </data>
-  <data name="DebugConfirmDeleteSelected" xml:space="preserve">
+	<data name="DebugConfirmDeleteSelected" xml:space="preserve">
     <value>Weet je zeker dat je de geselecteerde testresultaten wilt verwijderen</value>
   </data>
-  <data name="DebugConfirmDeleteAll" xml:space="preserve">
+	<data name="DebugConfirmDeleteAll" xml:space="preserve">
     <value>Weet je zeker dat je alle testresultaten wilt verwijderen</value>
   </data>
-  <data name="DebugNoTestReports" xml:space="preserve">
+	<data name="DebugNoTestReports" xml:space="preserve">
     <value>Geen testresultaten gevonden in de database</value>
   </data>
-  <data name="DebugSelectAllRows" xml:space="preserve">
+	<data name="DebugSelectAllRows" xml:space="preserve">
     <value>Alle rijen selecteren</value>
   </data>
-  <data name="DebugSelectTestReport" xml:space="preserve">
+	<data name="DebugSelectTestReport" xml:space="preserve">
     <value>Testresultaat {0} selecteren</value>
   </data>
-  <data name="DebugId" xml:space="preserve">
+	<data name="DebugId" xml:space="preserve">
     <value>ID</value>
   </data>
-  <data name="DebugJson" xml:space="preserve">
+	<data name="DebugJson" xml:space="preserve">
     <value>JSON</value>
   </data>
-  <data name="DebugNoRowsSelected" xml:space="preserve">
+	<data name="DebugNoRowsSelected" xml:space="preserve">
     <value>Geen rijen geselecteerd</value>
   </data>
-  <data name="DebugSelectedRowsDeleted" xml:space="preserve">
+	<data name="DebugSelectedRowsDeleted" xml:space="preserve">
     <value>{0} geselecteerde testresultaten verwijderd</value>
   </data>
-  <data name="DebugAllRowsDeleted" xml:space="preserve">
+	<data name="DebugAllRowsDeleted" xml:space="preserve">
     <value>Alle TestReports verwijderd{1} {0} rijen verwijderd</value>
   </data>
-  <data name="DebugConfirmationRequired" xml:space="preserve">
+	<data name="DebugConfirmationRequired" xml:space="preserve">
     <value>Bevestiging is verplicht</value>
   </data>
-  <data name="DebugIdRequired" xml:space="preserve">
+	<data name="DebugIdRequired" xml:space="preserve">
     <value>ID is verplicht</value>
   </data>
-  <data name="SymbolDot" xml:space="preserve">
+	<data name="SymbolDot" xml:space="preserve">
     <value>.</value>
   </data>
-  <data name="SymbolQuestionmark" xml:space="preserve">
+	<data name="SymbolQuestionmark" xml:space="preserve">
     <value>?</value>
   </data>
-  <data name="Logs" xml:space="preserve">
+	<data name="Logs" xml:space="preserve">
     <value>Logs</value>
   </data>
-  <data name="DebugLogsDescription" xml:space="preserve">
+	<data name="DebugLogsDescription" xml:space="preserve">
     <value>Toont de laatste 500 logregels van de webapplicatie en worker</value>
   </data>
-  <data name="Source" xml:space="preserve">
+	<data name="Source" xml:space="preserve">
     <value>Bron</value>
   </data>
-  <data name="Level" xml:space="preserve">
+	<data name="Level" xml:space="preserve">
     <value>Niveau</value>
   </data>
-  <data name="Search" xml:space="preserve">
+	<data name="Search" xml:space="preserve">
     <value>Zoeken</value>
   </data>
-  <data name="DebugLogSearchPlaceholder" xml:space="preserve">
+	<data name="DebugLogSearchPlaceholder" xml:space="preserve">
     <value>Zoek in logs</value>
   </data>
-  <data name="Web" xml:space="preserve">
+	<data name="Web" xml:space="preserve">
     <value>Web</value>
   </data>
-  <data name="Worker" xml:space="preserve">
+	<data name="Worker" xml:space="preserve">
     <value>Worker</value>
   </data>
-  <data name="DebugLogInformation" xml:space="preserve">
+	<data name="DebugLogInformation" xml:space="preserve">
     <value>Informatie</value>
   </data>
-  <data name="DebugLogWarning" xml:space="preserve">
+	<data name="DebugLogWarning" xml:space="preserve">
     <value>Waarschuwing</value>
   </data>
-  <data name="DebugLogError" xml:space="preserve">
+	<data name="DebugLogError" xml:space="preserve">
     <value>Fout</value>
   </data>
-  <data name="DebugLogDebug" xml:space="preserve">
+	<data name="DebugLogDebug" xml:space="preserve">
     <value>Debug</value>
   </data>
-  <data name="DebugLogDetails" xml:space="preserve">
+	<data name="DebugLogDetails" xml:space="preserve">
     <value>Details</value>
   </data>
-  <data name="DebugLogException" xml:space="preserve">
+	<data name="DebugLogException" xml:space="preserve">
     <value>Exception en stacktrace</value>
   </data>
-  <data name="DebugLogProperties" xml:space="preserve">
+	<data name="DebugLogProperties" xml:space="preserve">
     <value>Eigenschappen</value>
   </data>
-  <data name="DebugLogNoEntries" xml:space="preserve">
+	<data name="DebugLogNoEntries" xml:space="preserve">
     <value>Geen logregels gevonden</value>
   </data>
-  <data name="AnalysisValidationSuccessTitle" xml:space="preserve">
+	<data name="AnalysisValidationSuccessTitle" xml:space="preserve">
     <value>Controle geslaagd</value>
   </data>
-  <data name="AnalysisValidationSuccess" xml:space="preserve">
+	<data name="AnalysisValidationSuccess" xml:space="preserve">
     <value>Verstuivernummer, merk, type, tests en testlimieten komen overeen</value>
   </data>
-  <data name="AnalysisValidationErrorTitle" xml:space="preserve">
+	<data name="AnalysisValidationErrorTitle" xml:space="preserve">
     <value>Verschillen gevonden</value>
   </data>
-  <data name="AnalysisValidationPartNumberMismatch" xml:space="preserve">
+	<data name="AnalysisValidationPartNumberMismatch" xml:space="preserve">
     <value>Het verstuivernummer is niet voor alle geselecteerde verstuivers hetzelfde</value>
   </data>
-  <data name="AnalysisValidationBrandMismatch" xml:space="preserve">
+	<data name="AnalysisValidationBrandMismatch" xml:space="preserve">
     <value>Het merk is niet voor alle geselecteerde verstuivers hetzelfde</value>
   </data>
-  <data name="AnalysisValidationTypeMismatch" xml:space="preserve">
+	<data name="AnalysisValidationTypeMismatch" xml:space="preserve">
     <value>Het type is niet voor alle geselecteerde verstuivers hetzelfde</value>
   </data>
-  <data name="AnalysisValidationTestMissing" xml:space="preserve">
+	<data name="AnalysisValidationTestMissing" xml:space="preserve">
     <value>Test '{0}' is niet bij alle geselecteerde verstuivers aanwezig</value>
   </data>
-  <data name="AnalysisValidationTestNameMismatch" xml:space="preserve">
+	<data name="AnalysisValidationTestNameMismatch" xml:space="preserve">
     <value>De testnaam van test '{0}' komt niet bij alle geselecteerde verstuivers overeen</value>
   </data>
-  <data name="AnalysisValidationTestTypeMismatch" xml:space="preserve">
+	<data name="AnalysisValidationTestTypeMismatch" xml:space="preserve">
     <value>Het testtype van test '{0}' komt niet bij alle geselecteerde verstuivers overeen</value>
   </data>
-  <data name="AnalysisValidationTestLimitsMismatch" xml:space="preserve">
+	<data name="AnalysisValidationTestLimitsMismatch" xml:space="preserve">
     <value>De tanks of limieten van test '{0}' komen niet bij alle geselecteerde verstuivers overeen</value>
   </data>
-  <data name="AnalysisValidationAccuracyWarning" xml:space="preserve">
+	<data name="AnalysisValidationAccuracyWarning" xml:space="preserve">
     <value>Er zijn verschillen tussen de geselecteerde tests. Let op de accuraatheid van de vergelijking</value>
   </data>
-  <data name="AnalysisValidationShowDetails" xml:space="preserve">
+	<data name="AnalysisValidationShowDetails" xml:space="preserve">
     <value>Details</value>
   </data>
-  <data name="AnalysisValidationExactDifferences" xml:space="preserve">
+	<data name="AnalysisValidationExactDifferences" xml:space="preserve">
     <value>Exacte verschillen</value>
   </data>
-  <data name="AnalysisValidationGoToDifference" xml:space="preserve">
+	<data name="AnalysisValidationGoToDifference" xml:space="preserve">
     <value>Toon</value>
   </data>
-  <data name="ButtonBackToTop" xml:space="preserve">
+	<data name="ButtonBackToTop" xml:space="preserve">
     <value>Naar boven</value>
   </data>
-  <data name="ButtonBackToLeft" xml:space="preserve">
+	<data name="ButtonBackToLeft" xml:space="preserve">
     <value>Naar links</value>
   </data>
-  <data name="ButtonBackToStart" xml:space="preserve">
+	<data name="ButtonBackToStart" xml:space="preserve">
     <value>Naar linksboven</value>
   </data>
-  <data name="DebugSettingsDescription" xml:space="preserve">
+	<data name="DebugSettingsDescription" xml:space="preserve">
     <value>Instellingen voor technische informatie en foutopsporing</value>
   </data>
-  <data name="DebugShowDebugInformation" xml:space="preserve">
+	<data name="DebugShowDebugInformation" xml:space="preserve">
     <value>Debuginformatie tonen</value>
   </data>
-  <data name="DebugShowDebugInformationDescription" xml:space="preserve">
+	<data name="DebugShowDebugInformationDescription" xml:space="preserve">
     <value>Toont extra technische informatie bij testresultaten en gegenereerde PDF's</value>
   </data>
-  <data name="DebugNavigationButtons" xml:space="preserve">
+	<data name="DebugNavigationButtons" xml:space="preserve">
     <value>Navigatieknoppen</value>
   </data>
-  <data name="DebugNavigationButtonsDescription" xml:space="preserve">
+	<data name="DebugNavigationButtonsDescription" xml:space="preserve">
     <value>Bepaal welke zwevende navigatieknoppen op Debug-pagina's zichtbaar zijn</value>
   </data>
-  <data name="DebugNavigationOnPage" xml:space="preserve">
+	<data name="DebugNavigationOnPage" xml:space="preserve">
     <value>Navigatie op deze pagina</value>
   </data>
-  <data name="DebugNavigationLeft" xml:space="preserve">
+	<data name="DebugNavigationLeft" xml:space="preserve">
     <value>Links</value>
   </data>
-  <data name="DebugNavigationTop" xml:space="preserve">
+	<data name="DebugNavigationTop" xml:space="preserve">
     <value>Boven</value>
   </data>
-  <data name="DebugNavigationTopLeft" xml:space="preserve">
+	<data name="DebugNavigationTopLeft" xml:space="preserve">
     <value>Linksboven</value>
   </data>
-  <data name="DebugLogApplication" xml:space="preserve">
+	<data name="DebugLogApplication" xml:space="preserve">
     <value>Applicatie</value>
   </data>
-  <data name="DebugLogCategory" xml:space="preserve">
+	<data name="DebugLogCategory" xml:space="preserve">
     <value>Categorie</value>
   </data>
-  <data name="DebugLogDuration" xml:space="preserve">
+	<data name="DebugLogDuration" xml:space="preserve">
     <value>Duur</value>
   </data>
-  <data name="DebugLogShowing" xml:space="preserve">
+	<data name="DebugLogShowing" xml:space="preserve">
     <value>Toont</value>
   </data>
-  <data name="DebugLogOf" xml:space="preserve">
+	<data name="DebugLogOf" xml:space="preserve">
     <value>van</value>
   </data>
-  <data name="DebugLogEntries" xml:space="preserve">
+	<data name="DebugLogEntries" xml:space="preserve">
     <value>logregels</value>
   </data>
-  <data name="DebugLogExportTxt" xml:space="preserve">
+	<data name="DebugLogExportTxt" xml:space="preserve">
     <value>Exporteer TXT</value>
   </data>
-  <data name="DebugLogExportJson" xml:space="preserve">
+	<data name="DebugLogExportJson" xml:space="preserve">
     <value>Exporteer JSON</value>
   </data>
-  <data name="DebugLogCategoryAnalysis" xml:space="preserve">
+	<data name="DebugLogCategoryAnalysis" xml:space="preserve">
     <value>Analyse</value>
   </data>
-  <data name="DebugLogCategorySettings" xml:space="preserve">
+	<data name="DebugLogCategorySettings" xml:space="preserve">
     <value>Instellingen</value>
   </data>
-  <data name="DebugLogCategorySynchronization" xml:space="preserve">
+	<data name="DebugLogCategorySynchronization" xml:space="preserve">
     <value>Synchronisatie</value>
   </data>
-  <data name="DebugLogCategoryCarbonX" xml:space="preserve">
+	<data name="DebugLogCategoryCarbonX" xml:space="preserve">
     <value>CarbonX</value>
   </data>
-  <data name="DebugLogCategoryNavigation" xml:space="preserve">
+	<data name="DebugLogCategoryNavigation" xml:space="preserve">
     <value>Navigatie</value>
   </data>
-  <data name="DebugLogCategoryDebug" xml:space="preserve">
+	<data name="DebugLogCategoryDebug" xml:space="preserve">
     <value>Debug</value>
   </data>
-  <data name="DebugLogCategoryMaintenance" xml:space="preserve">
+	<data name="DebugLogCategoryMaintenance" xml:space="preserve">
     <value>Onderhoud</value>
   </data>
-  <data name="DebugLogCategoryDatabase" xml:space="preserve">
+	<data name="DebugLogCategoryDatabase" xml:space="preserve">
     <value>Database</value>
   </data>
-  <data name="DebugLogCategorySystem" xml:space="preserve">
+	<data name="DebugLogCategorySystem" xml:space="preserve">
     <value>Systeem</value>
   </data>
-  <data name="DebugLogCategoryApplication" xml:space="preserve">
+	<data name="DebugLogCategoryApplication" xml:space="preserve">
     <value>Applicatie</value>
   </data>
-  <data name="ButtonSave" xml:space="preserve">
+	<data name="ButtonSave" xml:space="preserve">
     <value>Opslaan</value>
   </data>
-  <data name="SymbolCross" xml:space="preserve">
+	<data name="SymbolCross" xml:space="preserve">
     <value>×</value>
   </data>
-  <data name="SymbolArrowUpDown" xml:space="preserve">
+	<data name="SymbolArrowUpDown" xml:space="preserve">
     <value>↕</value>
   </data>
-  <data name="SymbolTriangleUp" xml:space="preserve">
+	<data name="SymbolTriangleUp" xml:space="preserve">
     <value>▲</value>
   </data>
-  <data name="SymbolTriangleDown" xml:space="preserve">
+	<data name="SymbolTriangleDown" xml:space="preserve">
     <value>▼</value>
   </data>
-  <data name="SymbolTriangleRight" xml:space="preserve">
+	<data name="SymbolTriangleRight" xml:space="preserve">
     <value>▶</value>
   </data>
-  <data name="SettingsDescription" xml:space="preserve">
+	<data name="SettingsDescription" xml:space="preserve">
     <value>Beheer de algemene instellingen van TestFusion</value>
   </data>
-  <data name="SettingsMessageClose" xml:space="preserve">
+	<data name="SettingsMessageClose" xml:space="preserve">
     <value>Melding sluiten</value>
   </data>
-  <data name="SettingsSectionAnalysis" xml:space="preserve">
+	<data name="SettingsSectionAnalysis" xml:space="preserve">
     <value>Analyse</value>
   </data>
-  <data name="SettingsAnalysisDescription" xml:space="preserve">
+	<data name="SettingsAnalysisDescription" xml:space="preserve">
     <value>Instellingen voor het vergelijken en exporteren van testresultaten</value>
   </data>
-  <data name="SettingsGroupTestsByBaseName" xml:space="preserve">
+	<data name="SettingsGroupTestsByBaseName" xml:space="preserve">
     <value>Tests groeperen op basisnaam</value>
   </data>
-  <data name="SettingsGroupTestsByBaseNameDescription" xml:space="preserve">
+	<data name="SettingsGroupTestsByBaseNameDescription" xml:space="preserve">
     <value>Groepeert varianten van dezelfde test onder één testnaam</value>
   </data>
-  <data name="SettingsSectionCustomerGrouping" xml:space="preserve">
+	<data name="SettingsSectionCustomerGrouping" xml:space="preserve">
     <value>Klantgroepering</value>
   </data>
-  <data name="SettingsCustomerGroupingDescription" xml:space="preserve">
+	<data name="SettingsCustomerGroupingDescription" xml:space="preserve">
     <value>Bepaal welke klantgegevens worden gebruikt om verstuivers te groeperen</value>
   </data>
-  <data name="SettingsMatchCustomerName" xml:space="preserve">
+	<data name="SettingsMatchCustomerName" xml:space="preserve">
     <value>Naam vergelijken</value>
   </data>
-  <data name="SettingsMatchCustomerNameDescription" xml:space="preserve">
+	<data name="SettingsMatchCustomerNameDescription" xml:space="preserve">
     <value>Gebruik de klantnaam bij het bepalen van dezelfde klant</value>
   </data>
-  <data name="SettingsMatchCustomerPhone" xml:space="preserve">
+	<data name="SettingsMatchCustomerPhone" xml:space="preserve">
     <value>Telefoonnummer vergelijken</value>
   </data>
-  <data name="SettingsMatchCustomerPhoneDescription" xml:space="preserve">
+	<data name="SettingsMatchCustomerPhoneDescription" xml:space="preserve">
     <value>Gebruik het telefoonnummer bij het bepalen van dezelfde klant</value>
   </data>
-  <data name="SettingsMatchCustomerMail" xml:space="preserve">
+	<data name="SettingsMatchCustomerMail" xml:space="preserve">
     <value>E-mailadres vergelijken</value>
   </data>
-  <data name="SettingsMatchCustomerMailDescription" xml:space="preserve">
+	<data name="SettingsMatchCustomerMailDescription" xml:space="preserve">
     <value>Gebruik het e-mailadres bij het bepalen van dezelfde klant</value>
   </data>
-  <data name="SettingsMatchCustomerNotes" xml:space="preserve">
+	<data name="SettingsMatchCustomerNotes" xml:space="preserve">
     <value>Notities vergelijken</value>
   </data>
-  <data name="SettingsMatchCustomerNotesDescription" xml:space="preserve">
+	<data name="SettingsMatchCustomerNotesDescription" xml:space="preserve">
     <value>Gebruik de klantnotities bij het bepalen van dezelfde klant</value>
   </data>
-  <data name="SettingsSectionPdf" xml:space="preserve">
+	<data name="SettingsSectionPdf" xml:space="preserve">
     <value>PDF</value>
   </data>
-  <data name="SettingsPdfDescription" xml:space="preserve">
+	<data name="SettingsPdfDescription" xml:space="preserve">
     <value>Instellingen voor het genereren van vergelijkings-PDF's</value>
   </data>
-  <data name="SettingsPdfMaxInjectorsPerPage" xml:space="preserve">
+	<data name="SettingsPdfMaxInjectorsPerPage" xml:space="preserve">
     <value>Maximaal aantal verstuivers per pagina</value>
   </data>
-  <data name="SettingsPdfMaxInjectorsPerPageDescription" xml:space="preserve">
+	<data name="SettingsPdfMaxInjectorsPerPageDescription" xml:space="preserve">
     <value>Toegestaan: {0} tot en met {1} verstuivers per pagina</value>
   </data>
-  <data name="SettingsSectionNavigation" xml:space="preserve">
+	<data name="SettingsSectionNavigation" xml:space="preserve">
     <value>Navigatie</value>
   </data>
-  <data name="SettingsNavigationDescription" xml:space="preserve">
+	<data name="SettingsNavigationDescription" xml:space="preserve">
     <value>Bepaal per pagina welke zwevende navigatieknoppen beschikbaar zijn</value>
   </data>
-  <data name="SettingsSectionCarbonX" xml:space="preserve">
+	<data name="SettingsSectionCarbonX" xml:space="preserve">
     <value>CarbonX</value>
   </data>
-  <data name="SettingsCarbonXDescription" xml:space="preserve">
+	<data name="SettingsCarbonXDescription" xml:space="preserve">
     <value>Inloggegevens die TestFusion gebruikt om verbinding te maken met CarbonX</value>
   </data>
-  <data name="SettingsCarbonXEmail" xml:space="preserve">
+	<data name="SettingsCarbonXEmail" xml:space="preserve">
     <value>E-mailadres</value>
   </data>
-  <data name="SettingsCarbonXPassword" xml:space="preserve">
+	<data name="SettingsCarbonXPassword" xml:space="preserve">
     <value>Wachtwoord</value>
   </data>
-  <data name="SettingsCarbonXNewPasswordPlaceholder" xml:space="preserve">
+	<data name="SettingsCarbonXNewPasswordPlaceholder" xml:space="preserve">
     <value>Nieuw wachtwoord</value>
   </data>
-  <data name="SettingsCarbonXPasswordStoredDescription" xml:space="preserve">
+	<data name="SettingsCarbonXPasswordStoredDescription" xml:space="preserve">
     <value>Er is al een wachtwoord opgeslagen. Laat dit veld leeg om het bestaande wachtwoord te behouden</value>
   </data>
-  <data name="SettingsResetDefaultsConfirm" xml:space="preserve">
+	<data name="SettingsResetDefaultsConfirm" xml:space="preserve">
     <value>Weet je zeker dat je de standaardinstellingen wilt herstellen{0} CarbonX-inloggegevens blijven behouden{1}</value>
   </data>
-  <data name="SettingsSaved" xml:space="preserve">
+	<data name="SettingsSaved" xml:space="preserve">
     <value>Instellingen zijn opgeslagen</value>
   </data>
-  <data name="SettingsDefaultsRestored" xml:space="preserve">
+	<data name="SettingsDefaultsRestored" xml:space="preserve">
     <value>De standaardinstellingen zijn hersteld</value>
   </data>
-  <data name="DebugSettingsSaved" xml:space="preserve">
+	<data name="DebugSettingsSaved" xml:space="preserve">
     <value>Debuginstellingen zijn opgeslagen</value>
   </data>
-  <data name="ButtonBack" xml:space="preserve">
+	<data name="ButtonBack" xml:space="preserve">
     <value>Terug</value>
   </data>
-  <data name="ButtonResetDefaults" xml:space="preserve">
+	<data name="ButtonResetDefaults" xml:space="preserve">
     <value>Standaard herstellen</value>
   </data>
-  <data name="AnalysisValidationDetailTestMissing" xml:space="preserve">
+	<data name="AnalysisValidationDetailTestMissing" xml:space="preserve">
     <value>test ontbreekt</value>
   </data>
-  <data name="AnalysisValidationDetailTestName" xml:space="preserve">
+	<data name="AnalysisValidationDetailTestName" xml:space="preserve">
     <value>Testnaam</value>
   </data>
-  <data name="AnalysisValidationDetailTankPosition" xml:space="preserve">
+	<data name="AnalysisValidationDetailTankPosition" xml:space="preserve">
     <value>Tankpositie</value>
   </data>
-  <data name="AnalysisValidationDetailTankCount" xml:space="preserve">
+	<data name="AnalysisValidationDetailTankCount" xml:space="preserve">
     <value>aantal tanks</value>
   </data>
-  <data name="AnalysisValidationDetailTankName" xml:space="preserve">
+	<data name="AnalysisValidationDetailTankName" xml:space="preserve">
     <value>Tanknaam</value>
   </data>
-  <data name="AnalysisValidationDetailMin" xml:space="preserve">
+	<data name="AnalysisValidationDetailMin" xml:space="preserve">
     <value>Min</value>
   </data>
-  <data name="AnalysisValidationDetailMax" xml:space="preserve">
+	<data name="AnalysisValidationDetailMax" xml:space="preserve">
     <value>Max</value>
   </data>
-  <data name="AnalysisValidationDetailBlueMin" xml:space="preserve">
+	<data name="AnalysisValidationDetailBlueMin" xml:space="preserve">
     <value>Blauw min</value>
   </data>
-  <data name="AnalysisValidationDetailBlueMax" xml:space="preserve">
+	<data name="AnalysisValidationDetailBlueMax" xml:space="preserve">
     <value>Blauw max</value>
   </data>
-  <data name="AnalysisValidationDetailYellowMin" xml:space="preserve">
+	<data name="AnalysisValidationDetailYellowMin" xml:space="preserve">
     <value>Geel min</value>
   </data>
-  <data name="AnalysisValidationDetailYellowMax" xml:space="preserve">
+	<data name="AnalysisValidationDetailYellowMax" xml:space="preserve">
     <value>Geel max</value>
   </data>
-  <data name="AnalysisValidationDetailTolBlue" xml:space="preserve">
+	<data name="AnalysisValidationDetailTolBlue" xml:space="preserve">
     <value>Blauwe tolerantie</value>
   </data>
-  <data name="AnalysisValidationDetailPercentMin" xml:space="preserve">
+	<data name="AnalysisValidationDetailPercentMin" xml:space="preserve">
     <value>Percentage min</value>
   </data>
-  <data name="AnalysisValidationDetailPercentMax" xml:space="preserve">
+	<data name="AnalysisValidationDetailPercentMax" xml:space="preserve">
     <value>Percentage max</value>
   </data>
-  <data name="AnalysisValidationDetailPercentText" xml:space="preserve">
+	<data name="AnalysisValidationDetailPercentText" xml:space="preserve">
     <value>Percentage tekst</value>
   </data>
-  <data name="SymbolArrowLeft" xml:space="preserve">
+	<data name="SymbolArrowLeft" xml:space="preserve">
     <value>←</value>
   </data>
-  <data name="SymbolArrowUp" xml:space="preserve">
+	<data name="SymbolArrowUp" xml:space="preserve">
     <value>↑</value>
   </data>
-  <data name="SymbolArrowUpLeft" xml:space="preserve">
+	<data name="SymbolArrowUpLeft" xml:space="preserve">
     <value>↖</value>
   </data>
-  <data name="SettingsSectionComparison" xml:space="preserve">
+	<data name="SettingsSectionComparison" xml:space="preserve">
     <value>Vergelijking</value>
   </data>
-  <data name="SettingsComparisonDescription" xml:space="preserve">
+	<data name="SettingsComparisonDescription" xml:space="preserve">
     <value>Bepaal hoe tests en verstuivers binnen een analyse met elkaar worden vergeleken</value>
   </data>
-  <data name="SettingsSectionPdfExport" xml:space="preserve">
+	<data name="SettingsSectionPdfExport" xml:space="preserve">
     <value>PDF-export</value>
   </data>
-  <data name="SettingsShowFullySkippedTests" xml:space="preserve">
+	<data name="SettingsShowFullySkippedTests" xml:space="preserve">
     <value>Volledig overgeslagen tests tonen</value>
   </data>
-  <data name="SettingsShowFullySkippedTestsDescription" xml:space="preserve">
+	<data name="SettingsShowFullySkippedTestsDescription" xml:space="preserve">
     <value>Toont tests waarbij alle geselecteerde verstuivers zijn overgeslagen</value>
   </data>
-  <data name="SettingsPdfDefaultLayout" xml:space="preserve">
+	<data name="SettingsPdfDefaultLayout" xml:space="preserve">
     <value>Standaard PDF-indeling</value>
   </data>
-  <data name="SettingsPdfDefaultLayoutDescription" xml:space="preserve">
+	<data name="SettingsPdfDefaultLayoutDescription" xml:space="preserve">
     <value>Bepaalt welke PDF-indeling standaard geselecteerd is bij het openen van een analyse</value>
   </data>
-  <data name="SettingsPdfMaxInjectorsPerPageRangeError" xml:space="preserve">
+	<data name="SettingsPdfMaxInjectorsPerPageRangeError" xml:space="preserve">
     <value>Het aantal verstuivers moet tussen {1} en {2} liggen</value>
   </data>
-  <data name="SettingsAnalysisValidationEnabled" xml:space="preserve">
+	<data name="SettingsAnalysisValidationEnabled" xml:space="preserve">
     <value>Weergave van analysecontrole</value>
   </data>
-  <data name="SettingsAnalysisValidationEnabledDescription" xml:space="preserve">
+	<data name="SettingsAnalysisValidationEnabledDescription" xml:space="preserve">
     <value>Controleert of de geselecteerde verstuivers en tests correct met elkaar vergeleken kunnen worden</value>
   </data>
-  <data name="SettingsAnalysisValidationDisplayMode" xml:space="preserve">
+	<data name="SettingsAnalysisValidationDisplayMode" xml:space="preserve">
     <value>Analysecontrole inschakelen</value>
   </data>
-  <data name="SettingsAnalysisValidationDisplayModeDescription" xml:space="preserve">
+	<data name="SettingsAnalysisValidationDisplayModeDescription" xml:space="preserve">
     <value>Bepaalt wanneer het resultaat van de analysecontrole wordt getoond</value>
   </data>
-  <data name="AnalysisValidationDisplayModeOnlyWhenInvalid" xml:space="preserve">
+	<data name="AnalysisValidationDisplayModeOnlyWhenInvalid" xml:space="preserve">
     <value>Alleen tonen bij problemen</value>
   </data>
-  <data name="AnalysisValidationDisplayModeAlways" xml:space="preserve">
+	<data name="AnalysisValidationDisplayModeAlways" xml:space="preserve">
     <value>Altijd tonen</value>
   </data>
-  <data name="PDFSelectedTests" xml:space="preserve">
+	<data name="PDFSelectedTests" xml:space="preserve">
     <value>Geselecteerde tests</value>
   </data>
-  <data name="PDFSelectAllTests" xml:space="preserve">
+	<data name="PDFSelectAllTests" xml:space="preserve">
     <value>Alles selecteren</value>
   </data>
-  <data name="PDFSelectNoTests" xml:space="preserve">
+	<data name="PDFSelectNoTests" xml:space="preserve">
     <value>Geen selecteren</value>
   </data>
-  <data name="PDFSelectAtLeastOneTest" xml:space="preserve">
+	<data name="PDFSelectAtLeastOneTest" xml:space="preserve">
     <value>Selecteer minimaal één test</value>
   </data>
-  <data name="PDFSelectRedTests" xml:space="preserve">
+	<data name="PDFSelectRedTests" xml:space="preserve">
     <value>Tests met rood selecteren</value>
   </data>
-  <data name="PDFSelectGreenOrWorseTests" xml:space="preserve">
+	<data name="PDFSelectGreenOrWorseTests" xml:space="preserve">
     <value>Groen en slechter selecteren</value>
   </data>
-  <data name="SettingsAnalysisResultIndicatorMode" xml:space="preserve">
+	<data name="SettingsAnalysisResultIndicatorMode" xml:space="preserve">
     <value>Weergave testresultaten</value>
   </data>
-  <data name="SettingsAnalysisResultIndicatorModeDescription" xml:space="preserve">
+	<data name="SettingsAnalysisResultIndicatorModeDescription" xml:space="preserve">
     <value>Bepaalt hoe testresultaten worden weergegeven in de testselectie van de analyse</value>
   </data>
-  <data name="SettingsAnalysisResultIndicatorModeColorBlocks" xml:space="preserve">
+	<data name="SettingsAnalysisResultIndicatorModeColorBlocks" xml:space="preserve">
     <value>Kleurblokken</value>
   </data>
-  <data name="SettingsAnalysisResultIndicatorModeStatusIcons" xml:space="preserve">
+	<data name="SettingsAnalysisResultIndicatorModeStatusIcons" xml:space="preserve">
     <value>Statusiconen</value>
   </data>
-  <data name="TestDescriptionR2LC" xml:space="preserve">
+	<data name="TestDescriptionR2LC" xml:space="preserve">
     <value>Test van weerstand, inductantie en capaciteit van de elektrische actuator</value>
   </data>
-  <data name="TestDescriptionCFL" xml:space="preserve">
+	<data name="TestDescriptionCFL" xml:space="preserve">
     <value>Controle op interne en externe lekkages</value>
   </data>
-  <data name="TestDescriptionNLT" xml:space="preserve">
+	<data name="TestDescriptionNLT" xml:space="preserve">
     <value>Hogedruktest op lekkage van de verstuivernaald</value>
   </data>
-  <data name="TestDescriptionIVM" xml:space="preserve">
+	<data name="TestDescriptionIVM" xml:space="preserve">
     <value>Meting van de inspuithoeveelheid bij vollast, deellast, emissie, lage belasting en voor-/nainspuiting</value>
   </data>
-  <data name="TestDescriptionIVMADF" xml:space="preserve">
+	<data name="TestDescriptionIVMADF" xml:space="preserve">
     <value>Prestatiemeting van de inspuithoeveelheid over meerdere meet- en drukpunten</value>
   </data>
-  <data name="TestDescriptionRSP" xml:space="preserve">
+	<data name="TestDescriptionRSP" xml:space="preserve">
     <value>Responstijdtest van de verstuivernaald</value>
   </data>
-  <data name="TestDescriptionSPR" xml:space="preserve">
+	<data name="TestDescriptionSPR" xml:space="preserve">
     <value>Dynamische sproeitest onder alle testcondities tot 2800 bar</value>
   </data>
-  <data name="TestDescriptionMIM" xml:space="preserve">
+	<data name="TestDescriptionMIM" xml:space="preserve">
     <value>Meting van meerdere inspuitingen met maximaal 8 programmeerbare vertraging- en overlaptijden</value>
   </data>
-  <data name="TestDescriptionANOP" xml:space="preserve">
+	<data name="TestDescriptionANOP" xml:space="preserve">
     <value>Automatische test van de openingsdruk van de verstuivernaald</value>
   </data>
-  <data name="TestDescriptionLKT" xml:space="preserve">
+	<data name="TestDescriptionLKT" xml:space="preserve">
     <value>Statische retourlekmeting</value>
   </data>
-  <data name="TestDescriptionDensoFullLoad" xml:space="preserve">
+	<data name="TestDescriptionDensoFullLoad" xml:space="preserve">
     <value>Vollasttest</value>
   </data>
-  <data name="TestDescriptionDensoMediumLoad" xml:space="preserve">
+	<data name="TestDescriptionDensoMediumLoad" xml:space="preserve">
     <value>Test bij middelhoge belasting</value>
   </data>
-  <data name="TestDescriptionDensoPilotPreInjection" xml:space="preserve">
+	<data name="TestDescriptionDensoPilotPreInjection" xml:space="preserve">
     <value>Pilot-/voorinspuitingstest</value>
   </data>
-  <data name="TestDescriptionDensoEmission" xml:space="preserve">
+	<data name="TestDescriptionDensoEmission" xml:space="preserve">
     <value>Emissietest</value>
   </data>
-  <data name="TestDescriptionDensoIdleLowLoad" xml:space="preserve">
+	<data name="TestDescriptionDensoIdleLowLoad" xml:space="preserve">
     <value>Stationair-/lage-belastingstest</value>
+  </data>
+	<data name="SettingsShowTestDescriptions" xml:space="preserve">
+    <value>Testomschrijvingen tonen</value>
+  </data>
+	<data name="SettingsShowTestDescriptionsDescription" xml:space="preserve">
+    <value>Toont testomschrijvingen in de analyse en gegenereerde PDF’s; indien uitgeschakeld, blijft de uitleg beschikbaar via het informatie-icoon in de analyse</value>
+  </data>
+	<data name="AnalysisTestDescriptionInfo" xml:space="preserve">
+    <value>Toon testomschrijving</value>
   </data>
 </root>

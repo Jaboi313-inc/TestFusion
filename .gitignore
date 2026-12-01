@@ -366,3 +366,4 @@ FodyWeavers.xsd
 /TestFusion.Services/playwright-session
 /DataProtectionKeys
 /TestFusion.Web/wwwroot/images/test-results
+/TestFusion.Web/wwwroot/images/icons

@@ -145,6 +145,7 @@
     validationJumpButtons.forEach(button => {
         button.addEventListener("click", function (event) {
             event.preventDefault();
+
             scrollToAnalysisTarget(button.dataset.scrollTarget);
 
             const details = button.closest("details");
@@ -164,6 +165,91 @@
             scrollToAnalysisTarget(button.dataset.scrollTarget);
         });
     });
+
+    const testDescriptionTitles = document.querySelectorAll(".analysis-test-title[data-test-description]");
+
+    if (testDescriptionTitles.length > 0) {
+        const tooltip = document.createElement("div");
+        tooltip.id = "analysis-test-description-tooltip";
+        tooltip.className = "analysis-test-description-tooltip";
+        tooltip.setAttribute("role", "tooltip");
+        tooltip.hidden = true;
+        document.body.appendChild(tooltip);
+
+        let activeTitle = null;
+        let pinned = false;
+
+        function positionDescriptionTooltip() {
+            if (!activeTitle || tooltip.hidden) return;
+
+            const rect = activeTitle.getBoundingClientRect();
+            const width = tooltip.offsetWidth;
+            const height = tooltip.offsetHeight;
+            const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+            const below = rect.bottom + 8;
+            const top = below + height <= window.innerHeight - 12 ? below : Math.max(12, rect.top - height - 8);
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+        }
+
+        function hideDescriptionTooltip() {
+            if (activeTitle) {
+                const button = activeTitle.querySelector(".analysis-test-info-button");
+                if (button) {
+                    button.setAttribute("aria-expanded", "false");
+                    button.removeAttribute("aria-describedby");
+                }
+            }
+
+            tooltip.hidden = true;
+            activeTitle = null;
+            pinned = false;
+        }
+
+        function showDescriptionTooltip(title, keepOpen = false) {
+            const description = title.dataset.testDescription;
+            if (!description) return;
+
+            if (activeTitle && activeTitle !== title) hideDescriptionTooltip();
+            activeTitle = title;
+            pinned = keepOpen;
+            tooltip.textContent = description;
+            tooltip.hidden = false;
+            const button = title.querySelector(".analysis-test-info-button");
+            if (button) {
+                button.setAttribute("aria-expanded", keepOpen ? "true" : "false");
+                button.setAttribute("aria-describedby", tooltip.id);
+            }
+            positionDescriptionTooltip();
+        }
+
+        testDescriptionTitles.forEach(title => {
+            if (!title.dataset.testDescription) return;
+            const button = title.querySelector(".analysis-test-info-button");
+
+            title.addEventListener("mouseenter", () => showDescriptionTooltip(title));
+            title.addEventListener("mouseleave", () => { if (!pinned && !title.contains(document.activeElement)) hideDescriptionTooltip(); });
+
+            if (button) {
+                button.addEventListener("focus", () => showDescriptionTooltip(title));
+                button.addEventListener("blur", () => { if (!pinned) hideDescriptionTooltip(); });
+                button.addEventListener("click", event => {
+                    event.stopPropagation();
+                    if (activeTitle === title && pinned) hideDescriptionTooltip();
+                    else showDescriptionTooltip(title, true);
+                });
+            }
+        });
+
+        document.addEventListener("pointerdown", event => {
+            if (activeTitle && !activeTitle.contains(event.target)) hideDescriptionTooltip();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") hideDescriptionTooltip();
+        });
+        window.addEventListener("scroll", positionDescriptionTooltip, true);
+        window.addEventListener("resize", positionDescriptionTooltip);
+    }
 
     document.addEventListener("click", function (event) {
         const analysisTable = document.querySelector(".analysis-table");
@@ -222,15 +308,6 @@
         }
     }
 
-    function selectTestsByResult(selector) {
-        pdfTestCheckboxes.forEach(checkbox => {
-            const testRow = checkbox.closest(".analysis-pdf-test-selector-item");
-            checkbox.checked = testRow?.querySelector(selector) != null;
-        });
-
-        updatePdfTestSelection();
-    }
-
     pdfTestCheckboxes.forEach(checkbox => {
         checkbox.addEventListener("change", updatePdfTestSelection);
     });
@@ -249,14 +326,22 @@
         });
     }
 
+    function selectTestsByResult(selector) {
+        pdfTestCheckboxes.forEach(checkbox => {
+            const testRow = checkbox.closest(".analysis-pdf-test-selector-item");
+            checkbox.checked = testRow?.querySelector(selector) != null;
+        });
+        updatePdfTestSelection();
+    }
+
     if (pdfSelectRedButton) {
-        pdfSelectRedButton.addEventListener("click", function () {
+        pdfSelectRedButton.addEventListener("click", () => {
             selectTestsByResult(".result-1, .result-2, .result-3, .result-4, .result-7, .result-8");
         });
     }
 
     if (pdfSelectGreenOrWorseButton) {
-        pdfSelectGreenOrWorseButton.addEventListener("click", function () {
+        pdfSelectGreenOrWorseButton.addEventListener("click", () => {
             selectTestsByResult(".result-1, .result-2, .result-3, .result-4, .result-6, .result-7, .result-8");
         });
     }
