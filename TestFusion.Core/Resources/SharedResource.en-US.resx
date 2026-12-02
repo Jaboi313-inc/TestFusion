@@ -1029,4 +1029,52 @@
 	<data name="DebugViewUniqueTests" xml:space="preserve">
     <value>View unique tests</value>
   </data>
+	<data name="DebugTestDescriptions" xml:space="preserve">
+    <value>Test descriptions</value>
+  </data>
+	<data name="DebugTestDescriptionOverview" xml:space="preserve">
+    <value>Test description overview</value>
+  </data>
+	<data name="DebugTestDescriptionOverviewHelp" xml:space="preserve">
+    <value>View all unique tests from the database and check whether a description is available in the current language</value>
+  </data>
+	<data name="DebugTestDescriptionTotal" xml:space="preserve">
+    <value>Total unique tests: {0}</value>
+  </data>
+	<data name="DebugTestDescriptionsPresent" xml:space="preserve">
+    <value>With description: {0}</value>
+  </data>
+	<data name="DebugTestDescriptionsMissing" xml:space="preserve">
+    <value>Without description: {0}</value>
+  </data>
+	<data name="DebugTestDescriptionsOnlyMissing" xml:space="preserve">
+    <value>Missing descriptions only</value>
+  </data>
+	<data name="DebugTestDescriptionsAllPresent" xml:space="preserve">
+    <value>All detected tests have a description</value>
+  </data>
+	<data name="DebugTestDescriptionName" xml:space="preserve">
+    <value>Test name</value>
+  </data>
+	<data name="DebugTestDescriptionText" xml:space="preserve">
+    <value>Description</value>
+  </data>
+	<data name="DebugTestDescriptionStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+	<data name="DebugTestDescriptionPresent" xml:space="preserve">
+    <value>Available</value>
+  </data>
+	<data name="DebugTestDescriptionMissing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+	<data name="DebugUniqueTests" xml:space="preserve">
+    <value>Unique tests</value>
+  </data>
+	<data name="DebugDownloadUniqueTests" xml:space="preserve">
+    <value>Download test names (JSON)</value>
+  </data>
+	<data name="DebugDownloadTestDescriptions" xml:space="preserve">
+    <value>Download tests with descriptions (JSON)</value>
+  </data>
 </root>

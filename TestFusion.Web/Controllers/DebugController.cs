@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 using TestFusion.Core;
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.TestResult;
 using TestFusion.Data;
@@ -36,7 +37,7 @@ public class DebugController : Controller {
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? id) {
+    public async Task<IActionResult> Index(string? id, bool missingOnly = false) {
         var testReports = await _db.TestReports
             .AsNoTracking()
             .OrderByDescending(x => x.TimeOffTesting)
@@ -46,6 +47,8 @@ public class DebugController : Controller {
 
         var viewModel = new DebugViewModel {
             TestReports = testReports,
+            UniqueTests = BuildUniqueTestOverview(testReports.Where(x => !x.Id.StartsWith("FAKE-", StringComparison.OrdinalIgnoreCase)).Select(x => x.Json)),
+            MissingOnly = missingOnly,
             JsonId = id?.Trim() ?? string.Empty,
             ShowDebugInformation = settings.ShowDebugInformation,
             NavigationPages = settings.NavigationPages
@@ -64,8 +67,65 @@ public class DebugController : Controller {
 
     [HttpGet]
     public async Task<IActionResult> GetUniqueTests() {
-        var tests = await GetAllUniqueTestsAsync();
+        var tests = await GetUniqueTestOverviewAsync();
         return Json(tests.Select(x => x.TestName).ToList());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadUniqueTests() {
+        var tests = await GetUniqueTestOverviewAsync();
+        return DownloadTestsJson(tests.Select(x => x.TestName).ToList(), "unique-tests.json");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadTestDescriptions() {
+        var tests = await GetUniqueTestOverviewAsync();
+        return DownloadTestsJson(tests.Select(x => new { testName = x.TestName, description = x.Description }).ToList(), "test-descriptions.json");
+    }
+
+    private FileContentResult DownloadTestsJson<T>(T data, string fileName) {
+        var json = JsonSerializer.SerializeToUtf8Bytes(data, new JsonSerializerOptions { WriteIndented = true });
+        return File(json, "application/json", fileName);
+    }
+
+    private async Task<List<DebugUniqueTestRow>> GetUniqueTestOverviewAsync() {
+        var reports = await _db.TestReports
+            .AsNoTracking()
+            .Where(x => !x.Id.StartsWith("FAKE-"))
+            .Select(x => x.Json)
+            .ToListAsync();
+
+        return BuildUniqueTestOverview(reports);
+    }
+
+    private List<DebugUniqueTestRow> BuildUniqueTestOverview(IEnumerable<string> reports) {
+        return reports
+            .Select(x => JsonSerializer.Deserialize<TestResultModel>(x))
+            .OfType<TestResultModel>()
+            .SelectMany(report => report.Tests.Select(test => new {
+                TestName = NormalizeTestName(test.TestName),
+                PartBrand = report.PartBrand?.Trim() ?? string.Empty
+            }))
+            .Where(x => !string.IsNullOrWhiteSpace(x.TestName))
+            .GroupBy(x => x.TestName, StringComparer.OrdinalIgnoreCase)
+            .Select(group => {
+                var descriptions = group
+                    .Select(x => x.PartBrand)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Select(brand => TestDescriptionResolver.GetDescriptionKey(group.Key, brand))
+                    .OfType<string>()
+                    .Distinct(StringComparer.Ordinal)
+                    .Select(key => _localizer[key])
+                    .Where(resource => !resource.ResourceNotFound && !string.IsNullOrWhiteSpace(resource.Value))
+                    .Select(resource => resource.Value.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(description => description, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                return new DebugUniqueTestRow(group.Key, descriptions.Count == 0 ? null : string.Join(" | ", descriptions));
+            })
+            .OrderBy(x => x.TestName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     [HttpGet]
@@ -266,7 +326,6 @@ public class DebugController : Controller {
         }
 
         var percentage = Math.Round((value - target) / tolerance * 100, 0, MidpointRounding.AwayFromZero);
-
         return percentage.ToString("+0;-0;0", CultureInfo.InvariantCulture) + "%";
     }
 

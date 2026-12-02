@@ -1029,4 +1029,52 @@
 	<data name="DebugViewUniqueTests" xml:space="preserve">
     <value>Bekijk unieke testen</value>
   </data>
+	<data name="DebugTestDescriptions" xml:space="preserve">
+    <value>Testomschrijvingen</value>
+  </data>
+	<data name="DebugTestDescriptionOverview" xml:space="preserve">
+    <value>Overzicht testomschrijvingen</value>
+  </data>
+	<data name="DebugTestDescriptionOverviewHelp" xml:space="preserve">
+    <value>Bekijk alle unieke testen uit de database en controleer of er een omschrijving beschikbaar is in de huidige taal</value>
+  </data>
+	<data name="DebugTestDescriptionTotal" xml:space="preserve">
+    <value>Totaal unieke testen: {0}</value>
+  </data>
+	<data name="DebugTestDescriptionsPresent" xml:space="preserve">
+    <value>Met omschrijving: {0}</value>
+  </data>
+	<data name="DebugTestDescriptionsMissing" xml:space="preserve">
+    <value>Zonder omschrijving: {0}</value>
+  </data>
+	<data name="DebugTestDescriptionsOnlyMissing" xml:space="preserve">
+    <value>Alleen ontbrekende omschrijvingen</value>
+  </data>
+	<data name="DebugTestDescriptionsAllPresent" xml:space="preserve">
+    <value>Alle gevonden testen hebben een omschrijving</value>
+  </data>
+	<data name="DebugTestDescriptionName" xml:space="preserve">
+    <value>Testnaam</value>
+  </data>
+	<data name="DebugTestDescriptionText" xml:space="preserve">
+    <value>Omschrijving</value>
+  </data>
+	<data name="DebugTestDescriptionStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+	<data name="DebugTestDescriptionPresent" xml:space="preserve">
+    <value>Aanwezig</value>
+  </data>
+	<data name="DebugTestDescriptionMissing" xml:space="preserve">
+    <value>Ontbreekt</value>
+  </data>
+	<data name="DebugUniqueTests" xml:space="preserve">
+    <value>Unieke testen</value>
+  </data>
+	<data name="DebugDownloadUniqueTests" xml:space="preserve">
+    <value>Download testnamen (JSON)</value>
+  </data>
+	<data name="DebugDownloadTestDescriptions" xml:space="preserve">
+    <value>Download testen met omschrijvingen (JSON)</value>
+  </data>
 </root>

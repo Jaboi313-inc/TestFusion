@@ -1,11 +1,16 @@
-﻿using TestFusion.Core.Models;
+using TestFusion.Core.Models;
 
 namespace TestFusion.Web.Models;
 
-public class DebugViewModel
-{
+public sealed record DebugUniqueTestRow(string TestName, string? Description) {
+    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+}
+
+public class DebugViewModel {
     public List<TestReportModel> TestReports { get; set; } = [];
     public List<DebugLogEntry> Logs { get; set; } = [];
+    public List<DebugUniqueTestRow> UniqueTests { get; set; } = [];
+    public bool MissingOnly { get; set; }
 
     public string JsonId { get; set; } = string.Empty;
 

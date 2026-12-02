@@ -706,3 +706,20 @@
         white-space: normal;
     }
 }
+
+.debug-unique-tests-table th:first-child {
+    width: 20%;
+}
+
+.debug-unique-tests-table th:last-child {
+    width: 19%;
+}
+
+.debug-unique-tests-table th,
+.debug-unique-tests-table td {
+    overflow-wrap: anywhere;
+}
+
+#unique-tests .debug-actions .btn[aria-current="true"] {
+    box-shadow: inset 0 0 0 2px #087c3d;
+}
