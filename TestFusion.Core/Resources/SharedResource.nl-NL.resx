@@ -1005,4 +1005,28 @@
 	<data name="SettingsSelectionWindowInvalid" xml:space="preserve">
     <value>Vul een geldige tijdsduur in tussen 1 minuut en 365 dagen</value>
   </data>
+	<data name="DebugFakeReports" xml:space="preserve">
+    <value>Fictieve testrapporten</value>
+  </data>
+	<data name="DebugFakeReportsDescription" xml:space="preserve">
+    <value>Genereer een fictief testrapport met alle unieke testen uit de database</value>
+  </data>
+	<data name="DebugFakeReportTitle" xml:space="preserve">
+    <value>Testrapport genereren</value>
+  </data>
+	<data name="DebugFakeReportStorage" xml:space="preserve">
+    <value>Het rapport blijft maximaal één uur in het geheugen en wordt niet opgeslagen in de database</value>
+  </data>
+	<data name="DebugFakeReportPreviewDescription" xml:space="preserve">
+    <value>Het JSON-voorbeeld genereert een afzonderlijk rapport zonder opslag</value>
+  </data>
+	<data name="DebugGenerateFakeReport" xml:space="preserve">
+    <value>Genereer en open analyse</value>
+  </data>
+	<data name="DebugPreviewFakeReport" xml:space="preserve">
+    <value>Bekijk JSON-voorbeeld</value>
+  </data>
+	<data name="DebugViewUniqueTests" xml:space="preserve">
+    <value>Bekijk unieke testen</value>
+  </data>
 </root>

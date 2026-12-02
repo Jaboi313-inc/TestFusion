@@ -1005,4 +1005,28 @@
 	<data name="SettingsSelectionWindowInvalid" xml:space="preserve">
     <value>Enter a valid duration between 1 minute and 365 days</value>
   </data>
+	<data name="DebugFakeReports" xml:space="preserve">
+    <value>Simulated test reports</value>
+  </data>
+	<data name="DebugFakeReportsDescription" xml:space="preserve">
+    <value>Generate a simulated test report containing all unique tests from the database</value>
+  </data>
+	<data name="DebugFakeReportTitle" xml:space="preserve">
+    <value>Generate test report</value>
+  </data>
+	<data name="DebugFakeReportStorage" xml:space="preserve">
+    <value>The report remains in memory for up to one hour and is not saved to the database</value>
+  </data>
+	<data name="DebugFakeReportPreviewDescription" xml:space="preserve">
+    <value>The JSON preview generates a separate report without storing it</value>
+  </data>
+	<data name="DebugGenerateFakeReport" xml:space="preserve">
+    <value>Generate and open analysis</value>
+  </data>
+	<data name="DebugPreviewFakeReport" xml:space="preserve">
+    <value>View JSON preview</value>
+  </data>
+	<data name="DebugViewUniqueTests" xml:space="preserve">
+    <value>View unique tests</value>
+  </data>
 </root>

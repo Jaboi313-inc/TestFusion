@@ -5,9 +5,11 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 using TestFusion.Core;
 using TestFusion.Core.Interfaces;
+using TestFusion.Core.Models.TestResult;
 using TestFusion.Data;
 using TestFusion.Services.Services;
 using TestFusion.Web.Models;
@@ -60,6 +62,137 @@ public class DebugController : Controller {
         return View(viewModel);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> GetUniqueTests() {
+        var tests = await GetAllUniqueTestsAsync();
+        return Json(tests.Select(x => x.TestName).ToList());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> PreviewFakeTestReport() {
+        var report = await CreateFakeTestReportAsync();
+        return Json(report);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GenerateFakeTestReport([FromServices] IMemoryCache memoryCache) {
+        var report = await CreateFakeTestReportAsync();
+
+        if (report.Tests.Count == 0) {
+            _logger.LogWarning("Fake test report could not be generated because no tests were found");
+            TempData["DebugMessage"] = _localizer["DebugNoTestReports"].Value;
+            return RedirectToAction(nameof(Index));
+        }
+
+        memoryCache.Set(report.Id, report, TimeSpan.FromHours(1));
+
+        _logger.LogInformation("Generated temporary fake test report {ReportId} containing {TestCount} tests. Report expires after one hour", report.Id, report.Tests.Count);
+
+        return RedirectToAction("Index", "Analysis", new { selectedIds = report.Id });
+    }
+
+    private async Task<List<TestModel>> GetAllUniqueTestsAsync() {
+        var reports = await _db.TestReports
+            .AsNoTracking()
+            .Where(x => !x.Id.StartsWith("FAKE-"))
+            .Select(x => x.Json)
+            .ToListAsync();
+
+        var tests = reports
+            .Select(x => JsonSerializer.Deserialize<TestResultModel>(x))
+            .OfType<TestResultModel>()
+            .SelectMany(x => x.Tests)
+            .GroupBy(x => NormalizeTestName(x.TestName), StringComparer.OrdinalIgnoreCase)
+            .Select(x => x
+                .OrderBy(t => t.TestStatus == 1)
+                .ThenByDescending(t => t.SubTests?.Count ?? 0)
+                .First())
+            .ToList();
+
+        foreach (var test in tests) {
+            test.TestName = NormalizeTestName(test.TestName);
+        }
+
+        _logger.LogInformation("Found {TestCount} unique tests across {ReportCount} stored reports", tests.Count, reports.Count);
+
+        return tests.OrderBy(x => x.TestName).ToList();
+    }
+
+    private static string NormalizeTestName(string name) {
+        return name.Split(" : ", 2, StringSplitOptions.None)[0].Trim();
+    }
+
+    private async Task<TestResultModel> CreateFakeTestReportAsync() {
+        var tests = await GetAllUniqueTestsAsync();
+        var id = $"FAKE-{Guid.NewGuid():N}";
+
+        for (var i = 0; i < tests.Count; i++) {
+            var test = tests[i];
+
+            test.TestId = i + 1;
+            test.TestOrder = i + 1;
+
+            GenerateFakeTestResults(test);
+        }
+
+        return new TestResultModel {
+            Id = id,
+            TimeOffTesting = DateTimeOffset.UtcNow,
+
+            PartNumber = "FAKE-0001",
+            PartBrand = "Test Brand",
+            PartType = "Test Injector",
+
+            CustomerName = "Test Customer",
+            CustomerPhone = "0000000000",
+            CustomerMail = "test@example.com",
+            CustomerNotes = "Automatically generated test customer",
+
+            TestNotes = "SIMULATED REPORT - Not actual measurements",
+            InjectorSerialNumber = id,
+
+            Tests = tests
+        };
+    }
+
+    private static void GenerateFakeTestResults(TestModel test) {
+        if (test.TestStatus == 1 || test.SubTests == null || test.SubTests.Count == 0 || test.SubTests.Any(x => x.Min > x.Max)) {
+            test.TestStatus = 1;
+            test.TestTime = 0;
+            test.TestResponseTime = 0;
+            test.TestType = string.Empty;
+            test.SubTests = new List<SubTestModel>();
+            return;
+        }
+
+        test.TestStatus = 4;
+        test.TestTime = Random.Shared.Next(10, 61);
+        test.TestResponseTime = test.TestResponseTime > 0 ? Random.Shared.Next(10, 101) : 0;
+
+        foreach (var subTest in test.SubTests) {
+            GenerateFakeSubTestResults(subTest);
+        }
+    }
+
+    private static void GenerateFakeSubTestResults(SubTestModel subTest) {
+        var resultCount = subTest.Results?.Count > 0 ? subTest.Results.Count : 4;
+
+        subTest.Results = Enumerable.Range(0, resultCount)
+            .Select(_ => GenerateRandomValue(subTest.Min, subTest.Max))
+            .ToList();
+
+        subTest.ResultMin = subTest.Results.Min().ToString("0.00##########################", CultureInfo.InvariantCulture);
+        subTest.ResultAverage = subTest.Results.Average().ToString("0.00", CultureInfo.InvariantCulture);
+        subTest.ResultMax = subTest.Results.Max().ToString("0.00##########################", CultureInfo.InvariantCulture);
+        subTest.ResultColor = 6;
+    }
+
+    private static decimal GenerateRandomValue(decimal min, decimal max) {
+        var value = min + (decimal)Random.Shared.NextDouble() * (max - min);
+        return Math.Clamp(Math.Round(value, 2), min, max);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateDebugSettings(DebugViewModel model) {
@@ -68,6 +201,7 @@ public class DebugController : Controller {
             .ToDictionary(page => page.Key, page => page.Value, StringComparer.OrdinalIgnoreCase);
 
         _logger.LogInformation("Debug settings update requested");
+
         await _settingsService.UpdateDebugAsync(model.ShowDebugInformation, navigationPages);
 
         TempData["DebugMessage"] = _localizer["DebugSettingsSaved"].Value + _localizer["SymbolDot"].Value;
@@ -80,22 +214,19 @@ public class DebugController : Controller {
     public async Task<IActionResult> DeleteSelectedTestReports(List<string> selectedIds) {
         if (selectedIds.Count == 0) {
             _logger.LogWarning("Delete selected reports requested without selected report IDs");
-            TempData["DebugMessage"] =
-                _localizer["DebugNoRowsSelected"].Value +
-                _localizer["SymbolDot"].Value;
-
+            TempData["DebugMessage"] = _localizer["DebugNoRowsSelected"].Value + _localizer["SymbolDot"].Value;
             return RedirectToAction(nameof(Index));
         }
 
         _logger.LogInformation("Deleting selected reports: {ReportIds}", string.Join(", ", selectedIds));
+
         var deletedCount = await _db.TestReports
             .Where(x => selectedIds.Contains(x.Id))
             .ExecuteDeleteAsync();
+
         _logger.LogInformation("Deleted {Count} selected reports", deletedCount);
 
-        TempData["DebugMessage"] =
-            _localizer["DebugSelectedRowsDeleted", deletedCount].Value +
-            _localizer["SymbolDot"].Value;
+        TempData["DebugMessage"] = _localizer["DebugSelectedRowsDeleted", deletedCount].Value + _localizer["SymbolDot"].Value;
 
         return RedirectToAction(nameof(Index));
     }
@@ -105,22 +236,16 @@ public class DebugController : Controller {
     public async Task<IActionResult> ClearTestReports(bool confirmed) {
         if (!confirmed) {
             _logger.LogWarning("Delete all reports rejected because confirmation was missing");
-            return BadRequest(
-                _localizer["DebugConfirmationRequired"].Value +
-                _localizer["SymbolDot"].Value);
+            return BadRequest(_localizer["DebugConfirmationRequired"].Value + _localizer["SymbolDot"].Value);
         }
 
         _logger.LogWarning("Deleting all test reports from debug page");
+
         var deletedCount = await _db.TestReports.ExecuteDeleteAsync();
+
         _logger.LogInformation("Deleted all test reports. Deleted count: {Count}", deletedCount);
 
-        TempData["DebugMessage"] =
-            _localizer[
-                "DebugAllRowsDeleted",
-                deletedCount,
-                _localizer["SymbolDot"].Value
-            ].Value +
-            _localizer["SymbolDot"].Value;
+        TempData["DebugMessage"] = _localizer["DebugAllRowsDeleted", deletedCount, _localizer["SymbolDot"].Value].Value + _localizer["SymbolDot"].Value;
 
         return RedirectToAction(nameof(Index));
     }
@@ -128,12 +253,11 @@ public class DebugController : Controller {
     [HttpGet]
     public async Task<IActionResult> DownloadRawJson(string id) {
         if (string.IsNullOrWhiteSpace(id)) {
-            return BadRequest(
-                _localizer["DebugIdRequired"].Value +
-                _localizer["SymbolDot"].Value);
+            return BadRequest(_localizer["DebugIdRequired"].Value + _localizer["SymbolDot"].Value);
         }
 
         _logger.LogInformation("Raw JSON download requested for report {ReportId}", id);
+
         var rawJson = await _playwrightService.GetDataForId(id);
         var bytes = Encoding.UTF8.GetBytes(rawJson);
 
@@ -143,20 +267,14 @@ public class DebugController : Controller {
     [HttpGet]
     public async Task<IActionResult> DownloadProcessedJson(string id) {
         if (string.IsNullOrWhiteSpace(id)) {
-            return BadRequest(
-                _localizer["DebugIdRequired"].Value +
-                _localizer["SymbolDot"].Value);
+            return BadRequest(_localizer["DebugIdRequired"].Value + _localizer["SymbolDot"].Value);
         }
 
         _logger.LogInformation("Processed JSON download requested for report {ReportId}", id);
+
         var rawJson = await _playwrightService.GetDataForId(id);
         var model = _jsonService.ConvertToTestResultModel(rawJson);
-
-        var processedJson = _jsonService.ConvertToJson(
-            model,
-            prettyJson: true,
-            useUnicodeSymbols: false);
-
+        var processedJson = _jsonService.ConvertToJson(model, prettyJson: true, useUnicodeSymbols: false);
         var bytes = Encoding.UTF8.GetBytes(processedJson);
 
         return File(bytes, "application/json", $"processed_{id}.json");
@@ -165,20 +283,17 @@ public class DebugController : Controller {
     [HttpGet]
     public async Task<IActionResult> DownloadStoredJson(string id) {
         if (string.IsNullOrWhiteSpace(id)) {
-            return BadRequest(
-                _localizer["DebugIdRequired"].Value +
-                _localizer["SymbolDot"].Value);
+            return BadRequest(_localizer["DebugIdRequired"].Value + _localizer["SymbolDot"].Value);
         }
 
         _logger.LogInformation("Stored JSON download requested for report {ReportId}", id);
+
         var testReport = await _db.TestReports
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (testReport == null) {
-            return NotFound(
-                _localizer["DebugStoredJsonNotFound", id].Value +
-                _localizer["SymbolDot"].Value);
+            return NotFound(_localizer["DebugStoredJsonNotFound", id].Value + _localizer["SymbolDot"].Value);
         }
 
         var bytes = Encoding.UTF8.GetBytes(testReport.Json);
@@ -208,16 +323,28 @@ public class DebugController : Controller {
         }
 
         var text = new StringBuilder();
+
         foreach (var log in logs) {
             text.Append(log.Timestamp.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss"));
             text.Append(" | ").Append(log.Application);
             text.Append(" | ").Append(log.Category);
             text.Append(" | ").Append(log.Level);
             text.Append(" | ").AppendLine(log.Message);
-            if (log.DurationMs.HasValue) text.AppendLine($"  Duration: {log.DurationMs.Value} ms");
+
+            if (log.DurationMs.HasValue) {
+                text.AppendLine($"  Duration: {log.DurationMs.Value} ms");
+            }
+
             text.AppendLine($"  Source: {log.SourceContext}");
-            foreach (var property in log.Properties) text.AppendLine($"  {property.Key}: {property.Value}");
-            if (!string.IsNullOrWhiteSpace(log.Exception)) text.AppendLine($"  Exception: {log.Exception}");
+
+            foreach (var property in log.Properties) {
+                text.AppendLine($"  {property.Key}: {property.Value}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(log.Exception)) {
+                text.AppendLine($"  Exception: {log.Exception}");
+            }
+
             text.AppendLine();
         }
 
@@ -226,6 +353,7 @@ public class DebugController : Controller {
 
     private static List<DebugLogEntry> FilterLogs(IEnumerable<DebugLogEntry> logs, string? application, string? category, string? level, string? search) {
         var filtered = logs;
+
         if (!string.IsNullOrWhiteSpace(application)) filtered = filtered.Where(log => log.Application.Equals(application, StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(category)) filtered = filtered.Where(log => log.Category.Equals(category, StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(level)) filtered = filtered.Where(log => log.Level.Equals(level, StringComparison.OrdinalIgnoreCase));
@@ -248,14 +376,14 @@ public class DebugController : Controller {
             viewModel.StoredJson = FormatJson(storedReport.Json);
         }
 
+        if (viewModel.JsonId.StartsWith("FAKE-", StringComparison.OrdinalIgnoreCase)) {
+            return;
+        }
+
         try {
             var rawJson = await _playwrightService.GetDataForId(viewModel.JsonId);
             var processedModel = _jsonService.ConvertToTestResultModel(rawJson);
-
-            var processedJson = _jsonService.ConvertToJson(
-                processedModel,
-                prettyJson: true,
-                useUnicodeSymbols: false);
+            var processedJson = _jsonService.ConvertToJson(processedModel, prettyJson: true, useUnicodeSymbols: false);
 
             viewModel.RawJson = FormatJson(rawJson);
             viewModel.ProcessedJson = FormatJson(processedJson);
@@ -265,11 +393,7 @@ public class DebugController : Controller {
             }
         }
         catch (Exception ex) {
-            _logger.LogError(
-                ex,
-                "Failed to load debug JSON for report {ReportId}",
-                viewModel.JsonId);
-
+            _logger.LogError(ex, "Failed to load debug JSON for report {ReportId}", viewModel.JsonId);
             viewModel.JsonError = ex.Message;
         }
     }
@@ -285,9 +409,7 @@ public class DebugController : Controller {
             .EnumerateFiles(logDirectory, "*.jsonl")
             .Where(path => {
                 var name = Path.GetFileName(path);
-
-                return name.StartsWith("web-", StringComparison.OrdinalIgnoreCase) ||
-                       name.StartsWith("worker-", StringComparison.OrdinalIgnoreCase);
+                return name.StartsWith("web-", StringComparison.OrdinalIgnoreCase) || name.StartsWith("worker-", StringComparison.OrdinalIgnoreCase);
             })
             .OrderByDescending(System.IO.File.GetLastWriteTimeUtc)
             .ToList();
@@ -308,12 +430,7 @@ public class DebugController : Controller {
         var lines = new Queue<string>();
 
         try {
-            using var stream = new FileStream(
-                filePath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete);
-
+            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream);
 
             while (reader.ReadLine() is { } line) {
@@ -325,11 +442,7 @@ public class DebugController : Controller {
             }
         }
         catch (Exception ex) {
-            _logger.LogWarning(
-                ex,
-                "Failed to read log file {LogFile}",
-                filePath);
-
+            _logger.LogWarning(ex, "Failed to read log file {LogFile}", filePath);
             yield break;
         }
 
@@ -348,11 +461,7 @@ public class DebugController : Controller {
             var root = document.RootElement;
 
             if (!root.TryGetProperty("@t", out var timestampElement) ||
-                !DateTimeOffset.TryParse(
-                    timestampElement.GetString(),
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.RoundtripKind,
-                    out var timestamp)) {
+                !DateTimeOffset.TryParse(timestampElement.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var timestamp)) {
                 return null;
             }
 
@@ -365,6 +474,7 @@ public class DebugController : Controller {
                 : string.Empty;
 
             var sourceContext = fullSourceContext;
+
             if (sourceContext.Contains('.')) {
                 sourceContext = sourceContext[(sourceContext.LastIndexOf('.') + 1)..];
             }
@@ -386,8 +496,13 @@ public class DebugController : Controller {
                     : string.Empty;
 
             long? durationMs = null;
-            if (properties.TryGetValue("DurationMs", out var durationValue) && long.TryParse(durationValue, out var parsedDuration)) durationMs = parsedDuration;
-            else if (properties.TryGetValue("ElapsedMilliseconds", out var elapsedValue) && long.TryParse(elapsedValue, out var parsedElapsed)) durationMs = parsedElapsed;
+
+            if (properties.TryGetValue("DurationMs", out var durationValue) && long.TryParse(durationValue, out var parsedDuration)) {
+                durationMs = parsedDuration;
+            }
+            else if (properties.TryGetValue("ElapsedMilliseconds", out var elapsedValue) && long.TryParse(elapsedValue, out var parsedElapsed)) {
+                durationMs = parsedElapsed;
+            }
 
             properties.Remove("DurationMs");
             properties.Remove("ElapsedMilliseconds");
@@ -397,10 +512,7 @@ public class DebugController : Controller {
                 : null;
 
             var fileName = Path.GetFileName(filePath);
-
-            var application = fileName.StartsWith("worker-", StringComparison.OrdinalIgnoreCase)
-                ? "Worker"
-                : "Web";
+            var application = fileName.StartsWith("worker-", StringComparison.OrdinalIgnoreCase) ? "Worker" : "Web";
 
             return new DebugLogEntry {
                 Timestamp = timestamp,
@@ -419,7 +531,6 @@ public class DebugController : Controller {
         }
     }
 
-
     private static string GetLogCategory(string sourceContext) {
         if (sourceContext.Contains("AnalysisController", StringComparison.OrdinalIgnoreCase)) return "Analysis";
         if (sourceContext.Contains("Settings", StringComparison.OrdinalIgnoreCase)) return "Settings";
@@ -430,20 +541,15 @@ public class DebugController : Controller {
         if (sourceContext.Contains("LogRetention", StringComparison.OrdinalIgnoreCase)) return "Maintenance";
         if (sourceContext.Contains("EntityFramework", StringComparison.OrdinalIgnoreCase) || sourceContext.Contains("DbContext", StringComparison.OrdinalIgnoreCase)) return "Database";
         if (sourceContext.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase) || sourceContext.StartsWith("System", StringComparison.OrdinalIgnoreCase)) return "System";
+
         return "Application";
     }
 
     private static string RenderMessage(string template, IReadOnlyDictionary<string, string> properties) {
-        return Regex.Replace(
-            template,
-            @"\{[@$]?([A-Za-z0-9_]+)(?:[^}]*)\}",
-            match => {
-                var key = match.Groups[1].Value;
-
-                return properties.TryGetValue(key, out var value)
-                    ? value
-                    : match.Value;
-            });
+        return Regex.Replace(template, @"\{[@$]?([A-Za-z0-9_]+)(?:[^}]*)\}", match => {
+            var key = match.Groups[1].Value;
+            return properties.TryGetValue(key, out var value) ? value : match.Value;
+        });
     }
 
     private static string GetJsonValue(JsonElement element) {
@@ -455,10 +561,7 @@ public class DebugController : Controller {
     }
 
     private string GetLogDirectory() {
-        var parentDirectory =
-            Directory.GetParent(_environment.ContentRootPath)?.FullName ??
-            _environment.ContentRootPath;
-
+        var parentDirectory = Directory.GetParent(_environment.ContentRootPath)?.FullName ?? _environment.ContentRootPath;
         return Path.Combine(parentDirectory, "logs");
     }
 
@@ -469,12 +572,7 @@ public class DebugController : Controller {
 
         try {
             using var document = JsonDocument.Parse(json);
-
-            return JsonSerializer.Serialize(
-                document.RootElement,
-                new JsonSerializerOptions {
-                    WriteIndented = true
-                });
+            return JsonSerializer.Serialize(document.RootElement, new JsonSerializerOptions { WriteIndented = true });
         }
         catch (JsonException) {
             return json;
@@ -489,10 +587,7 @@ public class DebugController : Controller {
             return JsonNode.DeepEquals(first, second);
         }
         catch (JsonException) {
-            return string.Equals(
-                firstJson.Trim(),
-                secondJson.Trim(),
-                StringComparison.Ordinal);
+            return string.Equals(firstJson.Trim(), secondJson.Trim(), StringComparison.Ordinal);
         }
     }
 }
