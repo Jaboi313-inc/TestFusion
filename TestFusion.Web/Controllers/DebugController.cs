@@ -177,20 +177,97 @@ public class DebugController : Controller {
 
     private static void GenerateFakeSubTestResults(SubTestModel subTest) {
         var resultCount = subTest.Results?.Count > 0 ? subTest.Results.Count : 4;
+        var hasBlueRange = subTest.BlueMin >= subTest.Min && subTest.BlueMax <= subTest.Max && subTest.BlueMin <= subTest.BlueMax;
+
+        var greenRanges = new List<(decimal Min, decimal Max)>();
+
+        if (hasBlueRange) {
+            if (subTest.Min < subTest.BlueMin) {
+                greenRanges.Add((subTest.Min, (subTest.Min + subTest.BlueMin) / 2));
+            }
+
+            if (subTest.Max > subTest.BlueMax) {
+                greenRanges.Add(((subTest.BlueMax + subTest.Max) / 2, subTest.Max));
+            }
+        }
+        else {
+            greenRanges.Add((subTest.Min, subTest.Max));
+        }
+
+        var chance = Random.Shared.Next(100);
+        decimal min;
+        decimal max;
+
+        if (chance >= 80) {
+            var deviation = Math.Max((subTest.Max - subTest.Min) * 0.1m, 0.000001m);
+
+            if (subTest.Min >= deviation * 3 && Random.Shared.Next(2) == 0) {
+                min = subTest.Min - deviation * 3;
+                max = subTest.Min - deviation;
+            }
+            else {
+                min = subTest.Max + deviation;
+                max = subTest.Max + deviation * 3;
+            }
+        }
+        else if (hasBlueRange && (chance < 40 || greenRanges.Count == 0)) {
+            min = subTest.BlueMin;
+            max = subTest.BlueMax;
+        }
+        else {
+            var range = greenRanges[Random.Shared.Next(greenRanges.Count)];
+            min = range.Min;
+            max = range.Max;
+        }
 
         subTest.Results = Enumerable.Range(0, resultCount)
-            .Select(_ => GenerateRandomValue(subTest.Min, subTest.Max))
+            .Select(_ => GenerateRandomValue(min, max))
             .ToList();
 
-        subTest.ResultMin = subTest.Results.Min().ToString("0.00##########################", CultureInfo.InvariantCulture);
-        subTest.ResultAverage = subTest.Results.Average().ToString("0.00", CultureInfo.InvariantCulture);
-        subTest.ResultMax = subTest.Results.Max().ToString("0.00##########################", CultureInfo.InvariantCulture);
-        subTest.ResultColor = 6;
+        var resultMin = subTest.Results.Min();
+        var resultAverage = subTest.Results.Average();
+        var resultMax = subTest.Results.Max();
+
+        subTest.ResultMin = CalculateDeviationPercentage(resultMin, subTest.Min, subTest.Max);
+        subTest.ResultAverage = CalculateDeviationPercentage(resultAverage, subTest.Min, subTest.Max);
+        subTest.ResultMax = CalculateDeviationPercentage(resultMax, subTest.Min, subTest.Max);
+
+        if (resultMin < subTest.Min || resultMax > subTest.Max) {
+            subTest.ResultColor = 1;
+        }
+        else if (hasBlueRange && resultMin >= subTest.BlueMin && resultMax <= subTest.BlueMax) {
+            subTest.ResultColor = 5;
+        }
+        else {
+            subTest.ResultColor = 6;
+        }
     }
 
     private static decimal GenerateRandomValue(decimal min, decimal max) {
+        var roundedMin = Math.Ceiling(min * 10) / 10;
+        var roundedMax = Math.Floor(max * 10) / 10;
+
         var value = min + (decimal)Random.Shared.NextDouble() * (max - min);
-        return Math.Clamp(Math.Round(value, 2), min, max);
+        value = Math.Round(value, 1, MidpointRounding.AwayFromZero);
+
+        if (roundedMin > roundedMax) {
+            return value;
+        }
+
+        return Math.Clamp(value, roundedMin, roundedMax);
+    }
+
+    private static string CalculateDeviationPercentage(decimal value, decimal min, decimal max) {
+        var target = (min + max) / 2;
+        var tolerance = (max - min) / 2;
+
+        if (tolerance == 0) {
+            return value == target ? "0%" : string.Empty;
+        }
+
+        var percentage = Math.Round((value - target) / tolerance * 100, 0, MidpointRounding.AwayFromZero);
+
+        return percentage.ToString("+0;-0;0", CultureInfo.InvariantCulture) + "%";
     }
 
     [HttpPost]
