@@ -352,6 +352,7 @@
                 <div class="debug-actions">
                     <a asp-controller="Debug" asp-action="DownloadUniqueTests" class="btn">@Localizer["DebugDownloadUniqueTests"]</a>
                     <a asp-controller="Debug" asp-action="DownloadTestDescriptions" class="btn">@Localizer["DebugDownloadTestDescriptions"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadTestDescriptionsPdf" class="btn">@Localizer["DebugDownloadTestDescriptionsPdf"]</a>
                 </div>
             </div>
 
@@ -404,6 +405,11 @@
                     <p>@Localizer["DebugDescriptionResourcesUnlinked", Model.DescriptionResources.Count(x => !x.IsLinked)]</p>
                     <p>@Localizer["DebugDescriptionResourcesMissingDutch", Model.DescriptionResources.Count(x => !x.HasDutchDescription)]</p>
                     <p>@Localizer["DebugDescriptionResourcesMissingEnglish", Model.DescriptionResources.Count(x => !x.HasEnglishDescription)]</p>
+                </div>
+
+                <div class="debug-actions">
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResources" class="btn">@Localizer["DebugDownloadDescriptionResourcesJson"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResourcesPdf" class="btn">@Localizer["DebugDownloadDescriptionResourcesPdf"]</a>
                 </div>
 
                 <div class="debug-table-wrapper">

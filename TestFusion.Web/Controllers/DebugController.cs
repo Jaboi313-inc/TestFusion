@@ -85,6 +85,53 @@ public class DebugController : Controller {
         return DownloadTestsJson(tests.Select(x => new { testName = x.TestName, description = x.Description }).ToList(), "test-descriptions.json");
     }
 
+    [HttpGet]
+    public async Task<IActionResult> DownloadTestDescriptionsPdf() {
+        var tests = await GetUniqueTestOverviewAsync();
+        var pdf = PDFService.GenerateTestDescriptions(tests, _localizer);
+        var fileName = $"test-descriptions-{DateTime.Now:yyyy-MM-dd-HHmm}.pdf";
+
+        _logger.LogInformation("Generated test descriptions PDF containing {TestCount} tests", tests.Count);
+
+        return File(pdf, "application/pdf", fileName);
+    }
+
+    [HttpGet]
+    public IActionResult DownloadDescriptionResources() {
+        var resources = BuildDescriptionResourceOverview();
+        var data = new {
+            summary = new {
+                total = resources.Count,
+                unlinked = resources.Count(x => !x.IsLinked),
+                missingDutch = resources.Count(x => !x.HasDutchDescription),
+                missingEnglish = resources.Count(x => !x.HasEnglishDescription)
+            },
+            resources = resources.Select(x => new {
+                resourceKey = x.ResourceKey,
+                testNames = x.TestNames,
+                dutchDescription = x.DutchDescription,
+                englishDescription = x.EnglishDescription,
+                isLinked = x.IsLinked,
+                hasDutchDescription = x.HasDutchDescription,
+                hasEnglishDescription = x.HasEnglishDescription,
+                hasIssue = x.HasIssue
+            }).ToList()
+        };
+
+        _logger.LogInformation("Exported {ResourceCount} description resources as JSON", resources.Count);
+        return DownloadTestsJson(data, "description-resources.json");
+    }
+
+    [HttpGet]
+    public IActionResult DownloadDescriptionResourcesPdf() {
+        var resources = BuildDescriptionResourceOverview();
+        var pdf = PDFService.GenerateDescriptionResources(resources, _localizer);
+        var fileName = $"description-resources-{DateTime.Now:yyyy-MM-dd-HHmm}.pdf";
+
+        _logger.LogInformation("Generated description resources PDF containing {ResourceCount} resources", resources.Count);
+        return File(pdf, "application/pdf", fileName);
+    }
+
     private FileContentResult DownloadTestsJson<T>(T data, string fileName) {
         var json = JsonSerializer.SerializeToUtf8Bytes(data, new JsonSerializerOptions { WriteIndented = true });
         return File(json, "application/json", fileName);

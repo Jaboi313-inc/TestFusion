@@ -1137,4 +1137,13 @@
   <data name="DebugDescriptionResourceComplete" xml:space="preserve">
     <value>Compleet</value>
   </data>
+  <data name="DebugDownloadTestDescriptionsPdf" xml:space="preserve">
+    <value>Download overzicht (PDF)</value>
+  </data>
+  <data name="DebugDownloadDescriptionResourcesJson" xml:space="preserve">
+    <value>Download omschrijvingskeys (JSON)</value>
+  </data>
+  <data name="DebugDownloadDescriptionResourcesPdf" xml:space="preserve">
+    <value>Download omschrijvingskeys (PDF)</value>
+  </data>
 </root>
