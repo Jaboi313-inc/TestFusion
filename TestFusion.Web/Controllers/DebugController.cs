@@ -37,7 +37,7 @@ public class DebugController : Controller {
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? id, bool missingOnly = false) {
+    public async Task<IActionResult> Index(string? id, bool missingOnly = false, bool notSeenOnly = false) {
         var testReports = await _db.TestReports
             .AsNoTracking()
             .OrderByDescending(x => x.TimeOffTesting)
@@ -48,7 +48,9 @@ public class DebugController : Controller {
         var viewModel = new DebugViewModel {
             TestReports = testReports,
             UniqueTests = BuildUniqueTestOverview(testReports.Where(x => !x.Id.StartsWith("FAKE-", StringComparison.OrdinalIgnoreCase)).Select(x => x.Json)),
+            DescriptionResources = BuildDescriptionResourceOverview(),
             MissingOnly = missingOnly,
+            NotSeenOnly = notSeenOnly,
             JsonId = id?.Trim() ?? string.Empty,
             ShowDebugInformation = settings.ShowDebugInformation,
             NavigationPages = settings.NavigationPages
@@ -99,14 +101,23 @@ public class DebugController : Controller {
     }
 
     private List<DebugUniqueTestRow> BuildUniqueTestOverview(IEnumerable<string> reports) {
-        return reports
+        var observedTests = reports
             .Select(x => JsonSerializer.Deserialize<TestResultModel>(x))
             .OfType<TestResultModel>()
             .SelectMany(report => report.Tests.Select(test => new {
                 TestName = NormalizeTestName(test.TestName),
-                PartBrand = report.PartBrand?.Trim() ?? string.Empty
+                PartBrand = report.PartBrand?.Trim() ?? string.Empty,
+                ExistsInDatabase = true
             }))
-            .Where(x => !string.IsNullOrWhiteSpace(x.TestName))
+            .Where(x => !string.IsNullOrWhiteSpace(x.TestName));
+
+        var knownTests = TestDescriptionResolver.GetKnownTests().Select(test => new {
+            TestName = test.TestName,
+            PartBrand = test.PartBrand ?? string.Empty,
+            ExistsInDatabase = false
+        });
+
+        return observedTests.Concat(knownTests)
             .GroupBy(x => x.TestName, StringComparer.OrdinalIgnoreCase)
             .Select(group => {
                 var descriptions = group
@@ -122,10 +133,48 @@ public class DebugController : Controller {
                     .OrderBy(description => description, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                return new DebugUniqueTestRow(group.Key, descriptions.Count == 0 ? null : string.Join(" | ", descriptions));
+                return new DebugUniqueTestRow(group.Key, descriptions.Count == 0 ? null : string.Join(" | ", descriptions), group.Any(x => x.ExistsInDatabase));
             })
             .OrderBy(x => x.TestName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private List<DebugDescriptionResourceRow> BuildDescriptionResourceOverview() {
+        var dutch = GetDescriptionResources("nl-NL");
+        var english = GetDescriptionResources("en-US");
+        var mappings = TestDescriptionResolver.GetKnownDescriptionMappings()
+            .GroupBy(x => x.ResourceKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Select(x => x.TestName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.Ordinal);
+
+        return mappings.Keys.Concat(dutch.Keys).Concat(english.Keys)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .Select(key => new DebugDescriptionResourceRow(
+                key,
+                mappings.TryGetValue(key, out var tests) ? tests : new List<string>(),
+                dutch.GetValueOrDefault(key),
+                english.GetValueOrDefault(key)))
+            .ToList();
+    }
+
+    private Dictionary<string, string> GetDescriptionResources(string cultureName) {
+        var previousCulture = CultureInfo.CurrentUICulture;
+
+        try {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(cultureName);
+
+            return _localizer.GetAllStrings(includeParentCultures: false)
+                .Where(x => x.Name.StartsWith("TestDescription", StringComparison.Ordinal) && !x.ResourceNotFound)
+                .GroupBy(x => x.Name, StringComparer.Ordinal)
+                .ToDictionary(x => x.Key, x => x.First().Value.Trim(), StringComparer.Ordinal);
+        }
+        catch (System.Resources.MissingManifestResourceException) {
+            _logger.LogWarning("No description resources found for culture {Culture}", cultureName);
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+        finally {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 
     [HttpGet]

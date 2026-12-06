@@ -1,6 +1,46 @@
-﻿namespace TestFusion.Core.Helpers;
+namespace TestFusion.Core.Helpers;
 
 public static class TestDescriptionResolver {
+    private static readonly (string Code, string Key)[] GeneralDescriptions = [
+        ("iVM-aDF", "TestDescriptionIVMADF"),
+        ("R2LC", "TestDescriptionR2LC"),
+        ("CFL", "TestDescriptionCFL"),
+        ("NLT", "TestDescriptionNLT"),
+        ("RSP", "TestDescriptionRSP"),
+        ("SPR", "TestDescriptionSPR"),
+        ("MIM", "TestDescriptionMIM"),
+        ("aNOP", "TestDescriptionANOP"),
+        ("LKT", "TestDescriptionLKT"),
+        ("iVM", "TestDescriptionIVM")
+    ];
+
+    private static readonly Dictionary<string, string> DensoDescriptions = new(StringComparer.OrdinalIgnoreCase) {
+        ["P01"] = "TestDescriptionDensoFullLoad",
+        ["P02"] = "TestDescriptionDensoFullLoad",
+        ["P03"] = "TestDescriptionDensoFullLoad",
+        ["P04"] = "TestDescriptionDensoMediumLoad",
+        ["P05"] = "TestDescriptionDensoMediumLoad",
+        ["P06"] = "TestDescriptionDensoPilotPreInjection",
+        ["P07"] = "TestDescriptionDensoEmission",
+        ["P08"] = "TestDescriptionDensoEmission",
+        ["P09"] = "TestDescriptionDensoIdleLowLoad",
+        ["P10"] = "TestDescriptionDensoIdleLowLoad"
+    };
+
+    public static IEnumerable<(string TestName, string? PartBrand, string ResourceKey)> GetKnownDescriptionMappings() {
+        foreach (var description in GeneralDescriptions) {
+            yield return (description.Code, null, description.Key);
+        }
+
+        foreach (var description in DensoDescriptions) {
+            yield return (description.Key, "Denso", description.Value);
+        }
+    }
+
+    public static IEnumerable<(string TestName, string? PartBrand)> GetKnownTests() {
+        return GetKnownDescriptionMappings().Select(x => (x.TestName, x.PartBrand));
+    }
+
     public static string? GetDescriptionKey(string testName, string? partBrand) {
         if (string.IsNullOrWhiteSpace(testName)) return null;
 
@@ -24,27 +64,13 @@ public static class TestDescriptionResolver {
 
         var code = testName[..3].ToUpperInvariant();
 
-        return code switch {
-            "P01" or "P02" or "P03" => "TestDescriptionDensoFullLoad",
-            "P04" or "P05" => "TestDescriptionDensoMediumLoad",
-            "P06" => "TestDescriptionDensoPilotPreInjection",
-            "P07" or "P08" => "TestDescriptionDensoEmission",
-            "P09" or "P10" => "TestDescriptionDensoIdleLowLoad",
-            _ => null
-        };
+        return DensoDescriptions.TryGetValue(code, out var key) ? key : null;
     }
 
     private static string? GetGeneralDescriptionKey(string testName) {
-        if (IsCode(testName, "iVM-aDF")) return "TestDescriptionIVMADF";
-        if (IsCode(testName, "R2LC")) return "TestDescriptionR2LC";
-        if (IsCode(testName, "CFL")) return "TestDescriptionCFL";
-        if (IsCode(testName, "NLT")) return "TestDescriptionNLT";
-        if (IsCode(testName, "RSP")) return "TestDescriptionRSP";
-        if (IsCode(testName, "SPR")) return "TestDescriptionSPR";
-        if (IsCode(testName, "MIM")) return "TestDescriptionMIM";
-        if (IsCode(testName, "ANOP")) return "TestDescriptionANOP";
-        if (IsCode(testName, "LKT")) return "TestDescriptionLKT";
-        if (IsCode(testName, "iVM")) return "TestDescriptionIVM";
+        foreach (var description in GeneralDescriptions) {
+            if (IsCode(testName, description.Code)) return description.Key;
+        }
 
         return null;
     }

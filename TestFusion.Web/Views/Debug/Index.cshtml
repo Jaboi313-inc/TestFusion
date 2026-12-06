@@ -16,7 +16,8 @@
         Localizer["SymbolQuestionmark"].Value;
 
     var missingTestCount = Model.UniqueTests.Count(x => !x.HasDescription);
-    var visibleTests = Model.MissingOnly ? Model.UniqueTests.Where(x => !x.HasDescription).ToList() : Model.UniqueTests;
+    var notSeenTestCount = Model.UniqueTests.Count(x => !x.ExistsInDatabase);
+    var visibleTests = Model.UniqueTests.Where(x => (!Model.MissingOnly || !x.HasDescription) && (!Model.NotSeenOnly || !x.ExistsInDatabase)).ToList();
 
     var totalLogCount = Model.Logs.Count;
 
@@ -344,6 +345,8 @@
                     <p>@Localizer["DebugTestDescriptionTotal", Model.UniqueTests.Count]</p>
                     <p>@Localizer["DebugTestDescriptionsPresent", Model.UniqueTests.Count - missingTestCount]</p>
                     <p>@Localizer["DebugTestDescriptionsMissing", missingTestCount]</p>
+                    <p>@Localizer["DebugTestsSeenCount", Model.UniqueTests.Count - notSeenTestCount]</p>
+                    <p>@Localizer["DebugTestsNotSeenCount", notSeenTestCount]</p>
                 </div>
 
                 <div class="debug-actions">
@@ -355,13 +358,14 @@
             <div class="debug-settings-block">
                 <div class="debug-settings-block-header">
                     <div class="debug-actions">
-                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(Model.MissingOnly ? null : "true")">@Localizer["All"] (@Model.UniqueTests.Count)</a>
-                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="true" asp-fragment="unique-tests" class="btn" aria-current="@(Model.MissingOnly ? "true" : null)">@Localizer["DebugTestDescriptionsOnlyMissing"] (@missingTestCount)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(!Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["All"] (@Model.UniqueTests.Count)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="true" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["DebugTestDescriptionsOnlyMissing"] (@missingTestCount)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="true" asp-fragment="unique-tests" class="btn" aria-current="@(Model.NotSeenOnly && !Model.MissingOnly ? "true" : null)">@Localizer["DebugTestsOnlyNotSeen"] (@notSeenTestCount)</a>
                     </div>
                 </div>
 
                 @if (visibleTests.Count == 0) {
-                    <p class="debug-empty">@Localizer[Model.UniqueTests.Count == 0 ? "DebugNoTestReports" : "DebugTestDescriptionsAllPresent"]@Localizer["SymbolDot"]</p>
+                    <p class="debug-empty">@Localizer["DebugTestsNoMatching"]@Localizer["SymbolDot"]</p>
                 }
                 else {
                     <div class="debug-table-wrapper">
@@ -371,6 +375,7 @@
                                     <th scope="col">@Localizer["DebugTestDescriptionName"]</th>
                                     <th scope="col">@Localizer["DebugTestDescriptionText"]</th>
                                     <th scope="col">@Localizer["DebugTestDescriptionStatus"]</th>
+                                    <th scope="col">@Localizer["DebugTestsDatabaseStatus"]</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -381,12 +386,52 @@
                                         <td class="@(test.HasDescription ? "json-status-equal" : "json-status-error")">
                                             @Localizer[test.HasDescription ? "DebugTestDescriptionPresent" : "DebugTestDescriptionMissing"]
                                         </td>
+                                        <td class="@(test.ExistsInDatabase ? "json-status-equal" : "json-status-warning")">
+                                            @Localizer[test.ExistsInDatabase ? "DebugTestSeen" : "DebugTestNotSeen"]
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
                         </table>
                     </div>
                 }
+            </div>
+            <div class="debug-settings-block">
+                <div class="debug-settings-block-header">
+                    <h4>@Localizer["DebugDescriptionResources"]</h4>
+                    <p>@Localizer["DebugDescriptionResourcesHelp"]@Localizer["SymbolDot"]</p>
+                    <p>@Localizer["DebugDescriptionResourcesTotal", Model.DescriptionResources.Count]</p>
+                    <p>@Localizer["DebugDescriptionResourcesUnlinked", Model.DescriptionResources.Count(x => !x.IsLinked)]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingDutch", Model.DescriptionResources.Count(x => !x.HasDutchDescription)]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingEnglish", Model.DescriptionResources.Count(x => !x.HasEnglishDescription)]</p>
+                </div>
+
+                <div class="debug-table-wrapper">
+                    <table class="debug-table debug-description-resources-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["DebugDescriptionResourceKey"]</th>
+                                <th scope="col">@Localizer["DebugDescriptionResourceTests"]</th>
+                                <th scope="col">@Localizer["DebugDescriptionResourceDutch"]</th>
+                                <th scope="col">@Localizer["DebugDescriptionResourceEnglish"]</th>
+                                <th scope="col">@Localizer["DebugTestDescriptionStatus"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var resource in Model.DescriptionResources) {
+                                <tr>
+                                    <td class="debug-table-notes">@resource.ResourceKey</td>
+                                    <td class="debug-table-notes">@(resource.IsLinked ? string.Join(", ", resource.TestNames) : Localizer["DebugDescriptionResourceUnlinked"].Value)</td>
+                                    <td class="debug-table-notes @(resource.HasDutchDescription ? "" : "json-status-error")">@(resource.HasDutchDescription ? resource.DutchDescription : Localizer["DebugTestDescriptionMissing"].Value)</td>
+                                    <td class="debug-table-notes @(resource.HasEnglishDescription ? "" : "json-status-error")">@(resource.HasEnglishDescription ? resource.EnglishDescription : Localizer["DebugTestDescriptionMissing"].Value)</td>
+                                    <td class="@(resource.HasIssue ? "json-status-warning" : "json-status-equal")">
+                                        @Localizer[resource.HasIssue ? "DebugDescriptionResourceIssue" : "DebugDescriptionResourceComplete"]
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </section>

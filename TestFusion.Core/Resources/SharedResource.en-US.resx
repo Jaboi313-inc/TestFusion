@@ -1005,76 +1005,136 @@
 	<data name="SettingsSelectionWindowInvalid" xml:space="preserve">
     <value>Enter a valid duration between 1 minute and 365 days</value>
   </data>
-	<data name="DebugFakeReports" xml:space="preserve">
+  <data name="DebugFakeReports" xml:space="preserve">
     <value>Simulated test reports</value>
   </data>
-	<data name="DebugFakeReportsDescription" xml:space="preserve">
+  <data name="DebugFakeReportsDescription" xml:space="preserve">
     <value>Generate a simulated test report containing all unique tests from the database</value>
   </data>
-	<data name="DebugFakeReportTitle" xml:space="preserve">
+  <data name="DebugFakeReportTitle" xml:space="preserve">
     <value>Generate test report</value>
   </data>
-	<data name="DebugFakeReportStorage" xml:space="preserve">
+  <data name="DebugFakeReportStorage" xml:space="preserve">
     <value>The report remains in memory for up to one hour and is not saved to the database</value>
   </data>
-	<data name="DebugFakeReportPreviewDescription" xml:space="preserve">
+  <data name="DebugFakeReportPreviewDescription" xml:space="preserve">
     <value>The JSON preview generates a separate report without storing it</value>
   </data>
-	<data name="DebugGenerateFakeReport" xml:space="preserve">
+  <data name="DebugGenerateFakeReport" xml:space="preserve">
     <value>Generate and open analysis</value>
   </data>
-	<data name="DebugPreviewFakeReport" xml:space="preserve">
+  <data name="DebugPreviewFakeReport" xml:space="preserve">
     <value>View JSON preview</value>
   </data>
-	<data name="DebugViewUniqueTests" xml:space="preserve">
+  <data name="DebugViewUniqueTests" xml:space="preserve">
     <value>View unique tests</value>
   </data>
-	<data name="DebugTestDescriptions" xml:space="preserve">
+  <data name="DebugTestDescriptions" xml:space="preserve">
     <value>Test descriptions</value>
   </data>
-	<data name="DebugTestDescriptionOverview" xml:space="preserve">
+  <data name="DebugTestDescriptionOverview" xml:space="preserve">
     <value>Test description overview</value>
   </data>
-	<data name="DebugTestDescriptionOverviewHelp" xml:space="preserve">
-    <value>View all unique tests from the database and check whether a description is available in the current language</value>
+  <data name="DebugTestDescriptionOverviewHelp" xml:space="preserve">
+    <value>View all unique tests from the database and all known test codes with a registered description</value>
   </data>
-	<data name="DebugTestDescriptionTotal" xml:space="preserve">
+  <data name="DebugTestDescriptionTotal" xml:space="preserve">
     <value>Total unique tests: {0}</value>
   </data>
-	<data name="DebugTestDescriptionsPresent" xml:space="preserve">
+  <data name="DebugTestDescriptionsPresent" xml:space="preserve">
     <value>With description: {0}</value>
   </data>
-	<data name="DebugTestDescriptionsMissing" xml:space="preserve">
+  <data name="DebugTestDescriptionsMissing" xml:space="preserve">
     <value>Without description: {0}</value>
   </data>
-	<data name="DebugTestDescriptionsOnlyMissing" xml:space="preserve">
+  <data name="DebugTestDescriptionsOnlyMissing" xml:space="preserve">
     <value>Missing descriptions only</value>
   </data>
-	<data name="DebugTestDescriptionsAllPresent" xml:space="preserve">
+  <data name="DebugTestDescriptionsAllPresent" xml:space="preserve">
     <value>All detected tests have a description</value>
   </data>
-	<data name="DebugTestDescriptionName" xml:space="preserve">
+  <data name="DebugTestDescriptionName" xml:space="preserve">
     <value>Test name</value>
   </data>
-	<data name="DebugTestDescriptionText" xml:space="preserve">
+  <data name="DebugTestDescriptionText" xml:space="preserve">
     <value>Description</value>
   </data>
-	<data name="DebugTestDescriptionStatus" xml:space="preserve">
-    <value>Status</value>
+  <data name="DebugTestDescriptionStatus" xml:space="preserve">
+    <value>Description status</value>
   </data>
-	<data name="DebugTestDescriptionPresent" xml:space="preserve">
+  <data name="DebugTestDescriptionPresent" xml:space="preserve">
     <value>Available</value>
   </data>
-	<data name="DebugTestDescriptionMissing" xml:space="preserve">
+  <data name="DebugTestDescriptionMissing" xml:space="preserve">
     <value>Missing</value>
   </data>
-	<data name="DebugUniqueTests" xml:space="preserve">
+  <data name="DebugUniqueTests" xml:space="preserve">
     <value>Unique tests</value>
   </data>
-	<data name="DebugDownloadUniqueTests" xml:space="preserve">
+  <data name="DebugDownloadUniqueTests" xml:space="preserve">
     <value>Download test names (JSON)</value>
   </data>
-	<data name="DebugDownloadTestDescriptions" xml:space="preserve">
+  <data name="DebugDownloadTestDescriptions" xml:space="preserve">
     <value>Download tests with descriptions (JSON)</value>
+  </data>
+  <data name="DebugTestsSeenCount" xml:space="preserve">
+    <value>In database: {0}</value>
+  </data>
+  <data name="DebugTestsNotSeenCount" xml:space="preserve">
+    <value>Not yet observed: {0}</value>
+  </data>
+  <data name="DebugTestsOnlyNotSeen" xml:space="preserve">
+    <value>Not yet observed</value>
+  </data>
+  <data name="DebugTestsDatabaseStatus" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="DebugTestSeen" xml:space="preserve">
+    <value>Observed</value>
+  </data>
+  <data name="DebugTestNotSeen" xml:space="preserve">
+    <value>Not yet observed</value>
+  </data>
+  <data name="DebugTestsNoMatching" xml:space="preserve">
+    <value>No tests match this filter</value>
+  </data>
+  <data name="DebugDescriptionResources" xml:space="preserve">
+    <value>Description resource check</value>
+  </data>
+  <data name="DebugDescriptionResourcesHelp" xml:space="preserve">
+    <value>Check all registered and available description resource keys, including missing translations and mappings</value>
+  </data>
+  <data name="DebugDescriptionResourcesTotal" xml:space="preserve">
+    <value>Total resource keys: {0}</value>
+  </data>
+  <data name="DebugDescriptionResourcesUnlinked" xml:space="preserve">
+    <value>Unmapped: {0}</value>
+  </data>
+  <data name="DebugDescriptionResourcesMissingDutch" xml:space="preserve">
+    <value>Missing Dutch translation: {0}</value>
+  </data>
+  <data name="DebugDescriptionResourcesMissingEnglish" xml:space="preserve">
+    <value>Missing English translation: {0}</value>
+  </data>
+  <data name="DebugDescriptionResourceKey" xml:space="preserve">
+    <value>Resource key</value>
+  </data>
+  <data name="DebugDescriptionResourceTests" xml:space="preserve">
+    <value>Mapped tests</value>
+  </data>
+  <data name="DebugDescriptionResourceDutch" xml:space="preserve">
+    <value>Dutch</value>
+  </data>
+  <data name="DebugDescriptionResourceEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="DebugDescriptionResourceUnlinked" xml:space="preserve">
+    <value>Unmapped</value>
+  </data>
+  <data name="DebugDescriptionResourceIssue" xml:space="preserve">
+    <value>Needs review</value>
+  </data>
+  <data name="DebugDescriptionResourceComplete" xml:space="preserve">
+    <value>Complete</value>
   </data>
 </root>
