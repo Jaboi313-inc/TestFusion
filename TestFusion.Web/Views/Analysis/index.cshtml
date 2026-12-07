@@ -1,23 +1,31 @@
 ﻿@using System.Globalization
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
+@using TestFusion.Core.Enums
+@using TestFusion.Core.Helpers
 @using TestFusion.Core.Interfaces
 @using TestFusion.Core.Models.TestResult
 @using TestFusion.Core.Models.WebModels
 @inject ITimeZoneService TimeZoneService
 @inject IStringLocalizer<SharedResource> Localizer
-
 @model TestFusion.Core.Models.WebModels.GeneratedModel
 
 @{
     ViewData["Title"] = Localizer["PageTitleAnalysis"];
 
-    var selectedLayoutMode =
-        Context.Request.Query["layoutMode"].FirstOrDefault()
-        ?? "Compact";
+    var selectedLayoutMode = Model.Settings.PdfDefaultLayoutMode;
+    var requestedLayoutMode = Context.Request.Query["layoutMode"].FirstOrDefault();
+
+    if (Enum.TryParse<PdfLayoutModeEnum>(requestedLayoutMode, true, out var parsedLayoutMode) && Enum.IsDefined(parsedLayoutMode))
+    {
+        selectedLayoutMode = parsedLayoutMode;
+    }
 
     var showDebugInformation = Model.Settings.ShowDebugInformation;
     var groupTestsByBaseName = Model.Settings.GroupTestsByBaseName;
+    var showFullySkippedTests = Model.Settings.ShowFullySkippedTests;
+    var showTestDescriptions = Model.Settings.ShowTestDescriptions;
+    var useStatusIcons = Model.Settings.AnalysisResultIndicatorMode == AnalysisResultIndicatorModeEnum.StatusIcons;
 
     var matchCustomerName = Model.Settings.MatchCustomerName;
     var matchCustomerPhone = Model.Settings.MatchCustomerPhone;
@@ -40,9 +48,8 @@
         })
         .ToList();
 
-    var orderedInjectors = customerGroups
-        .SelectMany(group => group.Injectors)
-        .ToList();
+    var orderedInjectors = customerGroups.SelectMany(group => group.Injectors).ToList();
+    var partBrand = orderedInjectors.FirstOrDefault()?.Data.PartBrand;
 
     var customerSegmentStartIndexes = new HashSet<int>();
     var customerStartIndex = 0;
@@ -58,97 +65,50 @@
             test => NormalizeTestName(test.TestName, groupTestsByBaseName),
             StringComparer.OrdinalIgnoreCase)
         .Select(group => group.First())
+        .Where(test => showFullySkippedTests || !IsFullySkippedTest(test, Model.Injectors, groupTestsByBaseName))
         .ToList();
 
-    var comparisonValidation =
-        ValidateComparison(
-            Model.Injectors,
-            Localizer,
-            groupTestsByBaseName);
+    ComparisonValidationResult? comparisonValidation = null;
+
+    if (Model.Settings.AnalysisValidationEnabled)
+    {
+        comparisonValidation = ValidateComparison(Model.Injectors, Localizer, groupTestsByBaseName);
+    }
 }
 
 @functions {
-    public string NormalizeTestName(
-        string name,
-        bool groupTestsByBaseName)
+    public string NormalizeTestName(string name, bool groupTestsByBaseName)
     {
-        var normalizedName =
-            name.Replace(" : SKIPPED", "").Trim();
+        var normalizedName = name.Replace(" : SKIPPED", "").Trim();
 
-        if (!groupTestsByBaseName)
-            return normalizedName;
+        if (!groupTestsByBaseName) return normalizedName;
 
-        var separatorIndex =
-            normalizedName.IndexOf(':');
+        var separatorIndex = normalizedName.IndexOf(':');
 
-        return separatorIndex >= 0
-            ? normalizedName[..separatorIndex].Trim()
-            : normalizedName;
+        return separatorIndex >= 0 ? normalizedName[..separatorIndex].Trim() : normalizedName;
     }
 
-    public string GetCustomerKey(
-        string? name,
-        string? phone,
-        string? mail,
-        string? notes,
-        bool matchName,
-        bool matchPhone,
-        bool matchMail,
-        bool matchNotes)
+    public string GetCustomerKey(string? name, string? phone, string? mail, string? notes, bool matchName, bool matchPhone, bool matchMail, bool matchNotes)
     {
         var values = new List<string>();
 
-        if (matchName)
-            values.Add(
-                "NAME:" +
-                NormalizeCustomerValue(name));
+        if (matchName) values.Add("NAME:" + NormalizeCustomerValue(name));
+        if (matchPhone) values.Add("PHONE:" + NormalizeCustomerValue(phone));
+        if (matchMail) values.Add("MAIL:" + NormalizeCustomerValue(mail));
+        if (matchNotes) values.Add("NOTES:" + NormalizeCustomerValue(notes));
 
-        if (matchPhone)
-            values.Add(
-                "PHONE:" +
-                NormalizeCustomerValue(phone));
-
-        if (matchMail)
-            values.Add(
-                "MAIL:" +
-                NormalizeCustomerValue(mail));
-
-        if (matchNotes)
-            values.Add(
-                "NOTES:" +
-                NormalizeCustomerValue(notes));
-
-        return string.Join(
-            "\u001F",
-            values);
+        return string.Join("\u001F", values);
     }
 
-    private string NormalizeCustomerValue(
-        string? value)
+    private string NormalizeCustomerValue(string? value)
     {
-        if (value == null)
-            return "<NULL>";
+        if (value == null) return "<NULL>";
 
-        var withoutHtml =
-            System.Text.RegularExpressions.Regex.Replace(
-                value,
-                "<.*?>",
-                " ");
+        var withoutHtml = System.Text.RegularExpressions.Regex.Replace(value, "<.*?>", " ");
+        var decoded = System.Net.WebUtility.HtmlDecode(withoutHtml);
+        var normalized = System.Text.RegularExpressions.Regex.Replace(decoded, @"\s+", " ").Trim();
 
-        var decoded =
-            System.Net.WebUtility.HtmlDecode(
-                withoutHtml);
-
-        var normalized =
-            System.Text.RegularExpressions.Regex
-                .Replace(
-                    decoded,
-                    @"\s+",
-                    " ")
-                .Trim();
-
-        if (normalized.Length == 0)
-            return "<EMPTY>";
+        if (normalized.Length == 0) return "<EMPTY>";
 
         return normalized.ToUpperInvariant();
     }
@@ -172,496 +132,281 @@
         public TestModel Test { get; init; } = null!;
     }
 
-    public ComparisonValidationResult ValidateComparison(
-        List<TestResultViewModel> injectors,
-        IStringLocalizer<SharedResource> localizer,
-        bool groupTestsByBaseName)
+    public ComparisonValidationResult ValidateComparison(List<TestResultViewModel> injectors, IStringLocalizer<SharedResource> localizer, bool groupTestsByBaseName)
     {
-        var result =
-            new ComparisonValidationResult();
+        var result = new ComparisonValidationResult();
 
-        if (injectors.Count <= 1)
-            return result;
+        if (injectors.Count <= 1) return result;
 
-        var referenceInjector =
-            injectors[0];
+        var referenceInjector = injectors[0];
 
-        var partNumberMismatches =
-            injectors
-                .Skip(1)
-                .Where(injector =>
-                    !ComparisonValueEquals(
-                        injector.Data.PartNumber,
-                        referenceInjector.Data.PartNumber))
-                .ToList();
+        var partNumberMismatches = injectors
+            .Skip(1)
+            .Where(injector => !ComparisonValueEquals(injector.Data.PartNumber, referenceInjector.Data.PartNumber))
+            .ToList();
 
         if (partNumberMismatches.Count > 0)
         {
-            result.Errors.Add(
-                localizer[
-                    "AnalysisValidationPartNumberMismatch"]);
+            result.Errors.Add(localizer["AnalysisValidationPartNumberMismatch"].Value + localizer["SymbolDot"].Value);
 
             foreach (var injector in partNumberMismatches)
             {
-                result.Details.Add(
-                    new ComparisonValidationDetail
-                    {
-                        TargetId =
-                            GetGeneralValidationTargetId(
-                                injector),
-
-                        Message =
-                            $"{GetInjectorComparisonName(injector)} — {localizer["InjectorPartNumber"]}: " +
-                            $"{DisplayComparisonValue(referenceInjector.Data.PartNumber)} ≠ " +
-                            $"{DisplayComparisonValue(injector.Data.PartNumber)}"
-                    });
+                result.Details.Add(new ComparisonValidationDetail
+                {
+                    TargetId = GetGeneralValidationTargetId(injector),
+                    Message =
+                        $"{GetInjectorComparisonName(injector)} — {localizer["InjectorPartNumber"]}: " +
+                        $"{DisplayComparisonValue(referenceInjector.Data.PartNumber)} ≠ " +
+                        $"{DisplayComparisonValue(injector.Data.PartNumber)}"
+                });
             }
         }
 
-        var partBrandMismatches =
-            injectors
-                .Skip(1)
-                .Where(injector =>
-                    !ComparisonValueEquals(
-                        injector.Data.PartBrand,
-                        referenceInjector.Data.PartBrand))
-                .ToList();
+        var partBrandMismatches = injectors
+            .Skip(1)
+            .Where(injector => !ComparisonValueEquals(injector.Data.PartBrand, referenceInjector.Data.PartBrand))
+            .ToList();
 
         if (partBrandMismatches.Count > 0)
         {
-            result.Errors.Add(
-                localizer[
-                    "AnalysisValidationBrandMismatch"]);
+            result.Errors.Add(localizer["AnalysisValidationBrandMismatch"].Value + localizer["SymbolDot"].Value);
 
             foreach (var injector in partBrandMismatches)
             {
-                result.Details.Add(
-                    new ComparisonValidationDetail
-                    {
-                        TargetId =
-                            GetGeneralValidationTargetId(
-                                injector),
-
-                        Message =
-                            $"{GetInjectorComparisonName(injector)} — {localizer["InjectorBrand"]}: " +
-                            $"{DisplayComparisonValue(referenceInjector.Data.PartBrand)} ≠ " +
-                            $"{DisplayComparisonValue(injector.Data.PartBrand)}"
-                    });
+                result.Details.Add(new ComparisonValidationDetail
+                {
+                    TargetId = GetGeneralValidationTargetId(injector),
+                    Message =
+                        $"{GetInjectorComparisonName(injector)} — {localizer["InjectorBrand"]}: " +
+                        $"{DisplayComparisonValue(referenceInjector.Data.PartBrand)} ≠ " +
+                        $"{DisplayComparisonValue(injector.Data.PartBrand)}"
+                });
             }
         }
 
-        var partTypeMismatches =
-            injectors
-                .Skip(1)
-                .Where(injector =>
-                    !ComparisonValueEquals(
-                        injector.Data.PartType,
-                        referenceInjector.Data.PartType))
-                .ToList();
+        var partTypeMismatches = injectors
+            .Skip(1)
+            .Where(injector => !ComparisonValueEquals(injector.Data.PartType, referenceInjector.Data.PartType))
+            .ToList();
 
         if (partTypeMismatches.Count > 0)
         {
-            result.Errors.Add(
-                localizer[
-                    "AnalysisValidationTypeMismatch"]);
+            result.Errors.Add(localizer["AnalysisValidationTypeMismatch"].Value + localizer["SymbolDot"].Value);
 
             foreach (var injector in partTypeMismatches)
             {
-                result.Details.Add(
-                    new ComparisonValidationDetail
-                    {
-                        TargetId =
-                            GetGeneralValidationTargetId(
-                                injector),
-
-                        Message =
-                            $"{GetInjectorComparisonName(injector)} — {localizer["InjectorType"]}: " +
-                            $"{DisplayComparisonValue(referenceInjector.Data.PartType)} ≠ " +
-                            $"{DisplayComparisonValue(injector.Data.PartType)}"
-                    });
+                result.Details.Add(new ComparisonValidationDetail
+                {
+                    TargetId = GetGeneralValidationTargetId(injector),
+                    Message =
+                        $"{GetInjectorComparisonName(injector)} — {localizer["InjectorType"]}: " +
+                        $"{DisplayComparisonValue(referenceInjector.Data.PartType)} ≠ " +
+                        $"{DisplayComparisonValue(injector.Data.PartType)}"
+                });
             }
         }
 
-        var allTestIds =
-            injectors
-                .SelectMany(
-                    injector =>
-                        injector.Data.Tests)
-                .Select(
-                    test =>
-                        test.TestId)
-                .Distinct()
-                .OrderBy(
-                    testId =>
-                        testId)
-                .ToList();
+        var allTestIds = injectors
+            .SelectMany(injector => injector.Data.Tests)
+            .Select(test => test.TestId)
+            .Distinct()
+            .OrderBy(testId => testId)
+            .ToList();
 
         foreach (var testId in allTestIds)
         {
-            var availableTests =
-                injectors
-                    .Select(injector =>
-                        new
-                        {
-                            Injector =
-                                injector,
+            var availableTests = injectors
+                .Select(injector => new
+                {
+                    Injector = injector,
+                    Test = injector.Data.Tests.FirstOrDefault(test => test.TestId == testId)
+                })
+                .ToList();
 
-                            Test =
-                                injector.Data.Tests
-                                    .FirstOrDefault(
-                                        test =>
-                                            test.TestId ==
-                                            testId)
-                        })
-                    .ToList();
+            var firstAvailableTest = availableTests.FirstOrDefault(entry => entry.Test != null)?.Test;
 
-            var firstAvailableTest =
-                availableTests
-                    .FirstOrDefault(
-                        entry =>
-                            entry.Test != null)?
-                    .Test;
+            if (firstAvailableTest == null) continue;
 
-            if (firstAvailableTest == null)
-                continue;
+            var displayName = NormalizeTestName(firstAvailableTest.TestName, groupTestsByBaseName);
 
-            var displayName =
-                NormalizeTestName(
-                    firstAvailableTest.TestName,
-                    groupTestsByBaseName);
-
-            var missingInjectors =
-                availableTests
-                    .Where(
-                        entry =>
-                            entry.Test == null)
-                    .Select(
-                        entry =>
-                            entry.Injector)
-                    .ToList();
+            var missingInjectors = availableTests
+                .Where(entry => entry.Test == null)
+                .Select(entry => entry.Injector)
+                .ToList();
 
             if (missingInjectors.Count > 0)
             {
-                result.Errors.Add(
-                    localizer[
-                        "AnalysisValidationTestMissing",
-                        displayName]);
+                result.Errors.Add(localizer["AnalysisValidationTestMissing", displayName].Value + localizer["SymbolDot"].Value);
 
                 foreach (var injector in missingInjectors)
                 {
-                    result.Details.Add(
-                        new ComparisonValidationDetail
-                        {
-                            TargetId =
-                                GetValidationTargetId(
-                                    testId,
-                                    injector),
-
-                            Message =
-                                $"{GetInjectorComparisonName(injector)} — " +
-                                $"{displayName} — {localizer["AnalysisValidationDetailTestMissing"]}"
-                        });
+                    result.Details.Add(new ComparisonValidationDetail
+                    {
+                        TargetId = GetValidationTargetId(testId, injector),
+                        Message = $"{GetInjectorComparisonName(injector)} — {displayName} — {localizer["AnalysisValidationDetailTestMissing"]}"
+                    });
                 }
 
                 continue;
             }
 
-            var testsWithDefinition =
-                availableTests
-                    .Where(
-                        entry =>
-                            entry.Test != null &&
-                            entry.Test.TestStatus != 1)
-                    .Select(
-                        entry =>
-                            new ComparisonTestEntry
-                            {
-                                Injector =
-                                    entry.Injector,
+            var testsWithDefinition = availableTests
+                .Where(entry => entry.Test != null && entry.Test.TestStatus != 1)
+                .Select(entry => new ComparisonTestEntry
+                {
+                    Injector = entry.Injector,
+                    Test = entry.Test!
+                })
+                .ToList();
 
-                                Test =
-                                    entry.Test!
-                            })
-                    .ToList();
+            if (testsWithDefinition.Count <= 1) continue;
 
-            if (testsWithDefinition.Count <= 1)
-                continue;
+            var canonicalTestName = testsWithDefinition
+                .Select(entry => NormalizeTestName(entry.Test.TestName, groupTestsByBaseName))
+                .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(group => group.Count())
+                .First()
+                .Key;
 
-            var canonicalTestName =
-                testsWithDefinition
-                    .Select(
-                        entry =>
-                            NormalizeTestName(
-                                entry.Test.TestName,
-                                groupTestsByBaseName))
-                    .GroupBy(
-                        name =>
-                            name,
-                        StringComparer.OrdinalIgnoreCase)
-                    .OrderByDescending(
-                        group =>
-                            group.Count())
-                    .First()
-                    .Key;
-
-            var testNameMismatches =
-                testsWithDefinition
-                    .Where(
-                        entry =>
-                            !ComparisonValueEquals(
-                                NormalizeTestName(
-                                    entry.Test.TestName,
-                                    groupTestsByBaseName),
-                                canonicalTestName))
-                    .ToList();
+            var testNameMismatches = testsWithDefinition
+                .Where(entry => !ComparisonValueEquals(
+                    NormalizeTestName(entry.Test.TestName, groupTestsByBaseName),
+                    canonicalTestName))
+                .ToList();
 
             if (testNameMismatches.Count > 0)
             {
-                result.Errors.Add(
-                    localizer[
-                        "AnalysisValidationTestNameMismatch",
-                        canonicalTestName]);
+                result.Errors.Add(localizer["AnalysisValidationTestNameMismatch", canonicalTestName].Value + localizer["SymbolDot"].Value);
 
                 foreach (var entry in testNameMismatches)
                 {
-                    result.Details.Add(
-                        new ComparisonValidationDetail
-                        {
-                            TargetId =
-                                GetValidationTargetId(
-                                    testId,
-                                    entry.Injector),
-
-                            Message =
-                                $"{GetInjectorComparisonName(entry.Injector)} — " +
-                                $"{canonicalTestName} — {localizer["AnalysisValidationDetailTestName"]}: " +
-                                $"{DisplayComparisonValue(canonicalTestName)} ≠ " +
-                                $"{DisplayComparisonValue(NormalizeTestName(entry.Test.TestName, groupTestsByBaseName))}"
-                        });
+                    result.Details.Add(new ComparisonValidationDetail
+                    {
+                        TargetId = GetValidationTargetId(testId, entry.Injector),
+                        Message =
+                            $"{GetInjectorComparisonName(entry.Injector)} — " +
+                            $"{canonicalTestName} — {localizer["AnalysisValidationDetailTestName"]}: " +
+                            $"{DisplayComparisonValue(canonicalTestName)} ≠ " +
+                            $"{DisplayComparisonValue(NormalizeTestName(entry.Test.TestName, groupTestsByBaseName))}"
+                    });
                 }
             }
 
-            var knownTestTypeEntries =
-                testsWithDefinition
-                    .Where(
-                        entry =>
-                            !string.IsNullOrWhiteSpace(
-                                entry.Test.TestType))
-                    .ToList();
+            var knownTestTypeEntries = testsWithDefinition
+                .Where(entry => !string.IsNullOrWhiteSpace(entry.Test.TestType))
+                .ToList();
 
             if (knownTestTypeEntries.Count > 1)
             {
-                var canonicalTestType =
-                    knownTestTypeEntries
-                        .Select(
-                            entry =>
-                                NormalizeComparisonValue(
-                                    entry.Test.TestType))
-                        .GroupBy(
-                            type =>
-                                type,
-                            StringComparer.OrdinalIgnoreCase)
-                        .OrderByDescending(
-                            group =>
-                                group.Count())
-                        .First()
-                        .Key;
+                var canonicalTestType = knownTestTypeEntries
+                    .Select(entry => NormalizeComparisonValue(entry.Test.TestType))
+                    .GroupBy(type => type, StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(group => group.Count())
+                    .First()
+                    .Key;
 
-                var testTypeMismatches =
-                    knownTestTypeEntries
-                        .Where(
-                            entry =>
-                                !ComparisonValueEquals(
-                                    entry.Test.TestType,
-                                    canonicalTestType))
-                        .ToList();
+                var testTypeMismatches = knownTestTypeEntries
+                    .Where(entry => !ComparisonValueEquals(entry.Test.TestType, canonicalTestType))
+                    .ToList();
 
                 if (testTypeMismatches.Count > 0)
                 {
-                    result.Errors.Add(
-                        localizer[
-                            "AnalysisValidationTestTypeMismatch",
-                            canonicalTestName]);
+                    result.Errors.Add(localizer["AnalysisValidationTestTypeMismatch", canonicalTestName].Value + localizer["SymbolDot"].Value);
 
                     foreach (var entry in testTypeMismatches)
                     {
-                        result.Details.Add(
-                            new ComparisonValidationDetail
-                            {
-                                TargetId =
-                                    GetValidationTargetId(
-                                        testId,
-                                        entry.Injector),
-
-                                Message =
-                                    $"{GetInjectorComparisonName(entry.Injector)} — " +
-                                    $"{canonicalTestName} — {localizer["TestType"]}: " +
-                                    $"{DisplayComparisonValue(canonicalTestType)} ≠ " +
-                                    $"{DisplayComparisonValue(entry.Test.TestType)}"
-                            });
+                        result.Details.Add(new ComparisonValidationDetail
+                        {
+                            TargetId = GetValidationTargetId(testId, entry.Injector),
+                            Message =
+                                $"{GetInjectorComparisonName(entry.Injector)} — " +
+                                $"{canonicalTestName} — {localizer["TestType"]}: " +
+                                $"{DisplayComparisonValue(canonicalTestType)} ≠ " +
+                                $"{DisplayComparisonValue(entry.Test.TestType)}"
+                        });
                     }
                 }
             }
 
-            var definitionGroups =
-                testsWithDefinition
-                    .GroupBy(
-                        entry =>
-                            GetSubTestDefinitionSignature(
-                                entry.Test))
-                    .OrderByDescending(
-                        group =>
-                            group.Count())
-                    .ToList();
+            var definitionGroups = testsWithDefinition
+                .GroupBy(entry => GetSubTestDefinitionSignature(entry.Test))
+                .OrderByDescending(group => group.Count())
+                .ToList();
 
             if (definitionGroups.Count > 1)
             {
-                result.Errors.Add(
-                    localizer[
-                        "AnalysisValidationTestLimitsMismatch",
-                        canonicalTestName]);
+                result.Errors.Add(localizer["AnalysisValidationTestLimitsMismatch", canonicalTestName].Value + localizer["SymbolDot"].Value);
 
-                var referenceDefinition =
-                    definitionGroups[0].First();
+                var referenceDefinition = definitionGroups[0].First();
 
-                foreach (
-                    var entry in
-                    definitionGroups
-                        .Skip(1)
-                        .SelectMany(
-                            group =>
-                                group))
+                foreach (var entry in definitionGroups.Skip(1).SelectMany(group => group))
                 {
-                    var differences =
-                        GetSubTestDefinitionDifferences(
-                            referenceDefinition.Test,
-                            entry.Test,
-                            localizer);
+                    var differences = GetSubTestDefinitionDifferences(referenceDefinition.Test, entry.Test, localizer);
 
                     foreach (var difference in differences)
                     {
-                        result.Details.Add(
-                            new ComparisonValidationDetail
-                            {
-                                TargetId =
-                                    GetValidationTargetId(
-                                        testId,
-                                        entry.Injector),
-
-                                Message =
-                                    $"{GetInjectorComparisonName(entry.Injector)} — " +
-                                    $"{canonicalTestName} — " +
-                                    $"{difference}"
-                            });
+                        result.Details.Add(new ComparisonValidationDetail
+                        {
+                            TargetId = GetValidationTargetId(testId, entry.Injector),
+                            Message = $"{GetInjectorComparisonName(entry.Injector)} — {canonicalTestName} — {difference}"
+                        });
                     }
                 }
             }
         }
 
-        result.Details.Sort(
-            (left, right) =>
-                StringComparer.OrdinalIgnoreCase
-                    .Compare(
-                        left.Message,
-                        right.Message));
+        result.Details.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Message, right.Message));
 
         return result;
     }
 
-    private string GetSubTestDefinitionSignature(
-        TestModel test)
+    private string GetSubTestDefinitionSignature(TestModel test)
     {
         return string.Join(
             "||",
             test.SubTests
-                .OrderBy(
-                    subTest =>
-                        subTest.TankPosition)
-                .ThenBy(
-                    subTest =>
-                        NormalizeComparisonValue(
-                            subTest.TankName))
-                .Select(
-                    subTest =>
-                        string.Join(
-                            "|",
-                            subTest.TankPosition,
-                            NormalizeComparisonValue(
-                                subTest.TankName),
-                            subTest.Min.ToString(
-                                CultureInfo.InvariantCulture),
-                            subTest.Max.ToString(
-                                CultureInfo.InvariantCulture),
-                            subTest.BlueMin.ToString(
-                                CultureInfo.InvariantCulture),
-                            subTest.BlueMax.ToString(
-                                CultureInfo.InvariantCulture),
-                            subTest.YellowMin.ToString(
-                                CultureInfo.InvariantCulture),
-                            subTest.YellowMax.ToString(
-                                CultureInfo.InvariantCulture),
-                            subTest.TolBlue.ToString(
-                                CultureInfo.InvariantCulture),
-                            NormalizeComparisonValue(
-                                subTest.ProcentMin),
-                            NormalizeComparisonValue(
-                                subTest.ProcentMax),
-                            NormalizeComparisonValue(
-                                subTest.ProcentText))));
+                .OrderBy(subTest => subTest.TankPosition)
+                .ThenBy(subTest => NormalizeComparisonValue(subTest.TankName))
+                .Select(subTest => string.Join(
+                    "|",
+                    subTest.TankPosition,
+                    NormalizeComparisonValue(subTest.TankName),
+                    subTest.Min.ToString(CultureInfo.InvariantCulture),
+                    subTest.Max.ToString(CultureInfo.InvariantCulture),
+                    subTest.BlueMin.ToString(CultureInfo.InvariantCulture),
+                    subTest.BlueMax.ToString(CultureInfo.InvariantCulture),
+                    subTest.YellowMin.ToString(CultureInfo.InvariantCulture),
+                    subTest.YellowMax.ToString(CultureInfo.InvariantCulture),
+                    subTest.TolBlue.ToString(CultureInfo.InvariantCulture),
+                    NormalizeComparisonValue(subTest.ProcentMin),
+                    NormalizeComparisonValue(subTest.ProcentMax),
+                    NormalizeComparisonValue(subTest.ProcentText))));
     }
 
-    private List<string> GetSubTestDefinitionDifferences(
-        TestModel referenceTest,
-        TestModel otherTest,
-        IStringLocalizer<SharedResource> localizer)
+    private List<string> GetSubTestDefinitionDifferences(TestModel referenceTest, TestModel otherTest, IStringLocalizer<SharedResource> localizer)
     {
-        var differences =
-            new List<string>();
+        var differences = new List<string>();
 
-        var positions =
-            referenceTest.SubTests
-                .Select(
-                    subTest =>
-                        subTest.TankPosition)
-                .Union(
-                    otherTest.SubTests.Select(
-                        subTest =>
-                            subTest.TankPosition))
-                .Distinct()
-                .OrderBy(
-                    position =>
-                        position)
-                .ToList();
+        var positions = referenceTest.SubTests
+            .Select(subTest => subTest.TankPosition)
+            .Union(otherTest.SubTests.Select(subTest => subTest.TankPosition))
+            .Distinct()
+            .OrderBy(position => position)
+            .ToList();
 
         foreach (var position in positions)
         {
-            var referenceSubTests =
-                referenceTest.SubTests
-                    .Where(
-                        subTest =>
-                            subTest.TankPosition ==
-                            position)
-                    .OrderBy(
-                        subTest =>
-                            NormalizeComparisonValue(
-                                subTest.TankName))
-                    .ToList();
+            var referenceSubTests = referenceTest.SubTests
+                .Where(subTest => subTest.TankPosition == position)
+                .OrderBy(subTest => NormalizeComparisonValue(subTest.TankName))
+                .ToList();
 
-            var otherSubTests =
-                otherTest.SubTests
-                    .Where(
-                        subTest =>
-                            subTest.TankPosition ==
-                            position)
-                    .OrderBy(
-                        subTest =>
-                            NormalizeComparisonValue(
-                                subTest.TankName))
-                    .ToList();
+            var otherSubTests = otherTest.SubTests
+                .Where(subTest => subTest.TankPosition == position)
+                .OrderBy(subTest => NormalizeComparisonValue(subTest.TankName))
+                .ToList();
 
-            if (
-                referenceSubTests.Count !=
-                otherSubTests.Count)
+            if (referenceSubTests.Count != otherSubTests.Count)
             {
                 differences.Add(
                     $"{localizer["AnalysisValidationDetailTankPosition"]} {position} — {localizer["AnalysisValidationDetailTankCount"]}: " +
@@ -671,145 +416,107 @@
                 continue;
             }
 
-            for (
-                var i = 0;
-                i < referenceSubTests.Count;
-                i++)
+            for (var i = 0; i < referenceSubTests.Count; i++)
             {
-                var reference =
-                    referenceSubTests[i];
-
-                var other =
-                    otherSubTests[i];
+                var reference = referenceSubTests[i];
+                var other = otherSubTests[i];
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailTankName"],
-                    DisplayComparisonValue(
-                        reference.TankName),
-                    DisplayComparisonValue(
-                        other.TankName));
+                    DisplayComparisonValue(reference.TankName),
+                    DisplayComparisonValue(other.TankName));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailMin"],
-                    reference.Min.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.Min.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.Min.ToString(CultureInfo.CurrentCulture),
+                    other.Min.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailMax"],
-                    reference.Max.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.Max.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.Max.ToString(CultureInfo.CurrentCulture),
+                    other.Max.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailBlueMin"],
-                    reference.BlueMin.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.BlueMin.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.BlueMin.ToString(CultureInfo.CurrentCulture),
+                    other.BlueMin.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailBlueMax"],
-                    reference.BlueMax.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.BlueMax.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.BlueMax.ToString(CultureInfo.CurrentCulture),
+                    other.BlueMax.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailYellowMin"],
-                    reference.YellowMin.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.YellowMin.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.YellowMin.ToString(CultureInfo.CurrentCulture),
+                    other.YellowMin.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailYellowMax"],
-                    reference.YellowMax.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.YellowMax.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.YellowMax.ToString(CultureInfo.CurrentCulture),
+                    other.YellowMax.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailTolBlue"],
-                    reference.TolBlue.ToString(
-                        CultureInfo.CurrentCulture),
-                    other.TolBlue.ToString(
-                        CultureInfo.CurrentCulture));
+                    reference.TolBlue.ToString(CultureInfo.CurrentCulture),
+                    other.TolBlue.ToString(CultureInfo.CurrentCulture));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailPercentMin"],
-                    DisplayComparisonValue(
-                        reference.ProcentMin),
-                    DisplayComparisonValue(
-                        other.ProcentMin));
+                    DisplayComparisonValue(reference.ProcentMin),
+                    DisplayComparisonValue(other.ProcentMin));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailPercentMax"],
-                    DisplayComparisonValue(
-                        reference.ProcentMax),
-                    DisplayComparisonValue(
-                        other.ProcentMax));
+                    DisplayComparisonValue(reference.ProcentMax),
+                    DisplayComparisonValue(other.ProcentMax));
 
                 AddDifference(
                     differences,
                     position,
                     localizer,
                     localizer["AnalysisValidationDetailPercentText"],
-                    DisplayComparisonValue(
-                        reference.ProcentText),
-                    DisplayComparisonValue(
-                        other.ProcentText));
+                    DisplayComparisonValue(reference.ProcentText),
+                    DisplayComparisonValue(other.ProcentText));
             }
         }
 
         return differences;
     }
 
-    private void AddDifference(
-        List<string> differences,
-        int position,
-        IStringLocalizer<SharedResource> localizer,
-        string field,
-        string referenceValue,
-        string otherValue)
+    private void AddDifference(List<string> differences, int position, IStringLocalizer<SharedResource> localizer, string field, string referenceValue, string otherValue)
     {
-        if (
-            !string.Equals(
-                referenceValue,
-                otherValue,
-                StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(referenceValue, otherValue, StringComparison.OrdinalIgnoreCase))
         {
             differences.Add(
                 $"{localizer["AnalysisValidationDetailTankPosition"]} {position} — {field}: " +
@@ -817,83 +524,49 @@
         }
     }
 
-    private List<string> GetDistinctValues(
-        IEnumerable<string?> values)
+    private List<string> GetDistinctValues(IEnumerable<string?> values)
     {
         return values
             .Select(DisplayComparisonValue)
-            .Distinct(
-                StringComparer.OrdinalIgnoreCase)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
-    private string DisplayComparisonValue(
-        string? value)
+    private string DisplayComparisonValue(string? value)
     {
-        var normalized =
-            NormalizeComparisonValue(value);
+        var normalized = NormalizeComparisonValue(value);
 
-        return string.IsNullOrWhiteSpace(
-            normalized)
-                ? "-"
-                : normalized;
+        return string.IsNullOrWhiteSpace(normalized) ? "-" : normalized;
     }
 
-    private string GetInjectorComparisonName(
-        TestResultViewModel injector)
+    private string GetInjectorComparisonName(TestResultViewModel injector)
     {
-        var customerName =
-            string.IsNullOrWhiteSpace(
-                injector.Data.CustomerName)
-                ? "-"
-                : NormalizeComparisonValue(
-                    injector.Data.CustomerName);
-
-        var dateTime =
-            TimeZoneService.FormatForUser(
-                injector.Data.TimeOffTesting,
-                "dd-MM-yyyy HH:mm");
+        var customerName = string.IsNullOrWhiteSpace(injector.Data.CustomerName) ? "-" : NormalizeComparisonValue(injector.Data.CustomerName);
+        var dateTime = TimeZoneService.FormatForUser(injector.Data.TimeOffTesting, "dd-MM-yyyy HH:mm");
 
         return $"{customerName} - {dateTime}";
     }
 
-    private string GetGeneralValidationTargetId(
-        TestResultViewModel injector)
+    private string GetGeneralValidationTargetId(TestResultViewModel injector)
     {
-        return
-            $"comparison-general-injector-" +
-            $"{GetInjectorTargetKey(injector)}";
+        return $"comparison-general-injector-{GetInjectorTargetKey(injector)}";
     }
 
-    private string GetValidationTargetId(
-        int testId,
-        TestResultViewModel injector)
+    private string GetValidationTargetId(int testId, TestResultViewModel injector)
     {
-        return
-            $"comparison-test-{testId}-injector-" +
-            $"{GetInjectorTargetKey(injector)}";
+        return $"comparison-test-{testId}-injector-{GetInjectorTargetKey(injector)}";
     }
 
-    private string GetInjectorTargetKey(
-        TestResultViewModel injector)
+    private string GetInjectorTargetKey(TestResultViewModel injector)
     {
-        var rawValue =
-            !string.IsNullOrWhiteSpace(
-                injector.Data.Id)
-                ? injector.Data.Id
-                : $"{injector.Data.CustomerName}-" +
-                  $"{injector.Data.TimeOffTesting:yyyyMMddHHmmssfff}";
+        var rawValue = !string.IsNullOrWhiteSpace(injector.Data.Id)
+            ? injector.Data.Id
+            : $"{injector.Data.CustomerName}-{injector.Data.TimeOffTesting:yyyyMMddHHmmssfff}";
 
-        return
-            System.Text.RegularExpressions.Regex.Replace(
-                rawValue,
-                @"[^a-zA-Z0-9_-]",
-                "-");
+        return System.Text.RegularExpressions.Regex.Replace(rawValue, @"[^a-zA-Z0-9_-]", "-");
     }
 
-    private bool ComparisonValueEquals(
-        string? first,
-        string? second)
+    private bool ComparisonValueEquals(string? first, string? second)
     {
         return string.Equals(
             NormalizeComparisonValue(first),
@@ -901,34 +574,47 @@
             StringComparison.OrdinalIgnoreCase);
     }
 
-    private string NormalizeComparisonValue(
-        string? value)
+    private string NormalizeComparisonValue(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return string.Empty;
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
 
-        var withoutHtml =
-            System.Text.RegularExpressions.Regex.Replace(
-                value,
-                "<.*?>",
-                " ");
+        var withoutHtml = System.Text.RegularExpressions.Regex.Replace(value, "<.*?>", " ");
+        var decoded = System.Net.WebUtility.HtmlDecode(withoutHtml);
 
-        var decoded =
-            System.Net.WebUtility.HtmlDecode(
-                withoutHtml);
+        return System.Text.RegularExpressions.Regex.Replace(decoded, @"\s+", " ").Trim();
+    }
 
-        return
-            System.Text.RegularExpressions.Regex
-                .Replace(
-                    decoded,
-                    @"\s+",
-                    " ")
-                .Trim();
+    private string GetResultIconPath(int resultColor)
+    {
+        return resultColor switch
+        {
+            5 => "~/images/test-results/result-blue.png",
+            6 => "~/images/test-results/result-green.png",
+            _ => "~/images/test-results/result-red.png"
+        };
+    }
+
+    private string GetStatusIconPath(bool isSkipped)
+    {
+        return isSkipped
+            ? "~/images/test-results/result-skipped.png"
+            : "~/images/test-results/result-empty.png";
+    }
+
+    public bool IsFullySkippedTest(TestModel test, List<TestResultViewModel> injectors, bool groupTestsByBaseName)
+    {
+        var normalizedTestName = NormalizeTestName(test.TestName, groupTestsByBaseName);
+
+        var injectorTests = injectors
+            .Select(injector => injector.NormalizedTests
+                .FirstOrDefault(injectorTest => NormalizeTestName(injectorTest.TestName, groupTestsByBaseName) == normalizedTestName))
+            .ToList();
+
+        return injectorTests.Count > 0 && injectorTests.All(injectorTest => injectorTest != null && injectorTest.IsSkipped);
     }
 }
 
-<link rel="stylesheet"
-      href="~/css/analysis.css" />
+<link rel="stylesheet" href="~/css/analysis.css" asp-append-version="true" />
 
 <div class="analysis-horizontal-scope">
     <div class="analysis-page-toolbar">
@@ -945,71 +631,265 @@
 
                     @foreach (var id in Model.SelectedIds)
                     {
-                        <input type="hidden"
-                               name="selectedIds"
-                               value="@id" />
+                        <input type="hidden" name="selectedIds" value="@id" />
                     }
 
                     <select name="layoutMode"
                             id="layoutMode"
                             class="form-select">
-
-                        @if (selectedLayoutMode == "Compact")
+                        @foreach (var layoutMode in Enum.GetValues<PdfLayoutModeEnum>())
                         {
-                            <option value="Compact"
-                                    selected>
-                                @Localizer["PDFOptionCompact"]
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="Compact">
-                                @Localizer["PDFOptionCompact"]
-                            </option>
-                        }
-
-                        @if (selectedLayoutMode ==
-                             "KeepTestTogether")
-                        {
-                            <option value="KeepTestTogether"
-                                    selected>
-                                @Localizer["PDFOptionKeepTestTogether"]
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="KeepTestTogether">
-                                @Localizer["PDFOptionKeepTestTogether"]
-                            </option>
-                        }
-
-                        @if (selectedLayoutMode ==
-                             "OneTestPerPage")
-                        {
-                            <option value="OneTestPerPage"
-                                    selected>
-                                @Localizer["PDFOptionOneTestPerPage"]
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="OneTestPerPage">
-                                @Localizer["PDFOptionOneTestPerPage"]
-                            </option>
+                            if (layoutMode == selectedLayoutMode)
+                            {
+                                <option value="@layoutMode" selected>
+                                    @Localizer[$"PDFOption{layoutMode}"]
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@layoutMode">
+                                    @Localizer[$"PDFOption{layoutMode}"]
+                                </option>
+                            }
                         }
                     </select>
 
+                    <details class="analysis-pdf-test-selector"
+                             id="pdf-test-selector">
+                        <summary class="btn btn-outline-secondary text-nowrap"
+                                 aria-controls="pdf-test-selector-menu">
+                            <span>@Localizer["PDFSelectedTests"]:</span>
+                            <span id="pdf-test-selector-count"
+                                  aria-live="polite">
+                                @displayTests.Count/@displayTests.Count
+                            </span>
+                        </summary>
+
+                        <div class="analysis-pdf-test-selector-menu"
+                             id="pdf-test-selector-menu">
+                            <div class="analysis-pdf-test-selector-actions">
+                                <button type="button"
+                                        id="pdf-test-select-all"
+                                        class="btn btn-sm btn-outline-secondary">
+                                    @Localizer["PDFSelectAllTests"]
+                                </button>
+
+                                <button type="button"
+                                        id="pdf-test-select-none"
+                                        class="btn btn-sm btn-outline-secondary">
+                                    @Localizer["PDFSelectNoTests"]
+                                </button>
+
+                                <button type="button"
+                                        id="pdf-test-select-red"
+                                        class="btn btn-sm btn-outline-secondary">
+                                    @Localizer["PDFSelectRedTests"]
+                                </button>
+
+                                <button type="button"
+                                        id="pdf-test-select-green-or-worse"
+                                        class="btn btn-sm btn-outline-secondary">
+                                    @Localizer["PDFSelectGreenOrWorseTests"]
+                                </button>
+                            </div>
+
+                            <div class="analysis-pdf-test-selector-divider"></div>
+
+                            <div class="analysis-pdf-test-selector-list">
+                                <div class="analysis-pdf-test-selector-content">
+                                    @if (customerGroups.Count > 1)
+                                    {
+                                        var separatorOffset = 0;
+
+                                        <div class="analysis-pdf-test-customer-separators" aria-hidden="true">
+                                            @for (var customerGroupIndex = 0; customerGroupIndex < customerGroups.Count - 1; customerGroupIndex++)
+                                            {
+                                                var customerGroup = customerGroups[customerGroupIndex];
+                                                var customerGroupWidth = customerGroup.Injectors.Count * 16 + Math.Max(0, customerGroup.Injectors.Count - 1) * 4;
+                                                separatorOffset += customerGroupWidth;
+                                                var separatorLeft = 196 + separatorOffset + customerGroupIndex * 12 + 5;
+
+                                                <span class="analysis-pdf-test-customer-separator"
+                                                      style="left: @(separatorLeft)px"></span>
+                                            }
+                                        </div>
+
+                                        <div class="analysis-pdf-test-customer-header">
+                                            <span></span>
+                                            <span></span>
+
+                                            <span class="analysis-pdf-test-customer-groups">
+                                                @foreach (var customerGroup in customerGroups)
+                                                {
+                                                    var selectorCustomerName = string.IsNullOrWhiteSpace(customerGroup.Injectors[0].Data.CustomerName)
+                                                        ? "-"
+                                                        : customerGroup.Injectors[0].Data.CustomerName;
+
+                                                    var customerGroupWidth = customerGroup.Injectors.Count * 16 + Math.Max(0, customerGroup.Injectors.Count - 1) * 4;
+
+                                                    <span class="analysis-pdf-test-customer-label"
+                                                          style="width: @(customerGroupWidth)px"
+                                                          title="@selectorCustomerName">
+                                                        @selectorCustomerName
+                                                    </span>
+                                                }
+                                            </span>
+                                        </div>
+                                    }
+
+                                    @foreach (var test in displayTests)
+                                    {
+                                        var testKey = NormalizeTestName(test.TestName, groupTestsByBaseName);
+                                        var testCheckboxId = $"pdf-test-{test.TestId}";
+
+                                        var selectorTanks = orderedInjectors
+                                            .SelectMany(injector => injector.Data.Tests)
+                                            .Where(injectorTest => NormalizeTestName(injectorTest.TestName, groupTestsByBaseName) == testKey && injectorTest.TestStatus != 1)
+                                            .SelectMany(injectorTest => injectorTest.SubTests)
+                                            .GroupBy(subTest => subTest.TankName)
+                                            .Select(group => group.First())
+                                            .OrderBy(subTest => subTest.TankPosition)
+                                            .ThenBy(subTest => subTest.TankName)
+                                            .ToList();
+
+                                        <div class="analysis-pdf-test-selector-item">
+                                            <input type="checkbox"
+                                                   id="@testCheckboxId"
+                                                   class="analysis-pdf-test-checkbox"
+                                                   name="selectedTests"
+                                                   value="@testKey"
+                                                   checked />
+
+                                            <label class="analysis-pdf-test-name"
+                                                   for="@testCheckboxId">
+                                                @testKey
+                                            </label>
+
+                                            <span class="analysis-pdf-test-colors">
+                                                @foreach (var customerGroup in customerGroups)
+                                                {
+                                                    <span class="analysis-pdf-test-customer-colors">
+                                                        @foreach (var injector in customerGroup.Injectors)
+                                                        {
+                                                            var injectorTestsForSelection = injector.Data.Tests
+                                                                .Where(injectorTest => NormalizeTestName(injectorTest.TestName, groupTestsByBaseName) == testKey)
+                                                                .ToList();
+
+                                                            var injectorTestIsSkipped = injectorTestsForSelection.Count > 0 &&
+                                                                injectorTestsForSelection.All(injectorTest => injectorTest.TestStatus == 1);
+
+                                                            var injectorTitle = GetInjectorComparisonName(injector);
+                                                            var scrollTarget = GetValidationTargetId(test.TestId, injector);
+
+                                                            <span class="analysis-pdf-test-injector-colors"
+                                                                  title="@injectorTitle">
+                                                                @if (selectorTanks.Count == 0)
+                                                                {
+                                                                    var blockTitle = injectorTestIsSkipped
+                                                                        ? $"{testKey} - {injectorTitle} - {Localizer["TestSkipped"]}{Localizer["SymbolDot"]}"
+                                                                        : $"{testKey} - {injectorTitle} - {Localizer["TestNoResults"]}{Localizer["SymbolDot"]}";
+
+                                                                    <button type="button"
+                                                                            class="analysis-pdf-test-color analysis-pdf-test-color-link @(injectorTestIsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty") @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                            data-scroll-target="@scrollTarget"
+                                                                            title="@blockTitle"
+                                                                            aria-label="@blockTitle">
+                                                                        @if (useStatusIcons)
+                                                                        {
+                                                                            <img src="@Url.Content(GetStatusIconPath(injectorTestIsSkipped))"
+                                                                                 class="analysis-pdf-test-result-icon"
+                                                                                 alt="" />
+                                                                        }
+                                                                    </button>
+                                                                }
+                                                                else
+                                                                {
+                                                                    @foreach (var selectorTank in selectorTanks)
+                                                                    {
+                                                                        if (injectorTestIsSkipped)
+                                                                        {
+                                                                            var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestSkipped"]}{Localizer["SymbolDot"]}";
+
+                                                                            <button type="button"
+                                                                                    class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-skipped @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                                    data-scroll-target="@scrollTarget"
+                                                                                    title="@blockTitle"
+                                                                                    aria-label="@blockTitle">
+                                                                                @if (useStatusIcons)
+                                                                                {
+                                                                                    <img src="@Url.Content("~/images/test-results/result-skipped.png")"
+                                                                                         class="analysis-pdf-test-result-icon"
+                                                                                         alt="" />
+                                                                                }
+                                                                            </button>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            var tankResult = injectorTestsForSelection
+                                                                                .Where(injectorTest => injectorTest.TestStatus != 1)
+                                                                                .SelectMany(injectorTest => injectorTest.SubTests)
+                                                                                .FirstOrDefault(subTest => subTest.TankName == selectorTank.TankName);
+
+                                                                            if (tankResult == null || tankResult.Results == null || tankResult.Results.Count == 0)
+                                                                            {
+                                                                                var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestNoResults"]}{Localizer["SymbolDot"]}";
+
+                                                                                <button type="button"
+                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-empty @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                                        data-scroll-target="@scrollTarget"
+                                                                                        title="@blockTitle"
+                                                                                        aria-label="@blockTitle">
+                                                                                    @if (useStatusIcons)
+                                                                                    {
+                                                                                        <img src="@Url.Content("~/images/test-results/result-empty.png")"
+                                                                                             class="analysis-pdf-test-result-icon"
+                                                                                             alt="" />
+                                                                                    }
+                                                                                </button>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName}";
+
+                                                                                <button type="button"
+                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link result-@tankResult.ResultColor @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                                        data-scroll-target="@scrollTarget"
+                                                                                        title="@blockTitle"
+                                                                                        aria-label="@blockTitle">
+                                                                                    @if (useStatusIcons)
+                                                                                    {
+                                                                                        <img src="@Url.Content(GetResultIconPath(tankResult.ResultColor))"
+                                                                                             class="analysis-pdf-test-result-icon"
+                                                                                             alt="" />
+                                                                                    }
+                                                                                </button>
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            </span>
+                                                        }
+                                                    </span>
+                                                }
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
                     <button type="submit"
+                            id="pdf-download-button"
                             class="btn btn-primary text-nowrap">
                         @Localizer["ButtonPDFDownload"]
                     </button>
                 </form>
 
-                @if (!comparisonValidation.IsValid)
+                @if (comparisonValidation != null && !comparisonValidation.IsValid)
                 {
                     <div class="analysis-validation-toast analysis-validation-toast-warning"
                          role="alert">
-
                         <div class="analysis-validation-message">
                             <strong>
                                 @Localizer["AnalysisValidationErrorTitle"]
@@ -1031,14 +911,10 @@
                                 </strong>
 
                                 <ul class="mb-0 ps-4">
-                                    @foreach (
-                                        var detail in
-                                        comparisonValidation.Details)
+                                    @foreach (var detail in comparisonValidation.Details)
                                     {
                                         <li class="analysis-validation-detail-row">
-                                            <span>
-                                                @detail.Message
-                                            </span>
+                                            <span>@detail.Message</span>
 
                                             <a href="#@detail.TargetId"
                                                data-scroll-target="@detail.TargetId"
@@ -1052,11 +928,11 @@
                         </details>
                     </div>
                 }
-                else
+                else if (comparisonValidation != null &&
+                         Model.Settings.AnalysisValidationDisplayMode == AnalysisValidationDisplayModeEnum.Always)
                 {
                     <div class="analysis-validation-toast analysis-validation-toast-success"
                          role="status">
-
                         <div class="analysis-validation-message">
                             <strong>
                                 @Localizer["AnalysisValidationSuccessTitle"]
@@ -1074,10 +950,8 @@
 
     <table class="table table-bordered table-striped analysis-table">
         <thead>
-            <!-- General information -->
             <tr id="comparison-general-info"
                 class="info-row analysis-scroll-target">
-
                 <th class="info-column">
                     <strong>
                         @Localizer["Injector"]:
@@ -1109,12 +983,10 @@
 
                 @foreach (var customerGroup in customerGroups)
                 {
-                    var customer =
-                        customerGroup.Injectors[0].Data;
+                    var customer = customerGroup.Injectors[0].Data;
 
                     <th class="info-column customer-segment-start"
                         colspan="@customerGroup.Injectors.Count">
-
                         <strong>
                             @Localizer["Customer"]:
                         </strong>
@@ -1128,9 +1000,7 @@
 
                         <br />
 
-                        @if (
-                            !string.IsNullOrWhiteSpace(
-                                customer.CustomerPhone))
+                        @if (!string.IsNullOrWhiteSpace(customer.CustomerPhone))
                         {
                             <small>
                                 @Localizer["CustomerPhoneNumber"]:
@@ -1140,9 +1010,7 @@
 
                         <br />
 
-                        @if (
-                            !string.IsNullOrWhiteSpace(
-                                customer.CustomerMail))
+                        @if (!string.IsNullOrWhiteSpace(customer.CustomerMail))
                         {
                             <small>
                                 @Localizer["CustomerMail"]:
@@ -1152,9 +1020,7 @@
 
                         <br />
 
-                        @if (
-                            !string.IsNullOrWhiteSpace(
-                                customer.CustomerNotes))
+                        @if (!string.IsNullOrWhiteSpace(customer.CustomerNotes))
                         {
                             <small>
                                 @Localizer["CustomerNote"]:
@@ -1167,7 +1033,6 @@
                 }
             </tr>
 
-            <!-- Injector information -->
             <tr>
                 <th class="info-row">
                     <br />
@@ -1189,36 +1054,22 @@
                     </small>
                 </th>
 
-                @for (
-                    var injectorIndex = 0;
-                    injectorIndex < orderedInjectors.Count;
-                    injectorIndex++)
+                @for (var injectorIndex = 0; injectorIndex < orderedInjectors.Count; injectorIndex++)
                 {
-                    var injector =
-                        orderedInjectors[injectorIndex];
-
-                    var segmentClass =
-                        customerSegmentStartIndexes.Contains(
-                            injectorIndex)
-                            ? "customer-segment-start"
-                            : "";
+                    var injector = orderedInjectors[injectorIndex];
+                    var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
                     <th id="@GetGeneralValidationTargetId(injector)"
                         class="injector-info @segmentClass analysis-scroll-target">
-
                         <br />
 
                         <small>
-                            @TimeZoneService.FormatForUser(
-                                injector.Data.TimeOffTesting,
-                                "dd-MM-yyyy HH:mm")
+                            @TimeZoneService.FormatForUser(injector.Data.TimeOffTesting, "dd-MM-yyyy HH:mm")
                         </small>
 
                         <br />
 
-                        @if (
-                            !string.IsNullOrWhiteSpace(
-                                injector.Data.InjectorSerialNumber))
+                        @if (!string.IsNullOrWhiteSpace(injector.Data.InjectorSerialNumber))
                         {
                             <small>
                                 @injector.Data.InjectorSerialNumber
@@ -1227,20 +1078,16 @@
 
                         <br />
 
-                        @if (
-                            !string.IsNullOrWhiteSpace(
-                                injector.Data.TestNotes))
+                        @if (!string.IsNullOrWhiteSpace(injector.Data.TestNotes))
                         {
                             <small>
-                                @Html.Raw(
-                                    injector.Data.TestNotes)
+                                @Html.Raw(injector.Data.TestNotes)
                             </small>
                         }
                     </th>
                 }
             </tr>
 
-            <!-- Test / tank header -->
             <tr>
                 <th>
                     <br />
@@ -1251,16 +1098,9 @@
                     </div>
                 </th>
 
-                @for (
-                    var injectorIndex = 0;
-                    injectorIndex < orderedInjectors.Count;
-                    injectorIndex++)
+                @for (var injectorIndex = 0; injectorIndex < orderedInjectors.Count; injectorIndex++)
                 {
-                    var segmentClass =
-                        customerSegmentStartIndexes.Contains(
-                            injectorIndex)
-                            ? "customer-segment-start"
-                            : "";
+                    var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
                     <th class="@segmentClass"></th>
                 }
@@ -1270,93 +1110,64 @@
         <tbody>
             @foreach (var test in displayTests)
             {
-                var normalizedTest =
-                    NormalizeTestName(
-                        test.TestName,
-                        groupTestsByBaseName);
+                var normalizedTest = NormalizeTestName(test.TestName, groupTestsByBaseName);
+                var descriptionKey = TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand);
 
-                var injectorTests =
-                    orderedInjectors
-                        .Select(
-                            injector =>
-                                injector.NormalizedTests
-                                    .FirstOrDefault(
-                                        t =>
-                                            NormalizeTestName(
-                                                t.TestName,
-                                                groupTestsByBaseName) ==
-                                            normalizedTest))
-                        .ToList();
+                var injectorTests = orderedInjectors
+                    .Select(injector => injector.NormalizedTests
+                        .FirstOrDefault(t => NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest))
+                    .ToList();
 
-                var hasAnyNonSkippedTest =
-                    injectorTests.Any(
-                        t =>
-                            t != null &&
-                            !t.IsSkipped);
+                var hasAnyNonSkippedTest = injectorTests.Any(t => t != null && !t.IsSkipped);
 
-                var tankSubData =
-                    orderedInjectors
-                        .SelectMany(
-                            injector =>
-                                injector.Data.Tests)
-                        .Where(
-                            t =>
-                                NormalizeTestName(
-                                    t.TestName,
-                                    groupTestsByBaseName) ==
-                                    normalizedTest &&
-                                t.TestStatus != 1)
-                        .SelectMany(
-                            t =>
-                                t.SubTests)
-                        .GroupBy(
-                            t =>
-                                t.TankName)
-                        .Select(
-                            g =>
-                                g.First())
-                        .ToList();
+                var tankSubData = orderedInjectors
+                    .SelectMany(injector => injector.Data.Tests)
+                    .Where(t => NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest && t.TestStatus != 1)
+                    .SelectMany(t => t.SubTests)
+                    .GroupBy(t => t.TankName)
+                    .Select(g => g.First())
+                    .ToList();
 
-                <!-- Test header -->
                 <tr id="comparison-test-@test.TestId"
                     class="test-header analysis-scroll-target">
-
                     <td>
-                        <div>
-                            <strong>
-                                @normalizedTest
-                            </strong>
+                        <div class="analysis-test-header-content">
+                            <div class="analysis-test-header-main">
+                                <div class="analysis-test-title"
+                                     data-test-description="@(!showTestDescriptions && descriptionKey != null ? Localizer[descriptionKey].Value + Localizer["SymbolDot"].Value : null)">
+                                    <strong>@normalizedTest</strong>
 
-                            <br />
+                                    @if (!showTestDescriptions && descriptionKey != null)
+                                    {
+                                        <button type="button"
+                                                class="analysis-test-info-button"
+                                                aria-label="@Localizer["AnalysisTestDescriptionInfo"]"
+                                                aria-expanded="false">
+                                            <img src="@Url.Content("~/images/icons/info.png")" alt="" />
+                                        </button>
+                                    }
+                                </div>
 
-                            <small>
-                                @Localizer["TestType"]:
-                                @(string.IsNullOrWhiteSpace(
-                                    test.TestType)
-                                        ? "-"
-                                        : test.TestType)
-                            </small>
+                                <small>
+                                    @Localizer["TestType"]:
+                                    @(string.IsNullOrWhiteSpace(test.TestType) ? "-" : test.TestType)
+                                </small>
+                            </div>
+
+                            @if (showTestDescriptions && descriptionKey != null)
+                            {
+                                <small class="analysis-test-description">
+                                    @Localizer[descriptionKey]@Localizer["SymbolDot"]
+                                </small>
+                            }
                         </div>
                     </td>
 
-                    @for (
-                        var injectorIndex = 0;
-                        injectorIndex < orderedInjectors.Count;
-                        injectorIndex++)
+                    @for (var injectorIndex = 0; injectorIndex < orderedInjectors.Count; injectorIndex++)
                     {
-                        var injector =
-                            orderedInjectors[injectorIndex];
-
-                        var segmentClass =
-                            customerSegmentStartIndexes.Contains(
-                                injectorIndex)
-                                ? "customer-segment-start"
-                                : "";
-
-                        var validationTargetId =
-                            GetValidationTargetId(
-                                test.TestId,
-                                injector);
+                        var injector = orderedInjectors[injectorIndex];
+                        var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
+                        var validationTargetId = GetValidationTargetId(test.TestId, injector);
 
                         <td id="@validationTargetId"
                             class="@segmentClass analysis-scroll-target">
@@ -1373,22 +1184,12 @@
                             </small>
                         </td>
 
-                        @for (
-                            var i = 0;
-                            i < injectorTests.Count;
-                            i++)
+                        @for (var i = 0; i < injectorTests.Count; i++)
                         {
-                            var injectorTest =
-                                injectorTests[i];
+                            var injectorTest = injectorTests[i];
+                            var segmentClass = customerSegmentStartIndexes.Contains(i) ? "customer-segment-start" : "";
 
-                            var segmentClass =
-                                customerSegmentStartIndexes.Contains(i)
-                                    ? "customer-segment-start"
-                                    : "";
-
-                            if (
-                                injectorTest == null ||
-                                injectorTest.IsSkipped)
+                            if (injectorTest == null || injectorTest.IsSkipped)
                             {
                                 <td class="@segmentClass">
                                     -
@@ -1408,15 +1209,9 @@
                     <tr class="skipped-row">
                         <td></td>
 
-                        @for (
-                            var i = 0;
-                            i < orderedInjectors.Count;
-                            i++)
+                        @for (var i = 0; i < orderedInjectors.Count; i++)
                         {
-                            var segmentClass =
-                                customerSegmentStartIndexes.Contains(i)
-                                    ? "customer-segment-start"
-                                    : "";
+                            var segmentClass = customerSegmentStartIndexes.Contains(i) ? "customer-segment-start" : "";
 
                             <td class="skipped-cell @segmentClass">
                                 <strong>
@@ -1429,18 +1224,13 @@
 
                 @if (hasAnyNonSkippedTest)
                 {
-                    <!-- Tank / result rows -->
                     @foreach (var tank in tankSubData)
                     {
                         <tr class="tank-row">
-                            <!-- Tank information -->
                             <td>
                                 @{
-                                    var average =
-                                        (tank.Min + tank.Max) / 2;
-
-                                    var tolerance =
-                                        average - tank.Min;
+                                    var average = (tank.Min + tank.Max) / 2;
+                                    var tolerance = average - tank.Min;
                                 }
 
                                 <strong>
@@ -1469,65 +1259,26 @@
                                 </small>
                             </td>
 
-                            <!-- Injector results -->
-                            @for (
-                                var injectorIndex = 0;
-                                injectorIndex < orderedInjectors.Count;
-                                injectorIndex++)
+                            @for (var injectorIndex = 0; injectorIndex < orderedInjectors.Count; injectorIndex++)
                             {
-                                var injector =
-                                    orderedInjectors[injectorIndex];
+                                var injector = orderedInjectors[injectorIndex];
+                                var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
-                                var segmentClass =
-                                    customerSegmentStartIndexes.Contains(
-                                        injectorIndex)
-                                        ? "customer-segment-start"
-                                        : "";
+                                var injectorTest = injector.NormalizedTests
+                                    .FirstOrDefault(t => NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest);
 
-                                var injectorTest =
-                                    injector.NormalizedTests
-                                        .FirstOrDefault(
-                                            t =>
-                                                NormalizeTestName(
-                                                    t.TestName,
-                                                    groupTestsByBaseName) ==
-                                                normalizedTest);
+                                var actualTest = injector.Data.Tests
+                                    .FirstOrDefault(t => t.TestId == test.TestId);
 
-                                var actualTest =
-                                    injector.Data.Tests
-                                        .FirstOrDefault(
-                                            t =>
-                                                t.TestId ==
-                                                test.TestId);
+                                var actualSub = actualTest?.SubTests
+                                    .FirstOrDefault(s => s.TankPosition == tank.TankPosition && s.TankName == tank.TankName);
 
-                                var actualSub =
-                                    actualTest?.SubTests
-                                        .FirstOrDefault(
-                                            s =>
-                                                s.TankPosition ==
-                                                    tank.TankPosition &&
-                                                s.TankName ==
-                                                    tank.TankName);
+                                var sub = injector.Data.Tests
+                                    .Where(t => NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest)
+                                    .SelectMany(t => t.SubTests)
+                                    .FirstOrDefault(s => s.TankName == tank.TankName);
 
-                                var sub =
-                                    injector.Data.Tests
-                                        .Where(
-                                            t =>
-                                                NormalizeTestName(
-                                                    t.TestName,
-                                                    groupTestsByBaseName) ==
-                                                normalizedTest)
-                                        .SelectMany(
-                                            t =>
-                                                t.SubTests)
-                                        .FirstOrDefault(
-                                            s =>
-                                                s.TankName ==
-                                                tank.TankName);
-
-                                if (
-                                    injectorTest == null ||
-                                    injectorTest.IsSkipped)
+                                if (injectorTest?.IsSkipped == true)
                                 {
                                     <td class="skipped-cell @segmentClass">
                                         <div class="skipped-content">
@@ -1537,33 +1288,19 @@
                                         </div>
                                     </td>
                                 }
-                                else if (sub == null)
+                                else if (injectorTest == null || sub == null || sub.Results == null || sub.Results.Count == 0)
                                 {
-                                    <td class="skipped-cell @segmentClass">
-                                        <div class="skipped-content">
-                                            <strong>
-                                                @Localizer["TestSkipped"]
-                                            </strong>
-                                        </div>
+                                    <td class="@segmentClass">
+                                        -
                                     </td>
                                 }
                                 else
                                 {
                                     <td class="result-@sub.ResultColor @segmentClass">
-
-                                        @if (
-                                            showDebugInformation &&
-                                            actualTest != null &&
-                                            actualSub != null)
+                                        @if (showDebugInformation && actualTest != null && actualSub != null)
                                         {
-                                            var debugAverage =
-                                                (actualSub.Min +
-                                                 actualSub.Max) /
-                                                2;
-
-                                            var debugTolerance =
-                                                debugAverage -
-                                                actualSub.Min;
+                                            var debugAverage = (actualSub.Min + actualSub.Max) / 2;
+                                            var debugTolerance = debugAverage - actualSub.Min;
 
                                             <div>
                                                 <strong>
@@ -1622,27 +1359,11 @@
                                             <hr />
                                         }
 
-                                        @if (
-                                            sub.Results == null ||
-                                            sub.Results.Count == 0)
-                                        {
-                                            <strong>
-                                                @Localizer["TestNoResults"]
-                                            </strong>
-                                        }
-                                        else
-                                        {
-                                            var results =
-                                                sub.Results;
-
-                                            var resultMinCalculated =
-                                                results.Min();
-
-                                            var resultAverageCalculated =
-                                                results.Average();
-
-                                            var resultMaxCalculated =
-                                                results.Max();
+                                        @{
+                                            var results = sub.Results;
+                                            var resultMinCalculated = results.Min();
+                                            var resultAverageCalculated = results.Average();
+                                            var resultMaxCalculated = results.Max();
 
                                             <div>
                                                 <strong>
@@ -1678,9 +1399,7 @@
                                                     @Localizer["TestResults"]:
                                                 </strong>
 
-                                                @string.Join(
-                                                    " | ",
-                                                    sub.Results)
+                                                @string.Join(" | ", sub.Results)
                                             </div>
                                         }
                                     </td>
@@ -1693,7 +1412,6 @@
         </tbody>
     </table>
 </div>
-
 
 @section Scripts {
     <script src="~/js/analysis.js" asp-append-version="true"></script>

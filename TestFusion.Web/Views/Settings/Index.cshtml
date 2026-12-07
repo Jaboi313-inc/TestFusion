@@ -1,5 +1,7 @@
-﻿@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Localization
 @using TestFusion.Core
+@using TestFusion.Core.Enums
+@using TestFusion.Core.Models
 @inject IStringLocalizer<SharedResource> Localizer
 @model TestFusion.Core.Models.WebModels.SettingsViewModel
 
@@ -21,7 +23,7 @@
 <div class="settings-page">
     <div class="settings-header">
         <h2>@Localizer["PageTitleSettings"]</h2>
-        <p>@Localizer["SettingsDescription"]</p>
+        <p>@Localizer["SettingsDescription"]@Localizer["SymbolDot"]</p>
     </div>
 
     @if (TempData["Success"] != null)
@@ -46,7 +48,8 @@
 
     <form asp-action="Index"
           method="post"
-          class="settings-form">
+          class="settings-form"
+          novalidate>
         @Html.AntiForgeryToken()
 
         <input asp-for="ReturnUrl"
@@ -54,8 +57,21 @@
 
         @if (!ViewData.ModelState.IsValid)
         {
-            <div asp-validation-summary="All"
-                 class="settings-validation">
+            <div class="settings-message settings-message-error settings-message-temporary"
+                 data-duration="@successDuration"
+                 role="alert"
+                 aria-live="assertive">
+                <div class="settings-message-content">
+                    <div asp-validation-summary="All"></div>
+
+                    <button type="button"
+                            class="settings-message-close"
+                            aria-label="@Localizer["SettingsMessageClose"]">
+                        @Localizer["SymbolCross"]
+                    </button>
+                </div>
+
+                <div class="settings-message-progress"></div>
             </div>
         }
 
@@ -63,23 +79,37 @@
             <aside class="settings-sidebar">
                 <nav class="settings-navigation">
                     <a href="#settings-analysis"
-                       class="active">
+                       class="settings-navigation-main active">
                         @Localizer["SettingsSectionAnalysis"]
                     </a>
 
-                    <a href="#settings-customer">
-                        @Localizer["SettingsSectionCustomerGrouping"]
+                    <a href="#settings-comparison"
+                       class="settings-navigation-sub">
+                        @Localizer["SettingsSectionComparison"]
                     </a>
 
-                    <a href="#settings-pdf">
-                        @Localizer["SettingsSectionPdf"]
+                    <a href="#settings-test-selection"
+                       class="settings-navigation-sub">
+                        @Localizer["SettingsSectionTestSelection"]
                     </a>
 
-                    <a href="#settings-navigation">
+                    <a href="#settings-pdf-export"
+                       class="settings-navigation-sub">
+                        @Localizer["SettingsSectionPdfExport"]
+                    </a>
+
+                    <a href="#settings-result-limits"
+                       class="settings-navigation-main">
+                        @Localizer["SettingsSectionResultLimits"]
+                    </a>
+
+                    <a href="#settings-navigation"
+                       class="settings-navigation-main">
                         @Localizer["SettingsSectionNavigation"]
                     </a>
 
-                    <a href="#settings-carbonx">
+                    <a href="#settings-carbonx"
+                       class="settings-navigation-main">
                         @Localizer["SettingsSectionCarbonX"]
                     </a>
                 </nav>
@@ -113,7 +143,7 @@
                                 asp-action="ResetToDefaults"
                                 class="btn settings-button-reset"
                                 formnovalidate
-                                data-confirm="@Localizer["SettingsResetDefaultsConfirm"]">
+                                data-confirm="@Localizer["SettingsResetDefaultsConfirm", Localizer["SymbolQuestionmark"], Localizer["SymbolDot"]]">
                             @Localizer["ButtonResetDefaults"]
                         </button>
                     </div>
@@ -125,90 +155,328 @@
                          class="settings-section">
                     <div class="settings-section-header">
                         <h2>@Localizer["SettingsSectionAnalysis"]</h2>
-                        <p>@Localizer["SettingsAnalysisDescription"]</p>
+                        <p>@Localizer["SettingsAnalysisDescription"]@Localizer["SymbolDot"]</p>
                     </div>
 
                     <div class="settings-section-content">
-                        <label class="settings-checkbox">
-                            <input asp-for="GroupTestsByBaseName" />
+                        <div id="settings-comparison"
+                             class="settings-subsection">
+                            <div class="settings-subsection-header">
+                                <h3>@Localizer["SettingsSectionComparison"]</h3>
+                                <p>@Localizer["SettingsComparisonDescription"]@Localizer["SymbolDot"]</p>
+                            </div>
 
-                            <span>
-                                <strong>@Localizer["SettingsGroupTestsByBaseName"]</strong>
-                                <small>@Localizer["SettingsGroupTestsByBaseNameDescription"]</small>
-                            </span>
-                        </label>
+                            <div class="settings-subsection-content">
+                                <label class="settings-checkbox">
+                                    <input asp-for="GroupTestsByBaseName" />
+
+                                    <span>
+                                        <strong>@Localizer["SettingsGroupTestsByBaseName"]</strong>
+                                        <small>@Localizer["SettingsGroupTestsByBaseNameDescription"]@Localizer["SymbolDot"]</small>
+                                    </span>
+                                </label>
+
+                                <label class="settings-checkbox">
+                                    <input asp-for="ShowFullySkippedTests" />
+
+                                    <span>
+                                        <strong>@Localizer["SettingsShowFullySkippedTests"]</strong>
+                                        <small>@Localizer["SettingsShowFullySkippedTestsDescription"]@Localizer["SymbolDot"]</small>
+                                    </span>
+                                </label>
+
+                                <label class="settings-checkbox">
+                                    <input asp-for="ShowTestDescriptions" />
+
+                                    <span>
+                                        <strong>@Localizer["SettingsShowTestDescriptions"]</strong>
+                                        <small>@Localizer["SettingsShowTestDescriptionsDescription"]@Localizer["SymbolDot"]</small>
+                                    </span>
+                                </label>
+
+                                <div class="settings-field">
+                                    <label asp-for="AnalysisResultIndicatorMode">
+                                        @Localizer["SettingsAnalysisResultIndicatorMode"]
+                                    </label>
+
+                                    <select asp-for="AnalysisResultIndicatorMode" class="form-select">
+                                        @foreach (var indicatorMode in Enum.GetValues<AnalysisResultIndicatorModeEnum>())
+                                        {
+                                            <option value="@indicatorMode">
+                                                @Localizer[$"SettingsAnalysisResultIndicatorMode{indicatorMode}"]
+                                            </option>
+                                        }
+                                    </select>
+
+                                    <small>@Localizer["SettingsAnalysisResultIndicatorModeDescription"]@Localizer["SymbolDot"]</small>
+                                </div>
+
+                                <div class="settings-option-group">
+                                    <label class="settings-checkbox">
+                                        <input asp-for="AnalysisValidationEnabled"
+                                               id="analysis-validation-enabled"
+                                               aria-controls="analysis-validation-options" />
+
+                                        <span>
+                                            <strong>@Localizer["SettingsAnalysisValidationEnabled"]</strong>
+                                            <small>@Localizer["SettingsAnalysisValidationEnabledDescription"]@Localizer["SymbolDot"]</small>
+                                        </span>
+                                    </label>
+
+                                    <div id="analysis-validation-options"
+                                         class="settings-option-group-child">
+                                        <div class="settings-field">
+                                            <label asp-for="AnalysisValidationDisplayMode">
+                                                @Localizer["SettingsAnalysisValidationDisplayMode"]
+                                            </label>
+
+                                            <select asp-for="AnalysisValidationDisplayMode"
+                                                    id="analysis-validation-display-mode"
+                                                    class="form-select"
+                                                    aria-describedby="analysis-validation-display-description">
+                                                @foreach (var displayMode in Enum.GetValues<AnalysisValidationDisplayModeEnum>())
+                                                {
+                                                    <option value="@displayMode">
+                                                        @Localizer[$"AnalysisValidationDisplayMode{displayMode}"]
+                                                    </option>
+                                                }
+                                            </select>
+
+                                            <input type="hidden"
+                                                   id="analysis-validation-display-mode-hidden"
+                                                   name="AnalysisValidationDisplayMode"
+                                                   value="@Model.AnalysisValidationDisplayMode"
+                                                   disabled />
+
+                                            <small id="analysis-validation-display-description">
+                                                @Localizer["SettingsAnalysisValidationDisplayModeDescription"]@Localizer["SymbolDot"]
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="settings-subgroup">
+                                    <div class="settings-subgroup-header">
+                                        <h4>@Localizer["SettingsSectionCustomerGrouping"]</h4>
+                                        <p>@Localizer["SettingsCustomerGroupingDescription"]@Localizer["SymbolDot"]</p>
+                                    </div>
+
+                                    <div class="settings-subgroup-content">
+                                        <label class="settings-checkbox">
+                                            <input asp-for="MatchCustomerName" />
+
+                                            <span>
+                                                <strong>@Localizer["SettingsMatchCustomerName"]</strong>
+                                                <small>@Localizer["SettingsMatchCustomerNameDescription"]@Localizer["SymbolDot"]</small>
+                                            </span>
+                                        </label>
+
+                                        <label class="settings-checkbox">
+                                            <input asp-for="MatchCustomerPhone" />
+
+                                            <span>
+                                                <strong>@Localizer["SettingsMatchCustomerPhone"]</strong>
+                                                <small>@Localizer["SettingsMatchCustomerPhoneDescription"]@Localizer["SymbolDot"]</small>
+                                            </span>
+                                        </label>
+
+                                        <label class="settings-checkbox">
+                                            <input asp-for="MatchCustomerMail" />
+
+                                            <span>
+                                                <strong>@Localizer["SettingsMatchCustomerMail"]</strong>
+                                                <small>@Localizer["SettingsMatchCustomerMailDescription"]@Localizer["SymbolDot"]</small>
+                                            </span>
+                                        </label>
+
+                                        <label class="settings-checkbox">
+                                            <input asp-for="MatchCustomerNotes" />
+
+                                            <span>
+                                                <strong>@Localizer["SettingsMatchCustomerNotes"]</strong>
+                                                <small>@Localizer["SettingsMatchCustomerNotesDescription"]@Localizer["SymbolDot"]</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="settings-test-selection"
+                             class="settings-subsection">
+                            <div class="settings-subsection-header">
+                                <h3>@Localizer["SettingsSectionTestSelection"]</h3>
+                                <p>@Localizer["SettingsTestSelectionDescription"]@Localizer["SymbolDot"]</p>
+                            </div>
+
+                            <div class="settings-subsection-content">
+                                <div class="settings-selection-window-fields">
+                                    <div class="settings-field">
+                                        <label asp-for="SamePartNumberGroupGapValue">
+                                            @Localizer["SettingsSelectionWindowValue"]
+                                        </label>
+                                        <input asp-for="SamePartNumberGroupGapValue" type="number" min="1" />
+                                    </div>
+
+                                    <div class="settings-field">
+                                        <label asp-for="SamePartNumberGroupGapUnit">
+                                            @Localizer["SettingsSelectionWindowUnit"]
+                                        </label>
+                                        <select asp-for="SamePartNumberGroupGapUnit" class="form-select">
+                                            <option value="@TestSelectionTimeUnit.Minutes">@Localizer["TimeMinutes"]</option>
+                                            <option value="@TestSelectionTimeUnit.Hours">@Localizer["TimeHours"]</option>
+                                            <option value="@TestSelectionTimeUnit.Days">@Localizer["TimeDays"]</option>
+                                            <option value="@TestSelectionTimeUnit.Weeks">@Localizer["TimeWeeks"]</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <small>@Localizer["SettingsSelectionWindowDescription"]@Localizer["SymbolDot"]</small>
+                                <span asp-validation-for="SamePartNumberGroupGapValue" class="settings-field-error"></span>
+                            </div>
+                        </div>
+
+                        <div id="settings-pdf-export"
+                             class="settings-subsection">
+                            <div class="settings-subsection-header">
+                                <h3>@Localizer["SettingsSectionPdfExport"]</h3>
+                                <p>@Localizer["SettingsPdfDescription"]@Localizer["SymbolDot"]</p>
+                            </div>
+
+                            <div class="settings-subsection-content">
+                                <div class="settings-field">
+                                    <label asp-for="PdfDefaultLayoutMode">
+                                        @Localizer["SettingsPdfDefaultLayout"]
+                                    </label>
+
+                                    <select asp-for="PdfDefaultLayoutMode"
+                                            class="form-select">
+                                        @foreach (var layoutMode in Enum.GetValues<PdfLayoutModeEnum>())
+                                        {
+                                            <option value="@layoutMode">
+                                                @Localizer[$"PDFOption{layoutMode}"]
+                                            </option>
+                                        }
+                                    </select>
+
+                                    <small>@Localizer["SettingsPdfDefaultLayoutDescription"]@Localizer["SymbolDot"]</small>
+                                </div>
+
+                                <div class="settings-field">
+                                    <label asp-for="PdfMaxInjectorsPerPage">
+                                        @Localizer["SettingsPdfMaxInjectorsPerPage"]
+                                    </label>
+
+                                    <input asp-for="PdfMaxInjectorsPerPage"
+                                           type="number"
+                                           min="@ApplicationSettings.MinPdfInjectorsPerPage"
+                                           max="@ApplicationSettings.MaxPdfInjectorsPerPage" />
+
+                                    <span asp-validation-for="PdfMaxInjectorsPerPage"
+                                          class="settings-field-error">
+                                    </span>
+
+                                    <small>
+                                        @Localizer[
+                                            "SettingsPdfMaxInjectorsPerPageDescription",
+                                            ApplicationSettings.MinPdfInjectorsPerPage,
+                                            ApplicationSettings.MaxPdfInjectorsPerPage
+                                        ]@Localizer["SymbolDot"]
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
-                <section id="settings-customer"
+                <section id="settings-result-limits"
                          class="settings-section">
                     <div class="settings-section-header">
-                        <h2>@Localizer["SettingsSectionCustomerGrouping"]</h2>
-                        <p>@Localizer["SettingsCustomerGroupingDescription"]</p>
+                        <h2>@Localizer["SettingsSectionResultLimits"]</h2>
+                        <p>@Localizer["SettingsResultLimitsDescription"]@Localizer["SymbolDot"]</p>
                     </div>
 
                     <div class="settings-section-content">
-                        <label class="settings-checkbox">
-                            <input asp-for="MatchCustomerName" />
+                        <div class="settings-result-limit-general">
+                            <div class="settings-field">
+                                <label asp-for="ResultLimitSettings.MaxOptions">@Localizer["SettingsResultLimitsMaximum"]</label>
+                                <input asp-for="ResultLimitSettings.MaxOptions" type="number" min="2" max="10" />
+                                <small>@Localizer["SettingsResultLimitsMaximumDescription"]@Localizer["SymbolDot"]</small>
+                            </div>
+                        </div>
 
-                            <span>
-                                <strong>@Localizer["SettingsMatchCustomerName"]</strong>
-                                <small>@Localizer["SettingsMatchCustomerNameDescription"]</small>
-                            </span>
-                        </label>
+                        <div class="settings-result-limit-rules-header">
+                            <div>
+                                <h3>@Localizer["SettingsResultLimitsRules"]</h3>
+                                <p>@Localizer["SettingsResultLimitsRulesDescription"]@Localizer["SymbolDot"]</p>
+                                <p class="settings-result-limit-order-hint">@Localizer["SettingsResultLimitsOrderHint"]@Localizer["SymbolDot"]</p>
+                            </div>
+                            <button type="button" class="btn settings-result-limit-add" id="result-limit-add-rule">@Localizer["SettingsResultLimitsAddRule"]</button>
+                        </div>
 
-                        <label class="settings-checkbox">
-                            <input asp-for="MatchCustomerPhone" />
+                        <div class="settings-result-limit-table-wrapper">
+                            <table class="settings-result-limit-table">
+                                <thead>
+                                    <tr>
+                                        <th class="settings-result-limit-drag-cell"></th>
+                                        <th>@Localizer["SettingsResultLimitsFrom"]</th>
+                                        <th>@Localizer["SettingsResultLimitsStep"]</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="result-limit-rules">
+                                    @for (var i = 0; i < Model.ResultLimitSettings.Rules.Count; i++)
+                                    {
+                                        <tr class="result-limit-rule">
+                                            <td class="settings-result-limit-drag-cell">
+                                                <button type="button" class="settings-result-limit-drag" draggable="true" title="@Localizer["SettingsResultLimitsDragRule"]" aria-label="@Localizer["SettingsResultLimitsDragRule"]"><span aria-hidden="true">⋮⋮</span></button>
+                                            </td>
+                                            <td><input asp-for="ResultLimitSettings.Rules[i].FromTotal" type="number" min="0" aria-label="@Localizer["SettingsResultLimitsFrom"]" /></td>
+                                            <td><input asp-for="ResultLimitSettings.Rules[i].Step" type="number" min="1" aria-label="@Localizer["SettingsResultLimitsStep"]" /></td>
+                                            <td class="settings-result-limit-actions">
+                                                <button type="button" class="settings-result-limit-insert" title="@Localizer["SettingsResultLimitsInsertBelow"]" aria-label="@Localizer["SettingsResultLimitsInsertBelow"]">+</button>
+                                                <button type="button" class="settings-result-limit-remove" title="@Localizer["SettingsResultLimitsRemoveRule"]" aria-label="@Localizer["SettingsResultLimitsRemoveRule"]">@Localizer["SymbolCross"]</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
 
-                            <span>
-                                <strong>@Localizer["SettingsMatchCustomerPhone"]</strong>
-                                <small>@Localizer["SettingsMatchCustomerPhoneDescription"]</small>
-                            </span>
-                        </label>
+                        <template id="result-limit-rule-template">
+                            <tr class="result-limit-rule">
+                                <td class="settings-result-limit-drag-cell">
+                                    <button type="button" class="settings-result-limit-drag" draggable="true" title="@Localizer["SettingsResultLimitsDragRule"]" aria-label="@Localizer["SettingsResultLimitsDragRule"]"><span aria-hidden="true">⋮⋮</span></button>
+                                </td>
+                                <td><input name="ResultLimitSettings.Rules[__INDEX__].FromTotal" type="number" min="0" aria-label="@Localizer["SettingsResultLimitsFrom"]" value="0" /></td>
+                                <td><input name="ResultLimitSettings.Rules[__INDEX__].Step" type="number" min="1" aria-label="@Localizer["SettingsResultLimitsStep"]" value="250" /></td>
+                                <td class="settings-result-limit-actions">
+                                    <button type="button" class="settings-result-limit-insert" title="@Localizer["SettingsResultLimitsInsertBelow"]" aria-label="@Localizer["SettingsResultLimitsInsertBelow"]">+</button>
+                                    <button type="button" class="settings-result-limit-remove" title="@Localizer["SettingsResultLimitsRemoveRule"]" aria-label="@Localizer["SettingsResultLimitsRemoveRule"]">@Localizer["SymbolCross"]</button>
+                                </td>
+                            </tr>
+                        </template>
 
-                        <label class="settings-checkbox">
-                            <input asp-for="MatchCustomerMail" />
+                        <span asp-validation-for="ResultLimitSettings" class="settings-field-error"></span>
 
-                            <span>
-                                <strong>@Localizer["SettingsMatchCustomerMail"]</strong>
-                                <small>@Localizer["SettingsMatchCustomerMailDescription"]</small>
-                            </span>
-                        </label>
-
-                        <label class="settings-checkbox">
-                            <input asp-for="MatchCustomerNotes" />
-
-                            <span>
-                                <strong>@Localizer["SettingsMatchCustomerNotes"]</strong>
-                                <small>@Localizer["SettingsMatchCustomerNotesDescription"]</small>
-                            </span>
-                        </label>
-                    </div>
-                </section>
-
-                <section id="settings-pdf"
-                         class="settings-section">
-                    <div class="settings-section-header">
-                        <h2>@Localizer["SettingsSectionPdf"]</h2>
-                        <p>@Localizer["SettingsPdfDescription"]</p>
-                    </div>
-
-                    <div class="settings-section-content">
-                        <div class="settings-field">
-                            <label asp-for="PdfMaxInjectorsPerPage">
-                                @Localizer["SettingsPdfMaxInjectorsPerPage"]
-                            </label>
-
-                            <input asp-for="PdfMaxInjectorsPerPage"
-                                   type="number"
-                                   min="1"
-                                   max="10" />
-
-                            <span asp-validation-for="PdfMaxInjectorsPerPage"
-                                  class="settings-field-error">
-                            </span>
-
-                            <small>@Localizer["SettingsPdfMaxInjectorsPerPageDescription"]</small>
+                        <div class="settings-result-limit-preview" id="result-limit-preview"
+                             data-current-total="@Model.CurrentTestReportCount"
+                             data-current-label="@Localizer["SettingsResultLimitsPreviewCurrent"]"
+                             data-invalid-message="@Localizer["SettingsResultLimitsPreviewError"]"
+                             data-all-label="@Localizer["All"]">
+                            <h3>@Localizer["SettingsResultLimitsPreview"]</h3>
+                            <p>@Localizer["SettingsResultLimitsPreviewDescription"]@Localizer["SymbolDot"]</p>
+                            <div class="settings-result-limit-preview-table-wrapper">
+                                <table class="settings-result-limit-preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">@Localizer["SettingsResultLimitsPreviewTotal"]</th>
+                                            <th scope="col">@Localizer["SettingsResultLimitsPreviewDropdown"]</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="result-limit-preview-rows" aria-live="polite"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -217,7 +485,7 @@
                          class="settings-section">
                     <div class="settings-section-header">
                         <h2>@Localizer["SettingsSectionNavigation"]</h2>
-                        <p>@Localizer["SettingsNavigationDescription"]</p>
+                        <p>@Localizer["SettingsNavigationDescription"]@Localizer["SymbolDot"]</p>
                     </div>
 
                     <div class="settings-section-content">
@@ -265,7 +533,7 @@
                          class="settings-section">
                     <div class="settings-section-header">
                         <h2>@Localizer["SettingsSectionCarbonX"]</h2>
-                        <p>@Localizer["SettingsCarbonXDescription"]</p>
+                        <p>@Localizer["SettingsCarbonXDescription"]@Localizer["SymbolDot"]</p>
                     </div>
 
                     <div class="settings-section-content">
@@ -299,9 +567,7 @@
 
                             @if (Model.HasCarbonXPassword)
                             {
-                                <small>
-                                    @Localizer["SettingsCarbonXPasswordStoredDescription"]
-                                </small>
+                                <small>@Localizer["SettingsCarbonXPasswordStoredDescription"]@Localizer["SymbolDot"]</small>
                             }
                         </div>
                     </div>

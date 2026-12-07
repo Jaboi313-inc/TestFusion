@@ -1,20 +1,33 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using TestFusion.Core.Enums;
 using TestFusion.Core.Models;
 
 namespace TestFusion.Core.Models.WebModels;
 
-public class SettingsViewModel
-{
+public class SettingsViewModel {
     public bool ShowDebugInformation { get; set; }
     public bool GroupTestsByBaseName { get; set; }
+    public bool ShowFullySkippedTests { get; set; }
+    public bool ShowTestDescriptions { get; set; }
+    public bool AnalysisValidationEnabled { get; set; }
+    public AnalysisValidationDisplayModeEnum AnalysisValidationDisplayMode { get; set; }
+    public AnalysisResultIndicatorModeEnum AnalysisResultIndicatorMode { get; set; }
     public bool MatchCustomerName { get; set; }
     public bool MatchCustomerPhone { get; set; }
     public bool MatchCustomerMail { get; set; }
     public bool MatchCustomerNotes { get; set; }
+    public PdfLayoutModeEnum PdfDefaultLayoutMode { get; set; }
 
-    [Range(1, 10, ErrorMessage = "Het aantal verstuivers moet tussen 1 en 10 liggen.")]
+    [Range(
+        ApplicationSettings.MinPdfInjectorsPerPage,
+        ApplicationSettings.MaxPdfInjectorsPerPage,
+        ErrorMessage = "SettingsPdfMaxInjectorsPerPageRangeError")]
     public int PdfMaxInjectorsPerPage { get; set; }
 
+    public int SamePartNumberGroupGapValue { get; set; } = 7;
+    public TestSelectionTimeUnit SamePartNumberGroupGapUnit { get; set; } = TestSelectionTimeUnit.Days;
+    public ResultLimitSettings ResultLimitSettings { get; set; } = ResultLimitSettings.CreateDefault();
+    public int CurrentTestReportCount { get; set; }
     public Dictionary<string, PageNavigationSettings> NavigationPages { get; set; } = [];
     public string? CarbonXEmail { get; set; }
     public bool HasCarbonXPassword { get; set; }

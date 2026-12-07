@@ -1,4 +1,4 @@
-﻿@using System.Text.Json
+@using System.Text.Json
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
 @model TestFusion.Web.Models.DebugViewModel
@@ -14,6 +14,10 @@
     var confirmDeleteSelected =
         Localizer["DebugConfirmDeleteSelected"].Value +
         Localizer["SymbolQuestionmark"].Value;
+
+    var missingTestCount = Model.UniqueTests.Count(x => !x.HasDescription);
+    var notSeenTestCount = Model.UniqueTests.Count(x => !x.ExistsInDatabase);
+    var visibleTests = Model.UniqueTests.Where(x => (!Model.MissingOnly || !x.HasDescription) && (!Model.NotSeenOnly || !x.ExistsInDatabase)).ToList();
 
     var totalLogCount = Model.Logs.Count;
 
@@ -37,26 +41,21 @@
 }
 
 @functions {
-    private static string FormatJson(string json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-        {
+    private static string FormatJson(string json) {
+        if (string.IsNullOrWhiteSpace(json)) {
             return string.Empty;
         }
 
-        try
-        {
+        try {
             using var document = JsonDocument.Parse(json);
 
             return JsonSerializer.Serialize(
                 document.RootElement,
-                new JsonSerializerOptions
-                {
+                new JsonSerializerOptions {
                     WriteIndented = true
                 });
         }
-        catch (JsonException)
-        {
+        catch (JsonException) {
             return json;
         }
     }
@@ -87,9 +86,7 @@
     }
 }
 
-<link rel="stylesheet"
-      href="~/css/debug.css"
-      asp-append-version="true" />
+<link rel="stylesheet" href="~/css/debug.css" asp-append-version="true" />
 
 <div class="debug-page">
 
@@ -99,51 +96,45 @@
 
     <div class="debug-quick-nav">
 
-        <a href="#settings"
-           class="btn"
-           data-smooth-scroll>
+        <a href="#settings" class="btn" data-smooth-scroll>
             @Localizer["Settings"]
         </a>
 
-        <a href="#json-viewer"
-           class="btn"
-           data-smooth-scroll>
+        <a href="#json-viewer" class="btn" data-smooth-scroll>
             @Localizer["DebugJsonViewer"]
         </a>
 
-        <a href="#database"
-           class="btn"
-           data-smooth-scroll>
+        <a href="#fake-reports" class="btn" data-smooth-scroll>
+            @Localizer["DebugFakeReports"]
+        </a>
+
+        <a href="#unique-tests" class="btn" data-smooth-scroll>
+            @Localizer["DebugUniqueTests"]
+        </a>
+
+        <a href="#database" class="btn" data-smooth-scroll>
             @Localizer["DebugDatabase"]
         </a>
 
-        <a href="#logs"
-           class="btn"
-           data-smooth-scroll>
+        <a href="#logs" class="btn" data-smooth-scroll>
             @Localizer["Logs"]
         </a>
-
     </div>
 
-    @if (TempData["DebugMessage"] != null)
-    {
+    @if (TempData["DebugMessage"] != null) {
         <div class="debug-message">
             @TempData["DebugMessage"]
         </div>
     }
 
-    <section class="debug-section"
-             id="settings">
+    <section class="debug-section" id="settings">
 
         <div class="debug-section-header">
             <h3>@Localizer["Settings"]</h3>
-            <p>@Localizer["DebugSettingsDescription"]</p>
+            <p>@Localizer["DebugSettingsDescription"]@Localizer["SymbolDot"]</p>
         </div>
 
-        <form asp-controller="Debug"
-              asp-action="UpdateDebugSettings"
-              method="post"
-              class="debug-settings-form">
+        <form asp-controller="Debug" asp-action="UpdateDebugSettings" method="post" class="debug-settings-form">
 
             @Html.AntiForgeryToken()
 
@@ -155,24 +146,21 @@
 
                     <span>
                         <strong>@Localizer["DebugShowDebugInformation"]</strong>
-                        <small>@Localizer["DebugShowDebugInformationDescription"]</small>
+                        <small>@Localizer["DebugShowDebugInformationDescription"]@Localizer["SymbolDot"]</small>
                     </span>
-
                 </label>
-
             </div>
 
             <div class="debug-settings-block">
 
                 <div class="debug-settings-block-header">
                     <h4>@Localizer["DebugNavigationButtons"]</h4>
-                    <p>@Localizer["DebugNavigationButtonsDescription"]</p>
+                    <p>@Localizer["DebugNavigationButtonsDescription"]@Localizer["SymbolDot"]</p>
                 </div>
 
                 <div class="debug-navigation-pages">
 
-                    @foreach (var navigationPage in Model.NavigationPages)
-                    {
+                    @foreach (var navigationPage in Model.NavigationPages) {
                         <div class="debug-navigation-card">
 
                             <div class="debug-navigation-page">
@@ -188,9 +176,8 @@
                                         $"NavigationPages[{navigationPage.Key}].ShowBackToLeft",
                                         navigationPage.Value.ShowBackToLeft)
 
-                                    <span class="debug-navigation-icon">@Localizer["SymbolArrowLeft"]</span>
+                                    <span class="debug-navigation-icon">←</span>
                                     <span>@Localizer["DebugNavigationLeft"]</span>
-
                                 </label>
 
                                 <label class="debug-navigation-option">
@@ -199,9 +186,8 @@
                                         $"NavigationPages[{navigationPage.Key}].ShowBackToTop",
                                         navigationPage.Value.ShowBackToTop)
 
-                                    <span class="debug-navigation-icon">@Localizer["SymbolArrowUp"]</span>
+                                    <span class="debug-navigation-icon">↑</span>
                                     <span>@Localizer["DebugNavigationTop"]</span>
-
                                 </label>
 
                                 <label class="debug-navigation-option">
@@ -210,41 +196,29 @@
                                         $"NavigationPages[{navigationPage.Key}].ShowBackToStart",
                                         navigationPage.Value.ShowBackToStart)
 
-                                    <span class="debug-navigation-icon">@Localizer["SymbolArrowUpLeft"]</span>
+                                    <span class="debug-navigation-icon">↖</span>
                                     <span>@Localizer["DebugNavigationTopLeft"]</span>
-
                                 </label>
-
                             </div>
-
                         </div>
                     }
-
                 </div>
-
             </div>
 
-            <button type="submit"
-                    class="btn">
+            <button type="submit" class="btn">
                 @Localizer["ButtonSave"]
             </button>
-
         </form>
-
     </section>
 
-    <section class="debug-section"
-             id="json-viewer">
+    <section class="debug-section" id="json-viewer">
 
         <div class="debug-section-header">
             <h3>@Localizer["DebugJsonViewer"]</h3>
             <p>@Localizer["DebugJsonViewerDescription"]@Localizer["SymbolDot"]</p>
         </div>
 
-        <form asp-controller="Debug"
-              asp-action="Index"
-              method="get"
-              class="json-viewer-form">
+        <form asp-controller="Debug" asp-action="Index" method="get" class="json-viewer-form">
 
             <label for="json-id">
                 @Localizer["DebugTestId"]
@@ -252,45 +226,32 @@
 
             <div class="json-viewer-input-row">
 
-                <input type="text"
-                       id="json-id"
-                       name="id"
-                       value="@Model.JsonId"
-                       class="debug-input"
-                       required />
+                <input type="text" id="json-id" name="id" value="@Model.JsonId" class="debug-input" required />
 
-                <button type="submit"
-                        class="btn">
+                <button type="submit" class="btn">
                     @Localizer["DebugViewJson"]
                 </button>
-
             </div>
-
         </form>
 
-        @if (!string.IsNullOrWhiteSpace(Model.JsonId))
-        {
-            @if (!string.IsNullOrWhiteSpace(Model.JsonError))
-            {
+        @if (!string.IsNullOrWhiteSpace(Model.JsonId)) {
+            @if (!string.IsNullOrWhiteSpace(Model.JsonError)) {
                 <div class="json-status json-status-error">
                     @Localizer["DebugRawProcessedLoadError", Model.JsonError]@Localizer["SymbolDot"]
                 </div>
             }
 
-            @if (!Model.StoredJsonFound)
-            {
+            @if (!Model.StoredJsonFound) {
                 <div class="json-status json-status-warning">
                     @Localizer["DebugStoredJsonNotFound", Model.JsonId]@Localizer["SymbolDot"]
                 </div>
             }
-            else if (Model.ProcessedMatchesStored == true)
-            {
+            else if (Model.ProcessedMatchesStored == true) {
                 <div class="json-status json-status-equal">
                     @Localizer["DebugProcessedStoredEqual"]@Localizer["SymbolDot"]
                 </div>
             }
-            else if (Model.ProcessedMatchesStored == false)
-            {
+            else if (Model.ProcessedMatchesStored == false) {
                 <div class="json-status json-status-different">
                     @Localizer["DebugProcessedStoredDifferent"]@Localizer["SymbolDot"]
                 </div>
@@ -304,17 +265,12 @@
 
                         <h4>@Localizer["DebugRawJson"]</h4>
 
-                        <a asp-controller="Debug"
-                           asp-action="DownloadRawJson"
-                           asp-route-id="@Model.JsonId"
-                           class="btn">
+                        <a asp-controller="Debug" asp-action="DownloadRawJson" asp-route-id="@Model.JsonId" class="btn">
                             @Localizer["DebugDownload"]
                         </a>
-
                     </div>
 
                     <pre>@(Model.RawJson ?? $"{Localizer["DebugRawJsonLoadFailed"]}{Localizer["SymbolDot"]}")</pre>
-
                 </div>
 
                 <div class="json-preview-card">
@@ -323,17 +279,12 @@
 
                         <h4>@Localizer["DebugProcessedJson"]</h4>
 
-                        <a asp-controller="Debug"
-                           asp-action="DownloadProcessedJson"
-                           asp-route-id="@Model.JsonId"
-                           class="btn">
+                        <a asp-controller="Debug" asp-action="DownloadProcessedJson" asp-route-id="@Model.JsonId" class="btn">
                             @Localizer["DebugDownload"]
                         </a>
-
                     </div>
 
                     <pre>@(Model.ProcessedJson ?? $"{Localizer["DebugProcessedJsonLoadFailed"]}{Localizer["SymbolDot"]}")</pre>
-
                 </div>
 
                 <div class="json-preview-card">
@@ -342,29 +293,156 @@
 
                         <h4>@Localizer["DebugStoredJson"]</h4>
 
-                        @if (Model.StoredJsonFound)
-                        {
-                            <a asp-controller="Debug"
-                               asp-action="DownloadStoredJson"
-                               asp-route-id="@Model.JsonId"
-                               class="btn">
+                        @if (Model.StoredJsonFound) {
+                            <a asp-controller="Debug" asp-action="DownloadStoredJson" asp-route-id="@Model.JsonId" class="btn">
                                 @Localizer["DebugDownload"]
                             </a>
                         }
-
                     </div>
 
                     <pre>@(Model.StoredJson ?? $"{Localizer["DebugStoredJsonNotAvailable"]}{Localizer["SymbolDot"]}")</pre>
-
                 </div>
-
             </div>
         }
-
     </section>
 
-    <section class="debug-section"
-             id="database">
+    <section class="debug-section" id="fake-reports">
+        <div class="debug-section-header">
+            <h3>@Localizer["DebugFakeReports"]</h3>
+            <p>@Localizer["DebugFakeReportsDescription"]@Localizer["SymbolDot"]</p>
+        </div>
+
+        <div class="debug-settings-block">
+            <div class="debug-settings-block-header">
+                <h4>@Localizer["DebugFakeReportTitle"]</h4>
+                <p>@Localizer["DebugFakeReportStorage"]@Localizer["SymbolDot"]</p>
+                <p>@Localizer["DebugFakeReportPreviewDescription"]@Localizer["SymbolDot"]</p>
+            </div>
+
+            <div class="debug-actions">
+                <form asp-controller="Debug" asp-action="GenerateFakeTestReport" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn">@Localizer["DebugGenerateFakeReport"]</button>
+                </form>
+
+                <a asp-controller="Debug" asp-action="PreviewFakeTestReport" class="btn" target="_blank" rel="noopener">@Localizer["DebugPreviewFakeReport"]</a>
+
+
+            </div>
+        </div>
+    </section>
+
+    <section class="debug-section" id="unique-tests">
+        <div class="debug-section-header">
+            <h3>@Localizer["DebugUniqueTests"]</h3>
+            <p>@Localizer["DebugTestDescriptionOverviewHelp"]@Localizer["SymbolDot"]</p>
+        </div>
+
+        <div class="debug-settings-form">
+            <div class="debug-settings-block">
+                <div class="debug-settings-block-header">
+                    <h4>@Localizer["DebugTestDescriptionOverview"]</h4>
+                    <p>@Localizer["DebugTestDescriptionTotal", Model.UniqueTests.Count]</p>
+                    <p>@Localizer["DebugTestDescriptionsPresent", Model.UniqueTests.Count - missingTestCount]</p>
+                    <p>@Localizer["DebugTestDescriptionsMissing", missingTestCount]</p>
+                    <p>@Localizer["DebugTestsSeenCount", Model.UniqueTests.Count - notSeenTestCount]</p>
+                    <p>@Localizer["DebugTestsNotSeenCount", notSeenTestCount]</p>
+                </div>
+
+                <div class="debug-actions">
+                    <a asp-controller="Debug" asp-action="DownloadUniqueTests" class="btn">@Localizer["DebugDownloadUniqueTests"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadTestDescriptions" class="btn">@Localizer["DebugDownloadTestDescriptions"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadTestDescriptionsPdf" class="btn">@Localizer["DebugDownloadTestDescriptionsPdf"]</a>
+                </div>
+            </div>
+
+            <div class="debug-settings-block">
+                <div class="debug-settings-block-header">
+                    <div class="debug-actions">
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(!Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["All"] (@Model.UniqueTests.Count)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="true" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["DebugTestDescriptionsOnlyMissing"] (@missingTestCount)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="true" asp-fragment="unique-tests" class="btn" aria-current="@(Model.NotSeenOnly && !Model.MissingOnly ? "true" : null)">@Localizer["DebugTestsOnlyNotSeen"] (@notSeenTestCount)</a>
+                    </div>
+                </div>
+
+                @if (visibleTests.Count == 0) {
+                    <p class="debug-empty">@Localizer["DebugTestsNoMatching"]@Localizer["SymbolDot"]</p>
+                }
+                else {
+                    <div class="debug-table-wrapper">
+                        <table class="debug-table debug-unique-tests-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Localizer["DebugTestDescriptionName"]</th>
+                                    <th scope="col">@Localizer["DebugTestDescriptionText"]</th>
+                                    <th scope="col">@Localizer["DebugTestDescriptionStatus"]</th>
+                                    <th scope="col">@Localizer["DebugTestsDatabaseStatus"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var test in visibleTests) {
+                                    <tr>
+                                        <td class="debug-table-notes">@test.TestName</td>
+                                        <td class="debug-table-notes">@(test.Description ?? "—")</td>
+                                        <td class="@(test.HasDescription ? "json-status-equal" : "json-status-error")">
+                                            @Localizer[test.HasDescription ? "DebugTestDescriptionPresent" : "DebugTestDescriptionMissing"]
+                                        </td>
+                                        <td class="@(test.ExistsInDatabase ? "json-status-equal" : "json-status-warning")">
+                                            @Localizer[test.ExistsInDatabase ? "DebugTestSeen" : "DebugTestNotSeen"]
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+            <div class="debug-settings-block">
+                <div class="debug-settings-block-header">
+                    <h4>@Localizer["DebugDescriptionResources"]</h4>
+                    <p>@Localizer["DebugDescriptionResourcesHelp"]@Localizer["SymbolDot"]</p>
+                    <p>@Localizer["DebugDescriptionResourcesTotal", Model.DescriptionResources.Count]</p>
+                    <p>@Localizer["DebugDescriptionResourcesUnlinked", Model.DescriptionResources.Count(x => !x.IsLinked)]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingDutch", Model.DescriptionResources.Count(x => !x.HasDutchDescription)]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingEnglish", Model.DescriptionResources.Count(x => !x.HasEnglishDescription)]</p>
+                </div>
+
+                <div class="debug-actions">
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResources" class="btn">@Localizer["DebugDownloadDescriptionResourcesJson"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResourcesPdf" class="btn">@Localizer["DebugDownloadDescriptionResourcesPdf"]</a>
+                </div>
+
+                <div class="debug-table-wrapper">
+                    <table class="debug-table debug-description-resources-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["DebugDescriptionResourceKey"]</th>
+                                <th scope="col">@Localizer["DebugDescriptionResourceTests"]</th>
+                                <th scope="col">@Localizer["DebugDescriptionResourceDutch"]</th>
+                                <th scope="col">@Localizer["DebugDescriptionResourceEnglish"]</th>
+                                <th scope="col">@Localizer["DebugTestDescriptionStatus"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var resource in Model.DescriptionResources) {
+                                <tr>
+                                    <td class="debug-table-notes">@resource.ResourceKey</td>
+                                    <td class="debug-table-notes">@(resource.IsLinked ? string.Join(", ", resource.TestNames) : Localizer["DebugDescriptionResourceUnlinked"].Value)</td>
+                                    <td class="debug-table-notes @(resource.HasDutchDescription ? "" : "json-status-error")">@(resource.HasDutchDescription ? resource.DutchDescription : Localizer["DebugTestDescriptionMissing"].Value)</td>
+                                    <td class="debug-table-notes @(resource.HasEnglishDescription ? "" : "json-status-error")">@(resource.HasEnglishDescription ? resource.EnglishDescription : Localizer["DebugTestDescriptionMissing"].Value)</td>
+                                    <td class="@(resource.HasIssue ? "json-status-warning" : "json-status-equal")">
+                                        @Localizer[resource.HasIssue ? "DebugDescriptionResourceIssue" : "DebugDescriptionResourceComplete"]
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="debug-section" id="database">
 
         <div class="database-header">
 
@@ -378,54 +456,34 @@
                         @Model.TestReports.Count
                     </span>
                 </p>
-
             </div>
 
             <div class="debug-actions">
 
-                <button type="submit"
-                        form="database-selection-form"
-                        id="delete-selected"
-                        class="btn debug-danger-button"
-                        disabled>
+                <button type="submit" form="database-selection-form" id="delete-selected" class="btn debug-danger-button" disabled>
                     @Localizer["DebugDeleteSelected"]
                 </button>
 
-                <form asp-controller="Debug"
-                      asp-action="ClearTestReports"
-                      method="post"
-                      data-confirm="@confirmDeleteAll">
+                <form asp-controller="Debug" asp-action="ClearTestReports" method="post" data-confirm="@confirmDeleteAll">
 
                     @Html.AntiForgeryToken()
 
-                    <input type="hidden"
-                           name="confirmed"
-                           value="true" />
+                    <input type="hidden" name="confirmed" value="true" />
 
-                    <button type="submit"
-                            class="btn debug-danger-button">
+                    <button type="submit" class="btn debug-danger-button">
                         @Localizer["DebugDeleteAll"]
                     </button>
-
                 </form>
-
             </div>
-
         </div>
 
-        @if (Model.TestReports.Count == 0)
-        {
+        @if (Model.TestReports.Count == 0) {
             <p class="debug-empty">
                 @Localizer["DebugNoTestReports"]@Localizer["SymbolDot"]
             </p>
         }
-        else
-        {
-            <form asp-controller="Debug"
-                  asp-action="DeleteSelectedTestReports"
-                  method="post"
-                  id="database-selection-form"
-                  data-confirm="@confirmDeleteSelected">
+        else {
+            <form asp-controller="Debug" asp-action="DeleteSelectedTestReports" method="post" id="database-selection-form" data-confirm="@confirmDeleteSelected">
 
                 @Html.AntiForgeryToken()
 
@@ -434,32 +492,21 @@
                     <table class="debug-table">
 
                         <thead>
-
                             <tr class="debug-group-header">
+                                <th class="debug-checkbox-column" rowspan="2">
 
-                                <th class="debug-checkbox-column"
-                                    rowspan="2">
-
-                                    <input type="checkbox"
-                                           id="select-all-rows"
-                                           aria-label="@Localizer["DebugSelectAllRows"]" />
-
+                                    <input type="checkbox" id="select-all-rows" aria-label="@Localizer["DebugSelectAllRows"]" />
                                 </th>
-
                                 <th colspan="5">
                                     @Localizer["Injector"]
                                 </th>
-
                                 <th colspan="4">
                                     @Localizer["Customer"]
                                 </th>
-
                                 <th colspan="3">
                                     @Localizer["FilterSectionTest"]
                                 </th>
-
                             </tr>
-
                             <tr>
                                 <th>@Localizer["DebugId"]</th>
                                 <th>@Localizer["InjectorDateTime"]</th>
@@ -474,78 +521,49 @@
                                 <th>@Localizer["InjectorSerialNumber"]</th>
                                 <th>@Localizer["DebugJson"]</th>
                             </tr>
-
                         </thead>
 
                         <tbody>
 
-                            @foreach (var report in Model.TestReports)
-                            {
+                            @foreach (var report in Model.TestReports) {
                                 var jsonRowId = $"json-row-{report.Id}";
-
                                 <tr class="debug-report-row">
-
                                     <td class="debug-checkbox-column">
 
-                                        <input type="checkbox"
-                                               name="selectedIds"
-                                               value="@report.Id"
-                                               class="row-checkbox"
-                                               aria-label="@Localizer["DebugSelectTestReport", report.Id]" />
-
+                                        <input type="checkbox" name="selectedIds" value="@report.Id" class="row-checkbox" aria-label="@Localizer["DebugSelectTestReport", report.Id]" />
                                     </td>
-
                                     <td class="debug-table-id">
                                         @report.Id
                                     </td>
-
                                     <td class="debug-table-date">
                                         @report.TimeOffTesting.ToString("dd-MM-yyyy HH:mm:ss zzz")
                                     </td>
-
                                     <td>@report.PartNumber</td>
                                     <td>@report.PartBrand</td>
                                     <td>@report.PartType</td>
                                     <td>@report.CustomerName</td>
                                     <td>@report.CustomerPhone</td>
                                     <td>@report.CustomerMail</td>
-
                                     <td class="debug-table-notes">
                                         @report.CustomerNotes
                                     </td>
-
                                     <td class="debug-table-notes">
                                         @report.TestNotes
                                     </td>
-
                                     <td>@report.InjectorSerialNumber</td>
-
                                     <td class="debug-json-column">
 
-                                        <button type="button"
-                                                class="debug-json-toggle"
-                                                data-json-toggle
-                                                data-target="@jsonRowId"
-                                                data-symbol-collapsed="@Localizer["SymbolTriangleRight"]"
-                                                data-symbol-expanded="@Localizer["SymbolTriangleDown"]"
-                                                aria-expanded="false">
+                                        <button type="button" class="debug-json-toggle" data-json-toggle data-target="@jsonRowId" aria-expanded="false">
 
-                                            <span class="debug-json-toggle-icon">@Localizer["SymbolTriangleRight"]</span>
+                                            <span class="debug-json-toggle-icon">▶</span>
 
                                             <span>
                                                 @Localizer["DebugViewJson"]
                                             </span>
-
                                         </button>
-
                                     </td>
-
                                 </tr>
-
-                                <tr id="@jsonRowId"
-                                    class="debug-json-row"
-                                    hidden>
-
+                                <tr id="@jsonRowId" class="debug-json-row" hidden>
                                     <td colspan="13">
 
                                         <div class="debug-json-expanded">
@@ -557,37 +575,24 @@
                                                     <small>@report.Id</small>
                                                 </div>
 
-                                                <a asp-controller="Debug"
-                                                   asp-action="DownloadStoredJson"
-                                                   asp-route-id="@report.Id"
-                                                   class="btn">
+                                                <a asp-controller="Debug" asp-action="DownloadStoredJson" asp-route-id="@report.Id" class="btn">
                                                     @Localizer["DebugDownloadJson"]
                                                 </a>
-
                                             </div>
 
                                             <pre>@FormatJson(report.Json)</pre>
-
                                         </div>
-
                                     </td>
-
                                 </tr>
                             }
-
                         </tbody>
-
                     </table>
-
                 </div>
-
             </form>
         }
-
     </section>
 
-    <section class="debug-section"
-             id="logs">
+    <section class="debug-section" id="logs">
 
         <div class="logs-header">
 
@@ -598,16 +603,11 @@
                 <p>
                     @Localizer["DebugLogsDescription"]@Localizer["SymbolDot"]
                 </p>
-
             </div>
 
-            <a asp-controller="Debug"
-               asp-action="Index"
-               asp-route-id="@Model.JsonId"
-               class="btn">
+            <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" class="btn">
                 @Localizer["ButtonRefresh"]
             </a>
-
         </div>
 
         <div class="log-filters">
@@ -624,8 +624,7 @@
                 <label for="log-category-filter">@Localizer["DebugLogCategory"]</label>
                 <select id="log-category-filter" class="debug-input">
                     <option value="">@Localizer["All"] (@totalLogCount)</option>
-                    @foreach (var category in Model.Logs.GroupBy(x => x.Category).OrderBy(x => x.Key))
-                    {
+                    @foreach (var category in Model.Logs.GroupBy(x => x.Category).OrderBy(x => x.Key)) {
                         <option value="@category.Key">@GetLogCategoryLabel(category.Key) (@category.Count())</option>
                     }
                 </select>
@@ -657,10 +656,8 @@
         </div>
 
         <div id="log-list" class="log-list">
-            @foreach (var log in Model.Logs)
-            {
-                var levelClass = log.Level.ToLowerInvariant() switch
-                {
+            @foreach (var log in Model.Logs) {
+                var levelClass = log.Level.ToLowerInvariant() switch {
                     "error" or "fatal" => "log-entry-error",
                     "warning" => "log-entry-warning",
                     "debug" or "verbose" => "log-entry-debug",
@@ -679,8 +676,7 @@
                         <summary>@Localizer["DebugLogDetails"]</summary>
                         <div class="log-detail-block">
                             <dl class="log-properties log-technical-properties">
-                                @if (log.DurationMs.HasValue)
-                                {
+                                @if (log.DurationMs.HasValue) {
                                     <dt>@Localizer["DebugLogDuration"]</dt>
                                     <dd>@log.DurationMs.Value ms</dd>
                                 }
@@ -691,21 +687,18 @@
                             </dl>
                         </div>
 
-                        @if (!string.IsNullOrWhiteSpace(log.Exception))
-                        {
+                        @if (!string.IsNullOrWhiteSpace(log.Exception)) {
                             <div class="log-detail-block">
                                 <strong>@Localizer["DebugLogException"]</strong>
                                 <pre>@log.Exception</pre>
                             </div>
                         }
 
-                        @if (log.Properties.Count > 0)
-                        {
+                        @if (log.Properties.Count > 0) {
                             <div class="log-detail-block">
                                 <strong>@Localizer["DebugLogProperties"]</strong>
                                 <dl class="log-properties">
-                                    @foreach (var property in log.Properties)
-                                    {
+                                    @foreach (var property in log.Properties) {
                                         <dt>@property.Key</dt>
                                         <dd>@property.Value</dd>
                                     }
@@ -717,14 +710,10 @@
             }
         </div>
 
-        <p id="no-visible-logs"
-           class="debug-empty"
-           style="display: @(Model.Logs.Count == 0 ? "block" : "none");">
+        <p id="no-visible-logs" class="debug-empty" style="display: @(Model.Logs.Count == 0 ? "block" : "none");">
             @Localizer["DebugLogNoEntries"]@Localizer["SymbolDot"]
         </p>
-
     </section>
-
 </div>
 
 @section Scripts {

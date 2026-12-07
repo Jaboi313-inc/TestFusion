@@ -10,4 +10,8 @@
 		<PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.0" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Resources\Images\Test-results\" />
+	</ItemGroup>
+
 </Project>

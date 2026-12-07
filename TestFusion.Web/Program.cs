@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Console;
 using Serilog;
 using Serilog.Formatting.Compact;
 using System.Globalization;
+using TestFusion.Core;
 using TestFusion.Core.Interfaces;
 using TestFusion.Data;
 using TestFusion.Services.Models;
@@ -15,23 +16,20 @@ using TestFusion.Web.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var dataProtectionKeysPath = Path.GetFullPath(
-    Path.Combine(builder.Environment.ContentRootPath, "..", "DataProtectionKeys"));
+var dataProtectionKeysPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "DataProtectionKeys"));
 
 Directory.CreateDirectory(dataProtectionKeysPath);
 
 builder.Logging.ClearProviders();
 
-builder.Logging.AddSimpleConsole(options =>
-{
+builder.Logging.AddSimpleConsole(options => {
     options.SingleLine = true;
     options.TimestampFormat = "dd-MM-yyyy HH:mm:ss ";
     options.UseUtcTimestamp = false;
     options.ColorBehavior = LoggerColorBehavior.Enabled;
 });
 
-var logDirectory = Path.GetFullPath(
-    Path.Combine(builder.Environment.ContentRootPath, "..", "logs"));
+var logDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "logs"));
 
 Directory.CreateDirectory(logDirectory);
 
@@ -57,13 +55,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var postgresConnection = builder.Configuration.GetConnectionString("PostGresConnection")
     ?? throw new InvalidOperationException("Connection string 'PostGresConnection' not found.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(postgresConnection));
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(postgresConnection));
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+builder.Services.AddMemoryCache();
 
 builder.Services
     .AddDataProtection()
@@ -73,21 +69,20 @@ builder.Services
 builder.Services.AddScoped<ISecretProtector, SecretProtector>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options =>
-{
+builder.Services.AddDefaultIdentity<IdentityUser>(options => {
     options.SignIn.RequireConfirmedAccount = true;
-})
-.AddEntityFrameworkStores<ApplicationDbContext>();
+}).AddEntityFrameworkStores<ApplicationDbContext>();
 
-builder.Services.AddLocalization(options =>
-{
+builder.Services.AddLocalization(options => {
     options.ResourcesPath = "Resources";
 });
 
 builder.Services
     .AddControllersWithViews()
     .AddViewLocalization()
-    .AddDataAnnotationsLocalization();
+    .AddDataAnnotationsLocalization(options => {
+        options.DataAnnotationLocalizerProvider = (type, factory) => factory.Create(typeof(SharedResource));
+    });
 
 builder.Services.AddRazorPages();
 
@@ -96,14 +91,9 @@ builder.Services.AddSingleton<JSONService>();
 builder.Services.AddSingleton<IPlaywright, PlaywrightService>();
 builder.Services.AddScoped<ISyncService, SyncService>();
 
-builder.Services.Configure<SiteSettings>(
-    builder.Configuration.GetSection("SiteSettings"));
-
-builder.Services.Configure<Intervals>(
-    builder.Configuration.GetSection("Intervals"));
-
-builder.Services.Configure<LoggingSettings>(
-    builder.Configuration.GetSection("LoggingSettings"));
+builder.Services.Configure<SiteSettings>(builder.Configuration.GetSection("SiteSettings"));
+builder.Services.Configure<Intervals>(builder.Configuration.GetSection("Intervals"));
+builder.Services.Configure<LoggingSettings>(builder.Configuration.GetSection("LoggingSettings"));
 
 var app = builder.Build();
 
@@ -111,24 +101,20 @@ if (removedLogFiles > 0) {
     app.Logger.LogInformation("Log retention cleanup removed {RemovedCount} files older than {RetentionDays} days", removedLogFiles, loggingSettings.RetentionDays);
 }
 
-if (app.Environment.IsDevelopment())
-{
+if (app.Environment.IsDevelopment()) {
     app.UseMigrationsEndPoint();
 }
-else
-{
+else {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
-var supportedCultures = new[]
-{
+var supportedCultures = new[] {
     new CultureInfo("nl-NL"),
     new CultureInfo("en-US")
 };
 
-var localizationOptions = new RequestLocalizationOptions
-{
+var localizationOptions = new RequestLocalizationOptions {
     DefaultRequestCulture = new RequestCulture("nl-NL"),
     SupportedCultures = supportedCultures,
     SupportedUICultures = supportedCultures
@@ -149,7 +135,6 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-app.MapRazorPages()
-    .WithStaticAssets();
+app.MapRazorPages().WithStaticAssets();
 
 app.Run();

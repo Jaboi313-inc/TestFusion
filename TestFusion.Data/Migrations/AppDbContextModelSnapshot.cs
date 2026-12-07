@@ -30,6 +30,15 @@ namespace TestFusion.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AnalysisResultIndicatorMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AnalysisValidationDisplayMode")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("AnalysisValidationEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("CarbonXEmailEncrypted")
                         .HasColumnType("text");
 
@@ -54,10 +63,25 @@ namespace TestFusion.Data.Migrations
                     b.Property<string>("PageNavigationSettingsJson")
                         .HasColumnType("jsonb");
 
+                    b.Property<int>("PdfDefaultLayoutMode")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PdfMaxInjectorsPerPage")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ResultLimitSettingsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("SamePartNumberGroupGapMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("ShowDebugInformation")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowFullySkippedTests")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowTestDescriptions")
                         .HasColumnType("boolean");
 
                     b.HasKey("Id");

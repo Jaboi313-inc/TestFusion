@@ -25,15 +25,26 @@ public class SettingsService : ISettingsService {
 
     public async Task<SettingsViewModel> GetForEditAsync() {
         var settings = await GetSettingsAsync();
+        var selectionWindow = TestSelectionWindow.ToDisplay(settings.SamePartNumberGroupGapMinutes);
         return new SettingsViewModel {
             ShowDebugInformation = settings.ShowDebugInformation,
             GroupTestsByBaseName = settings.GroupTestsByBaseName,
+            ShowFullySkippedTests = settings.ShowFullySkippedTests,
+            ShowTestDescriptions = settings.ShowTestDescriptions,
+            AnalysisValidationEnabled = settings.AnalysisValidationEnabled,
+            AnalysisValidationDisplayMode = settings.AnalysisValidationDisplayMode,
+            AnalysisResultIndicatorMode = settings.AnalysisResultIndicatorMode,
             MatchCustomerName = settings.MatchCustomerName,
             MatchCustomerPhone = settings.MatchCustomerPhone,
             MatchCustomerMail = settings.MatchCustomerMail,
             MatchCustomerNotes = settings.MatchCustomerNotes,
+            PdfDefaultLayoutMode = settings.PdfDefaultLayoutMode,
             PdfMaxInjectorsPerPage = settings.PdfMaxInjectorsPerPage,
+            SamePartNumberGroupGapValue = selectionWindow.Value,
+            SamePartNumberGroupGapUnit = selectionWindow.Unit,
             NavigationPages = GetNavigationPages(settings),
+            ResultLimitSettings = ResultLimitSettings.FromJson(settings.ResultLimitSettingsJson),
+            CurrentTestReportCount = await _dbContext.TestReports.CountAsync(),
             CarbonXEmail = string.IsNullOrWhiteSpace(settings.CarbonXEmailEncrypted) ? null : _secretProtector.Unprotect(settings.CarbonXEmailEncrypted),
             HasCarbonXPassword = !string.IsNullOrWhiteSpace(settings.CarbonXPasswordEncrypted)
         };
@@ -42,18 +53,44 @@ public class SettingsService : ISettingsService {
     public async Task UpdateAsync(SettingsViewModel model) {
         var settings = await GetSettingsAsync();
         LogSettingChange("Group tests by base name", settings.GroupTestsByBaseName, model.GroupTestsByBaseName);
+        LogSettingChange("Show fully skipped tests", settings.ShowFullySkippedTests, model.ShowFullySkippedTests);
+        LogSettingChange("Show test descriptions", settings.ShowTestDescriptions, model.ShowTestDescriptions);
+        LogSettingChange("Analysis validation enabled", settings.AnalysisValidationEnabled, model.AnalysisValidationEnabled);
+        LogSettingChange("Analysis validation display mode", settings.AnalysisValidationDisplayMode, model.AnalysisValidationDisplayMode);
+        LogSettingChange("Analysis result indicator mode", settings.AnalysisResultIndicatorMode, model.AnalysisResultIndicatorMode);
         LogSettingChange("Match customer name", settings.MatchCustomerName, model.MatchCustomerName);
         LogSettingChange("Match customer phone", settings.MatchCustomerPhone, model.MatchCustomerPhone);
         LogSettingChange("Match customer email", settings.MatchCustomerMail, model.MatchCustomerMail);
         LogSettingChange("Match customer notes", settings.MatchCustomerNotes, model.MatchCustomerNotes);
+        LogSettingChange("PDF default layout mode", settings.PdfDefaultLayoutMode, model.PdfDefaultLayoutMode);
         LogSettingChange("PDF injectors per page", settings.PdfMaxInjectorsPerPage, model.PdfMaxInjectorsPerPage);
+        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
+            throw new ArgumentException("SettingsSelectionWindowInvalid", nameof(model));
+        }
+        var selectionWindowMinutes = (int)TestSelectionWindow.ToMinutes(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit);
+        LogSettingChange("Same part number selection window (minutes)", settings.SamePartNumberGroupGapMinutes, selectionWindowMinutes);
 
         settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
+        settings.ShowFullySkippedTests = model.ShowFullySkippedTests;
+        settings.ShowTestDescriptions = model.ShowTestDescriptions;
+        settings.AnalysisValidationEnabled = model.AnalysisValidationEnabled;
+        settings.AnalysisValidationDisplayMode = model.AnalysisValidationDisplayMode;
+        settings.AnalysisResultIndicatorMode = model.AnalysisResultIndicatorMode;
         settings.MatchCustomerName = model.MatchCustomerName;
         settings.MatchCustomerPhone = model.MatchCustomerPhone;
         settings.MatchCustomerMail = model.MatchCustomerMail;
         settings.MatchCustomerNotes = model.MatchCustomerNotes;
+        settings.PdfDefaultLayoutMode = model.PdfDefaultLayoutMode;
         settings.PdfMaxInjectorsPerPage = model.PdfMaxInjectorsPerPage;
+        settings.SamePartNumberGroupGapMinutes = selectionWindowMinutes;
+
+        var resultLimitSettingsError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
+        if (resultLimitSettingsError != null) { throw new ArgumentException(resultLimitSettingsError, nameof(model)); }
+        var updatedResultLimitSettingsJson = ResultLimitSettings.ToJson(model.ResultLimitSettings);
+        if (settings.ResultLimitSettingsJson != updatedResultLimitSettingsJson) {
+            _logger.LogInformation("Result limit settings changed");
+            settings.ResultLimitSettingsJson = updatedResultLimitSettingsJson;
+        }
 
         var navigationPages = GetNavigationPages(settings);
 

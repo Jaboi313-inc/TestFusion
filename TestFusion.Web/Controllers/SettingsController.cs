@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using TestFusion.Core;
+using TestFusion.Core.Models;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.WebModels;
 
@@ -8,9 +9,9 @@ namespace TestFusion.Web.Controllers;
 
 public class SettingsController : Controller {
     private readonly ISettingsService _settingsService;
-    private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly IStringLocalizer<SharedResource>? _localizer;
 
-    public SettingsController(ISettingsService settingsService, IStringLocalizer<SharedResource> localizer) {
+    public SettingsController(ISettingsService settingsService, IStringLocalizer<SharedResource>? localizer = null) {
         _settingsService = settingsService;
         _localizer = localizer;
     }
@@ -33,9 +34,20 @@ public class SettingsController : Controller {
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(SettingsViewModel model) {
+        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
+            const string errorKey = "SettingsSelectionWindowInvalid";
+            ModelState.AddModelError(nameof(model.SamePartNumberGroupGapValue), _localizer?[errorKey].Value ?? errorKey);
+        }
+
+        var resultLimitError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
+        if (resultLimitError != null) {
+            ModelState.AddModelError(nameof(model.ResultLimitSettings), _localizer?[resultLimitError].Value ?? resultLimitError);
+        }
+
         if (!ModelState.IsValid) {
             var currentSettings = await _settingsService.GetForEditAsync();
             model.HasCarbonXPassword = currentSettings.HasCarbonXPassword;
+            model.CurrentTestReportCount = currentSettings.CurrentTestReportCount;
 
             model.NavigationPages = model.NavigationPages
                 .Where(page => !page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase))
@@ -46,7 +58,7 @@ public class SettingsController : Controller {
 
         await _settingsService.UpdateAsync(model);
 
-        TempData["Success"] = _localizer["SettingsSaved"].Value + _localizer["SymbolDot"].Value;
+        TempData["Success"] = "Instellingen zijn opgeslagen.";
         TempData["SuccessDuration"] = 4000;
 
         return RedirectToAction(nameof(Index), new {
@@ -59,15 +71,13 @@ public class SettingsController : Controller {
     public async Task<IActionResult> ResetToDefaults(string? returnUrl) {
         await _settingsService.ResetToDefaultsAsync();
 
-        TempData["Success"] = _localizer["SettingsDefaultsRestored"].Value + _localizer["SymbolDot"].Value;
+        TempData["Success"] = "De standaardinstellingen zijn hersteld.";
         TempData["SuccessDuration"] = 6000;
 
-        var safeReturnUrl = string.IsNullOrWhiteSpace(returnUrl)
-            ? null
-            : Url.IsLocalUrl(returnUrl) ? returnUrl : null;
-
         return RedirectToAction(nameof(Index), new {
-            returnUrl = safeReturnUrl
+            returnUrl = string.IsNullOrWhiteSpace(returnUrl)
+                ? null
+                : Url.IsLocalUrl(returnUrl) ? returnUrl : null
         });
     }
 }
