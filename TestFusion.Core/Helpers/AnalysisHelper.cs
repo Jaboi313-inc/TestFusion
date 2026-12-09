@@ -4,21 +4,16 @@ using TestFusion.Core.Models.TestResult;
 namespace TestFusion.Core.Helpers;
 
 public static class AnalysisHelper {
-    public static string NormalizeTestName(string name, bool groupTestsByBaseName) {
-        var normalizedName = name.Replace(" : SKIPPED", "").Trim();
+    public static string NormalizeTestName(string name, bool groupTestsByBaseName = true) {
+        var normalizedName = name.Replace(" : SKIPPED", "", StringComparison.OrdinalIgnoreCase).Trim();
 
-        if (!groupTestsByBaseName)
+        if (!groupTestsByBaseName) {
             return normalizedName;
+        }
 
         var separatorIndex = normalizedName.IndexOf(':');
 
-        return separatorIndex >= 0
-            ? normalizedName[..separatorIndex].Trim()
-            : normalizedName;
-    }
-
-    public static string NormalizeTestName(string name) {
-        return name.Split(" : ", 2, StringSplitOptions.None)[0].Trim();
+        return separatorIndex >= 0 ? normalizedName[..separatorIndex].Trim() : normalizedName;
     }
 
     public static string CreateCustomerKey(

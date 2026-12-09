@@ -4,11 +4,12 @@ namespace TestFusion.Tests.Core;
 
 public class AnalysisHelperTests {
     [Theory]
-    [InlineData(" Leak test : SKIPPED ", true, "Leak test")]
-    [InlineData("Leak test", true, "Leak test")]
-    [InlineData("iVM.04 : HP ERROR", true, "iVM.04")]
-    [InlineData("iVM.04 : HP ERROR : Extra", true, "iVM.04")]
-    [InlineData("RSP : HP ERROR", true, "RSP")]
+    [InlineData("Leak test : skipped", true, "Leak test")]
+    [InlineData("Leak test : Skipped", true, "Leak test")]
+    [InlineData("iVM.04:HP ERROR", true, "iVM.04")]
+    [InlineData("DFi [1400]", true, "DFi [1400]")]
+    [InlineData("", true, "")]
+    [InlineData("   ", true, "")]
     public void NormalizeTestName_WhenGroupingEnabled_ReturnsBaseTestName(
         string input,
         bool groupTestsByBaseName,
@@ -21,11 +22,12 @@ public class AnalysisHelperTests {
     }
 
     [Theory]
-    [InlineData(" Leak test : SKIPPED ", false, "Leak test")]
-    [InlineData("Leak test", false, "Leak test")]
-    [InlineData("iVM.04 : HP ERROR", false, "iVM.04 : HP ERROR")]
-    [InlineData("iVM.04 : HP ERROR : Extra", false, "iVM.04 : HP ERROR : Extra")]
-    [InlineData("RSP : HP ERROR", false, "RSP : HP ERROR")]
+    [InlineData("Leak test : skipped", false, "Leak test")]
+    [InlineData("Leak test : Skipped", false, "Leak test")]
+    [InlineData("iVM.04:HP ERROR", false, "iVM.04:HP ERROR")]
+    [InlineData("DFi [1400]", false, "DFi [1400]")]
+    [InlineData("", false, "")]
+    [InlineData("   ", false, "")]
     public void NormalizeTestName_WhenGroupingDisabled_ReturnsCompleteTestName(
         string input,
         bool groupTestsByBaseName,
