@@ -1,6 +1,5 @@
-﻿using TestFusion.Core.Interfaces;
+using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
-using TestFusion.Core.Models.WebModels;
 
 namespace TestFusion.Tests.Helpers;
 

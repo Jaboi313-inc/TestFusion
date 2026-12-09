@@ -1,3 +1,4 @@
+using TestFusion.Data.Queries;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TestFusion.Core.Interfaces;
@@ -63,75 +64,21 @@ public class HomeController : Controller {
             selectedLimit = allowedLimits.Contains(50) ? 50 : allowedLimits.FirstOrDefault();
         }
 
-        var hasActiveFilters =
-            !string.IsNullOrWhiteSpace(partNumber) ||
-            !string.IsNullOrWhiteSpace(brand) ||
-            !string.IsNullOrWhiteSpace(type) ||
-            !string.IsNullOrWhiteSpace(customerName) ||
-            !string.IsNullOrWhiteSpace(customerPhone) ||
-            !string.IsNullOrWhiteSpace(customerMail) ||
-            !string.IsNullOrWhiteSpace(customerNotes) ||
-            !string.IsNullOrWhiteSpace(testNotes) ||
-            !string.IsNullOrWhiteSpace(injectorSerialNumber) ||
-            dateFrom.HasValue ||
-            dateTo.HasValue;
-
-        var query = _db.TestReports.AsNoTracking().AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(partNumber)) {
-            var value = partNumber.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.PartNumber, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(brand)) {
-            var value = brand.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.PartBrand, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(type)) {
-            var value = type.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.PartType, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(injectorSerialNumber)) {
-            var value = injectorSerialNumber.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.InjectorSerialNumber, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(customerName)) {
-            var value = customerName.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.CustomerName, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(customerPhone)) {
-            var value = customerPhone.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.CustomerPhone, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(customerMail)) {
-            var value = customerMail.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.CustomerMail, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(customerNotes)) {
-            var value = customerNotes.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.CustomerNotes, $"%{value}%"));
-        }
-
-        if (!string.IsNullOrWhiteSpace(testNotes)) {
-            var value = testNotes.Trim();
-            query = query.Where(x => EF.Functions.ILike(x.TestNotes, $"%{value}%"));
-        }
-
-        if (dateFrom.HasValue) {
-            var fromUtc = _timeZoneService.ConvertUserToUtc(dateFrom.Value.Date);
-            query = query.Where(x => x.TimeOffTesting >= fromUtc);
-        }
-
-        if (dateTo.HasValue) {
-            var toUtcExclusive = _timeZoneService.ConvertUserToUtc(dateTo.Value.Date.AddDays(1));
-            query = query.Where(x => x.TimeOffTesting < toUtcExclusive);
-        }
+        var filter = new TestReportFilter {
+            PartNumber = partNumber,
+            Brand = brand,
+            Type = type,
+            CustomerName = customerName,
+            CustomerPhone = customerPhone,
+            CustomerMail = customerMail,
+            CustomerNotes = customerNotes,
+            TestNotes = testNotes,
+            InjectorSerialNumber = injectorSerialNumber,
+            DateFrom = dateFrom,
+            DateTo = dateTo,
+        };
+        var hasActiveFilters = filter.HasActiveFilters;
+        var query = _db.TestReports.AsNoTracking().ApplyFilters(filter, _timeZoneService);
 
         var orderedQuery = query.OrderByDescending(x => x.TimeOffTesting);
         List<TestReportModel> items;

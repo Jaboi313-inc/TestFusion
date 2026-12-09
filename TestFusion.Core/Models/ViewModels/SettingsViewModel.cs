@@ -1,8 +1,7 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using TestFusion.Core.Enums;
-using TestFusion.Core.Models;
 
-namespace TestFusion.Core.Models.WebModels;
+namespace TestFusion.Core.Models;
 
 public class SettingsViewModel {
     public bool ShowDebugInformation { get; set; }

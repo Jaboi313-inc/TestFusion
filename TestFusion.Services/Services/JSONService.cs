@@ -1,4 +1,3 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -6,12 +5,10 @@ using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Core.Models.TestResult;
-using TestFusion.Services.Models;
 
 namespace TestFusion.Services.Services
 {
-    public class JSONService
-    {
+    public class JSONService {
         private readonly ITimeZoneService _timeZoneService;
 
         public JSONService(
@@ -20,8 +17,7 @@ namespace TestFusion.Services.Services
             _timeZoneService = timeZoneService;
         }
 
-        public string ConvertToJson<T>(T model, bool prettyJson = false, bool useUnicodeSymbols = true)
-        {
+        public string ConvertToJson<T>(T model, bool prettyJson = false, bool useUnicodeSymbols = true) {
             return JsonSerializer.Serialize(model, new JsonSerializerOptions
             {
                 WriteIndented = prettyJson,
@@ -31,8 +27,7 @@ namespace TestFusion.Services.Services
             });
         }
 
-        public TestReportModel ConvertToTestReportModel(TestResultModel testResultModel)
-        {
+        public TestReportModel ConvertToTestReportModel(TestResultModel testResultModel) {
             return new TestReportModel
             {
                 Id = testResultModel.Id,
@@ -55,94 +50,7 @@ namespace TestFusion.Services.Services
             };
         }
 
-        // Helper functions
-        private static string GetString(JsonElement root, string propertyName)
-        {
-            if (root.ValueKind == JsonValueKind.Null ||
-                root.ValueKind == JsonValueKind.Undefined)
-                return string.Empty;
-
-            if (!root.TryGetProperty(propertyName, out var value))
-                return string.Empty;
-
-            if (value.ValueKind == JsonValueKind.Null ||
-                value.ValueKind == JsonValueKind.Undefined)
-                return string.Empty;
-
-            return value.ValueKind switch
-            {
-                JsonValueKind.String => value.GetString() ?? string.Empty,
-                JsonValueKind.Number => value.ToString(),
-                JsonValueKind.True => "true",
-                JsonValueKind.False => "false",
-                _ => string.Empty
-            };
-        }
-
-        private DateTimeOffset GetDateTimeOffset(JsonElement root, string propertyName)
-        {
-            if (!root.TryGetProperty(propertyName, out var value) || value.ValueKind != JsonValueKind.String)
-            {
-                return DateTimeOffset.MinValue;
-            }
-
-            var dateTimeString = value.GetString();
-
-            if (string.IsNullOrWhiteSpace(dateTimeString))
-            {
-                return DateTimeOffset.MinValue;
-            }
-
-            return _timeZoneService.ParseSourceToUtc(dateTimeString);
-        }
-
-        private static int GetInt(JsonElement root, string propertyName)
-        {
-            return root.TryGetProperty(propertyName, out var value) && value.TryGetInt32(out var intValue)
-                ? intValue
-                : 0;
-        }
-
-        private static string GetFirstResult(JsonElement rspResults)
-        {
-            if (rspResults.ValueKind != JsonValueKind.Object)
-                return null;
-
-            if (!rspResults.TryGetProperty("dataArray", out var arr))
-                return null;
-
-            foreach (var item in arr.EnumerateArray())
-            {
-                if (item.TryGetProperty("result", out var r))
-                    return r.GetString() ?? null;
-            }
-
-            return null;
-        }
-
-        private static List<decimal> ParseResults(string? input)
-        {
-            if (string.IsNullOrWhiteSpace(input))
-                return new List<decimal>();
-
-            return input
-                .Split('~', StringSplitOptions.RemoveEmptyEntries)
-                .Select(x =>
-                {
-                    if (decimal.TryParse(x, NumberStyles.Any, CultureInfo.InvariantCulture, out var v))
-                        return (decimal?)v;
-
-                    return null;
-                })
-                .Where(x => x.HasValue)
-                .Select(x => x!.Value)
-                .ToList();
-        }
-        // --------------------------------------------------------------------------------------
-
-
-        public TestResultModel ConvertToTestResultModel(string json)
-        {
+        public TestResultModel ConvertToTestResultModel(string json) {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
@@ -291,6 +199,84 @@ namespace TestFusion.Services.Services
             }
 
             return testResultModel;
+        }
+
+        private static string GetString(JsonElement root, string propertyName) {
+            if (root.ValueKind == JsonValueKind.Null ||
+                root.ValueKind == JsonValueKind.Undefined)
+                return string.Empty;
+
+            if (!root.TryGetProperty(propertyName, out var value))
+                return string.Empty;
+
+            if (value.ValueKind == JsonValueKind.Null ||
+                value.ValueKind == JsonValueKind.Undefined)
+                return string.Empty;
+
+            return value.ValueKind switch
+            {
+                JsonValueKind.String => value.GetString() ?? string.Empty,
+                JsonValueKind.Number => value.ToString(),
+                JsonValueKind.True => "true",
+                JsonValueKind.False => "false",
+                _ => string.Empty
+            };
+        }
+
+        private DateTimeOffset GetDateTimeOffset(JsonElement root, string propertyName) {
+            if (!root.TryGetProperty(propertyName, out var value) || value.ValueKind != JsonValueKind.String)
+            {
+                return DateTimeOffset.MinValue;
+            }
+
+            var dateTimeString = value.GetString();
+
+            if (string.IsNullOrWhiteSpace(dateTimeString))
+            {
+                return DateTimeOffset.MinValue;
+            }
+
+            return _timeZoneService.ParseSourceToUtc(dateTimeString);
+        }
+
+        private static int GetInt(JsonElement root, string propertyName) {
+            return root.TryGetProperty(propertyName, out var value) && value.TryGetInt32(out var intValue)
+                ? intValue
+                : 0;
+        }
+
+        private static string GetFirstResult(JsonElement rspResults) {
+            if (rspResults.ValueKind != JsonValueKind.Object)
+                return null;
+
+            if (!rspResults.TryGetProperty("dataArray", out var arr))
+                return null;
+
+            foreach (var item in arr.EnumerateArray())
+            {
+                if (item.TryGetProperty("result", out var r))
+                    return r.GetString() ?? null;
+            }
+
+            return null;
+        }
+
+        private static List<decimal> ParseResults(string? input) {
+            if (string.IsNullOrWhiteSpace(input))
+                return new List<decimal>();
+
+            return input
+                .Split('~', StringSplitOptions.RemoveEmptyEntries)
+                .Select(x =>
+                {
+                    if (decimal.TryParse(x, NumberStyles.Any, CultureInfo.InvariantCulture, out var v))
+                        return (decimal?)v;
+
+                    return null;
+                })
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .ToList();
         }
     }
 }

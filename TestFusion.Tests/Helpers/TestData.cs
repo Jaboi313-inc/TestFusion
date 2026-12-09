@@ -1,9 +1,8 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using TestFusion.Core.Models;
 using TestFusion.Core.Models.TestResult;
-using TestFusion.Core.Models.WebModels;
+using TestFusion.Core.Models;
 using TestFusion.Data;
 
 namespace TestFusion.Tests.Helpers;

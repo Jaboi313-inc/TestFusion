@@ -1,11 +1,11 @@
+using TestFusion.Services.Services;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
-using TestFusion.Core.Models.WebModels;
-using TestFusion.Services.Services;
 using TestFusion.Tests.Helpers;
 using TestFusion.Web.Controllers;
 using TestFusion.Web.Models;
+using TestFusion.Core.Models.ViewModels;
 
 namespace TestFusion.Tests.Web;
 

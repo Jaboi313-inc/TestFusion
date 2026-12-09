@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using TestFusion.Core.Models.WebModels;
+using Microsoft.AspNetCore.Mvc;
+using TestFusion.Core.Models;
 using TestFusion.Tests.Helpers;
 using TestFusion.Web.Controllers;
 

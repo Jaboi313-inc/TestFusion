@@ -1,3 +1,4 @@
+using static TestFusion.Core.Helpers.AnalysisHelper;
 using Microsoft.Extensions.Localization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -6,8 +7,8 @@ using TestFusion.Core;
 using TestFusion.Core.Enums;
 using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
-using TestFusion.Core.Models.WebModels;
-using TestFusion.Web.Models;
+using TestFusion.Core.Models;
+using TestFusion.Core.Models.ViewModels;
 
 namespace TestFusion.Services.Services;
 
@@ -30,7 +31,6 @@ public static class PDFService {
 
         var showDebugInformation = model.Settings.ShowDebugInformation;
         var groupTestsByBaseName = model.Settings.GroupTestsByBaseName;
-        var showFullySkippedTests = model.Settings.ShowFullySkippedTests;
 
         var matchCustomerName = model.Settings.MatchCustomerName;
         var matchCustomerPhone = model.Settings.MatchCustomerPhone;
@@ -38,30 +38,8 @@ public static class PDFService {
         var matchCustomerNotes = model.Settings.MatchCustomerNotes;
 
         var maxInjectorsPerPage = model.Settings.PdfMaxInjectorsPerPage;
-        var selectedTestKeys = selectedTests?.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var displayTests = model.AllTests
-            .GroupBy(
-                test => NormalizeTestName(test.TestName, groupTestsByBaseName),
-                StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.First())
-            .Where(test => showFullySkippedTests || !IsFullySkippedTest(test, model, groupTestsByBaseName))
-            .Where(test => selectedTestKeys == null || selectedTestKeys.Contains(NormalizeTestName(test.TestName, groupTestsByBaseName)))
-            .ToList();
-
-        var orderedInjectorIndexes = model.Injectors
-            .Select((injector, index) => new { Injector = injector, Index = index })
-            .GroupBy(item => CreateCustomerKey(
-                item.Injector.Data.CustomerName,
-                item.Injector.Data.CustomerPhone,
-                item.Injector.Data.CustomerMail,
-                item.Injector.Data.CustomerNotes,
-                matchCustomerName,
-                matchCustomerPhone,
-                matchCustomerMail,
-                matchCustomerNotes))
-            .SelectMany(group => group.Select(item => item.Index))
-            .ToList();
+        var displayTests = GetDisplayTests(model, selectedTests);
+        var orderedInjectorIndexes = GroupInjectorsByCustomer(model).SelectMany(group => group).ToList();
 
         var injectorGroups = orderedInjectorIndexes
             .Chunk(maxInjectorsPerPage)
@@ -194,33 +172,6 @@ public static class PDFService {
                 });
             }
         }).GeneratePdf();
-    }
-
-    private static bool IsFullySkippedTest(
-        TestFusion.Core.Models.TestResult.TestModel test,
-        GeneratedModel model,
-        bool groupTestsByBaseName) {
-        var normalizedTestName = NormalizeTestName(test.TestName, groupTestsByBaseName);
-
-        var injectorTests = model.Injectors
-            .Select(injector => injector.NormalizedTests
-                .FirstOrDefault(injectorTest => NormalizeTestName(injectorTest.TestName, groupTestsByBaseName) == normalizedTestName))
-            .ToList();
-
-        return injectorTests.Count > 0 && injectorTests.All(injectorTest => injectorTest != null && injectorTest.IsSkipped);
-    }
-
-    private static string NormalizeTestName(string name, bool groupTestsByBaseName) {
-        var normalizedName = name.Replace(" : SKIPPED", "").Trim();
-
-        if (!groupTestsByBaseName)
-            return normalizedName;
-
-        var separatorIndex = normalizedName.IndexOf(':');
-
-        return separatorIndex >= 0
-            ? normalizedName[..separatorIndex].Trim()
-            : normalizedName;
     }
 
     private static void CreateGeneralInfo(
@@ -381,57 +332,6 @@ public static class PDFService {
         return groups;
     }
 
-    private static string CreateCustomerKey(
-        string? name,
-        string? phone,
-        string? mail,
-        string? notes,
-        bool matchName,
-        bool matchPhone,
-        bool matchMail,
-        bool matchNotes) {
-        var values = new List<string>();
-
-        if (matchName)
-            values.Add("NAME:" + NormalizeCustomerValue(name));
-
-        if (matchPhone)
-            values.Add("PHONE:" + NormalizeCustomerValue(phone));
-
-        if (matchMail)
-            values.Add("MAIL:" + NormalizeCustomerValue(mail));
-
-        if (matchNotes)
-            values.Add("NOTES:" + NormalizeCustomerValue(notes));
-
-        return string.Join("\u001F", values);
-    }
-
-    private static string NormalizeCustomerValue(string? value) {
-        if (value == null)
-            return "<NULL>";
-
-        var withoutHtml = System.Text.RegularExpressions.Regex.Replace(value, "<.*?>", " ");
-        var decoded = System.Net.WebUtility.HtmlDecode(withoutHtml);
-
-        var normalized = System.Text.RegularExpressions.Regex
-            .Replace(decoded, @"\s+", " ")
-            .Trim();
-
-        if (normalized.Length == 0)
-            return "<EMPTY>";
-
-        return normalized.ToUpperInvariant();
-    }
-
-    private static string RemoveHtml(string? value) {
-        if (string.IsNullOrWhiteSpace(value))
-            return string.Empty;
-
-        return System.Net.WebUtility.HtmlDecode(
-            System.Text.RegularExpressions.Regex.Replace(value, "<.*?>", ""));
-    }
-
     private sealed class CustomerInfoGroup {
         public string Key { get; set; } = string.Empty;
         public int Count { get; set; }
@@ -457,24 +357,10 @@ public static class PDFService {
             var partBrand = model.Injectors[injectorIndexes[0]].Data.PartBrand;
             var descriptionKey = model.Settings.ShowTestDescriptions ? TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand) : null;
 
-            var injectorTests = injectorIndexes
-                .Select(index => model.Injectors[index].NormalizedTests
-                    .FirstOrDefault(t => NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest))
-                .ToList();
-
-            var hasAnyNonSkippedTest =
-                injectorTests.Any(t => t != null && !t.IsSkipped);
-
-            var tankSubData = injectorIndexes
-                .Select(index => model.Injectors[index])
-                .SelectMany(injector => injector.Data.Tests)
-                .Where(t =>
-                    NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest &&
-                    t.TestStatus != 1)
-                .SelectMany(t => t.SubTests ?? new())
-                .GroupBy(t => t.TankName)
-                .Select(group => group.First())
-                .ToList();
+            var injectors = injectorIndexes.Select(index => model.Injectors[index]).ToList();
+            var injectorTests = injectors.Select(injector => FindNormalizedTest(injector, normalizedTest, groupTestsByBaseName)).ToList();
+            var hasAnyNonSkippedTest = injectorTests.Any(t => t != null && !t.IsSkipped);
+            var tankSubData = GetTankDefinitions(injectors, normalizedTest, groupTestsByBaseName);
 
             column.Item()
                 .PaddingTop(5)
@@ -601,9 +487,7 @@ public static class PDFService {
                         foreach (var injectorIndex in injectorIndexes) {
                             var injector = model.Injectors[injectorIndex];
 
-                            var injectorTest = injector.NormalizedTests
-                                .FirstOrDefault(t =>
-                                    NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest);
+                            var injectorTest = FindNormalizedTest(injector, normalizedTest, groupTestsByBaseName);
 
                             var actualTest = injector.Data.Tests
                                 .FirstOrDefault(t => t.TestId == test.TestId);
@@ -613,12 +497,7 @@ public static class PDFService {
                                     s.TankPosition == tank.TankPosition &&
                                     s.TankName == tank.TankName);
 
-                            var sub = injector.Data.Tests
-                                .Where(t =>
-                                    NormalizeTestName(t.TestName, groupTestsByBaseName) == normalizedTest)
-                                .SelectMany(t => t.SubTests ?? new())
-                                .FirstOrDefault(s =>
-                                    s.TankName == tank.TankName);
+                            var sub = FindTankResult(injector, normalizedTest, tank.TankName, groupTestsByBaseName);
 
                             if (injectorTest == null ||
                                 injectorTest.IsSkipped ||
@@ -710,32 +589,6 @@ public static class PDFService {
                     });
             }
         });
-    }
-
-    private static string GetResultBackgroundColor(int resultColor) {
-        return resultColor switch {
-            1 => "#FF331C",
-            2 => "#FF331C",
-            3 => "#FF331C",
-            4 => "#FF331C",
-            5 => "#0000FF",
-            6 => "#00AB4F",
-            8 => "#FF331C",
-            _ => "#FFFFFF"
-        };
-    }
-
-    private static string GetResultTextColor(int resultColor) {
-        return resultColor switch {
-            1 => "#FFFFFF",
-            2 => "#FFFFFF",
-            3 => "#FFFFFF",
-            4 => "#FFFFFF",
-            5 => "#FFFFFF",
-            6 => "#FFFFFF",
-            8 => "#FFFFFF",
-            _ => "#000000"
-        };
     }
 
     public static byte[] GenerateTestDescriptions(IReadOnlyList<DebugUniqueTestRow> tests, IStringLocalizer<SharedResource> localizer) {

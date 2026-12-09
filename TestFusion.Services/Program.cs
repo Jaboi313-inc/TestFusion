@@ -1,3 +1,4 @@
+using TestFusion.Services.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Console;
@@ -7,7 +8,6 @@ using TestFusion.Core.Interfaces;
 using TestFusion.Data;
 using TestFusion.Services;
 using TestFusion.Services.Models;
-using TestFusion.Services.Services;
 
 var builder = Host.CreateApplicationBuilder(args);
 

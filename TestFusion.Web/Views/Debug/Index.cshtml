@@ -1,7 +1,7 @@
-@using System.Text.Json
+@using TestFusion.Core.Helpers
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
-@model TestFusion.Web.Models.DebugViewModel
+@model TestFusion.Core.Models.ViewModels.DebugViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 
 @{
@@ -40,51 +40,6 @@
         x.Level.Equals("Debug", StringComparison.OrdinalIgnoreCase));
 }
 
-@functions {
-    private static string FormatJson(string json) {
-        if (string.IsNullOrWhiteSpace(json)) {
-            return string.Empty;
-        }
-
-        try {
-            using var document = JsonDocument.Parse(json);
-
-            return JsonSerializer.Serialize(
-                document.RootElement,
-                new JsonSerializerOptions {
-                    WriteIndented = true
-                });
-        }
-        catch (JsonException) {
-            return json;
-        }
-    }
-
-    private string GetLogCategoryLabel(string category) {
-        return category switch {
-            "Analysis" => Localizer["DebugLogCategoryAnalysis"],
-            "Settings" => Localizer["DebugLogCategorySettings"],
-            "Synchronization" => Localizer["DebugLogCategorySynchronization"],
-            "CarbonX" => Localizer["DebugLogCategoryCarbonX"],
-            "Navigation" => Localizer["DebugLogCategoryNavigation"],
-            "Debug" => Localizer["DebugLogCategoryDebug"],
-            "Maintenance" => Localizer["DebugLogCategoryMaintenance"],
-            "Database" => Localizer["DebugLogCategoryDatabase"],
-            "System" => Localizer["DebugLogCategorySystem"],
-            _ => Localizer["DebugLogCategoryApplication"]
-        };
-    }
-
-    private string GetLogLevelLabel(string level) {
-        return level.ToLowerInvariant() switch {
-            "information" => Localizer["DebugLogInformation"],
-            "warning" => Localizer["DebugLogWarning"],
-            "error" or "fatal" => Localizer["DebugLogError"],
-            "debug" or "verbose" => Localizer["DebugLogDebug"],
-            _ => level
-        };
-    }
-}
 
 <link rel="stylesheet" href="~/css/debug.css" asp-append-version="true" />
 
@@ -326,7 +281,6 @@
                 </form>
 
                 <a asp-controller="Debug" asp-action="PreviewFakeTestReport" class="btn" target="_blank" rel="noopener">@Localizer["DebugPreviewFakeReport"]</a>
-
 
             </div>
         </div>
@@ -580,7 +534,7 @@
                                                 </a>
                                             </div>
 
-                                            <pre>@FormatJson(report.Json)</pre>
+                                            <pre>@JsonHelper.FormatJson(report.Json)</pre>
                                         </div>
                                     </td>
                                 </tr>
@@ -625,7 +579,7 @@
                 <select id="log-category-filter" class="debug-input">
                     <option value="">@Localizer["All"] (@totalLogCount)</option>
                     @foreach (var category in Model.Logs.GroupBy(x => x.Category).OrderBy(x => x.Key)) {
-                        <option value="@category.Key">@GetLogCategoryLabel(category.Key) (@category.Count())</option>
+                        <option value="@category.Key">@LogDisplayHelper.GetLogCategoryLabel(category.Key, Localizer) (@category.Count())</option>
                     }
                 </select>
             </div>
@@ -667,8 +621,8 @@
                 <article class="log-entry @levelClass" data-application="@log.Application" data-category="@log.Category" data-level="@log.Level">
                     <div class="log-entry-main">
                         <time class="log-time" datetime="@log.Timestamp.ToString("O")">@log.Timestamp.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss")</time>
-                        <span class="log-category">@GetLogCategoryLabel(log.Category)</span>
-                        <span class="log-level">@GetLogLevelLabel(log.Level)</span>
+                        <span class="log-category">@LogDisplayHelper.GetLogCategoryLabel(log.Category, Localizer)</span>
+                        <span class="log-level">@LogDisplayHelper.GetLogLevelLabel(log.Level, Localizer)</span>
                         <span class="log-message">@log.Message</span>
                     </div>
 

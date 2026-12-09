@@ -1,9 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using TestFusion.Core;
-using TestFusion.Core.Models;
 using TestFusion.Core.Interfaces;
-using TestFusion.Core.Models.WebModels;
+using TestFusion.Core.Models;
 
 namespace TestFusion.Web.Controllers;
 

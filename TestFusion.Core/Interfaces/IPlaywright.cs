@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using TestFusion.Core.Models.WebModels;
+using TestFusion.Core.Models;
 
 namespace TestFusion.Core.Interfaces
 {

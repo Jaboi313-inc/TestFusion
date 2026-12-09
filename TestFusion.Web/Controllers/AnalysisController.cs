@@ -1,3 +1,4 @@
+using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -9,9 +10,8 @@ using TestFusion.Core;
 using TestFusion.Core.Enums;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.TestResult;
-using TestFusion.Core.Models.WebModels;
+using TestFusion.Core.Models;
 using TestFusion.Data;
-using TestFusion.Services.Services;
 using TestFusion.Services.Models;
 
 namespace TestFusion.Web.Controllers;
@@ -137,8 +137,8 @@ public class AnalysisController : Controller {
     }
 
     private async Task<(GeneratedModel? Model, bool MissingReports)> BuildGeneratedModel(List<string> selectedIds, IMemoryCache? memoryCache) {
-        var databaseIds = selectedIds.Where(id => !IsFakeReportId(id)).Distinct().ToList();
-        var fakeIds = selectedIds.Where(IsFakeReportId).Distinct().ToList();
+        var databaseIds = selectedIds.Where(id => !SimulatedReportService.IsFakeReportId(id)).Distinct().ToList();
+        var fakeIds = selectedIds.Where(SimulatedReportService.IsFakeReportId).Distinct().ToList();
 
         var injectors = new List<TestResultViewModel>();
         var foundIds = new HashSet<string>();
@@ -177,72 +177,15 @@ public class AnalysisController : Controller {
             _logger.LogWarning("Only {FoundCount} of {RequestedCount} selected reports were found. Missing IDs: {MissingIds}", foundIds.Count, selectedIds.Distinct().Count(), string.Join(", ", missingIds));
         }
 
-        if (injectors.Count == 0 || missingIds.Any(IsFakeReportId)) {
+        if (injectors.Count == 0 || missingIds.Any(SimulatedReportService.IsFakeReportId)) {
             return (null, true);
         }
 
-        var partNumbers = injectors.Select(x => x.Data.PartNumber).Distinct().ToList();
+        if (!AnalysisService.HaveSamePartNumber(injectors)) { return (null, false); }
 
-        if (partNumbers.Count > 1) {
-            return (null, false);
-        }
-
-        var allTests = injectors
-            .SelectMany(x => x.Data.Tests)
-            .GroupBy(x => NormalizeTestName(x.TestName))
-            .Select(g => {
-                var firstValid = g.FirstOrDefault(x => x.TestStatus != 1) ?? g.First();
-
-                return new TestModel {
-                    TestId = firstValid.TestId,
-                    TestName = NormalizeTestName(firstValid.TestName),
-                    TestOrder = firstValid.TestOrder,
-                    TestStatus = firstValid.TestStatus,
-                    TestTime = firstValid.TestTime,
-                    TestType = firstValid.TestType,
-                    TestResponseTime = firstValid.TestResponseTime,
-                    SubTests = firstValid.SubTests ?? new()
-                };
-            })
-            .OrderBy(x => x.TestOrder)
-            .ToList();
-
-        foreach (var injector in injectors) {
-            injector.NormalizedTests = injector.Data.Tests
-                .GroupBy(x => NormalizeTestName(x.TestName))
-                .Select(g => {
-                    var firstValid = g.FirstOrDefault(x => x.TestStatus != 1) ?? g.First();
-
-                    return new TestCellModel {
-                        TestId = firstValid.TestId,
-                        TestName = NormalizeTestName(firstValid.TestName),
-                        Exists = true,
-                        IsSkipped = firstValid.TestStatus == 1,
-                        Status = firstValid.TestStatus,
-                        Time = firstValid.TestTime,
-                        Response = firstValid.TestResponseTime.ToString(),
-                        SubTests = firstValid.SubTests ?? new()
-                    };
-                })
-                .OrderBy(x => x.TestName)
-                .ToList();
-        }
-
-        var model = new GeneratedModel {
-            Injectors = injectors,
-            AllTests = allTests,
-            SelectedIds = selectedIds,
-            Settings = await _settingsService.GetAsync()
-        };
-
-        return (model, false);
+        var settings = await _settingsService.GetAsync();
+        return (AnalysisService.BuildGeneratedModel(injectors, selectedIds, settings), false);
     }
 
-    private static bool IsFakeReportId(string id) {
-        return id.StartsWith("FAKE-", StringComparison.OrdinalIgnoreCase);
-    }
 
-    private static string NormalizeTestName(string name) {
-        return name.Split(" : ", 2, StringSplitOptions.None)[0].Trim();
-    }
 }

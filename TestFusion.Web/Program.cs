@@ -1,3 +1,4 @@
+using TestFusion.Services.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -10,7 +11,6 @@ using TestFusion.Core;
 using TestFusion.Core.Interfaces;
 using TestFusion.Data;
 using TestFusion.Services.Models;
-using TestFusion.Services.Services;
 using TestFusion.Web.Data;
 using TestFusion.Web.Middleware;
 
