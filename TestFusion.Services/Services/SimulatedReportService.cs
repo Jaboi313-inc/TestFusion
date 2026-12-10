@@ -1,4 +1,4 @@
-using System.Globalization;
+using TestFusion.Core.Helpers;
 using System.Text.Json;
 using TestFusion.Core.Models.TestResult;
 using static TestFusion.Core.Helpers.AnalysisHelper;
@@ -130,23 +130,13 @@ public static class SimulatedReportService {
             .Select(_ => GenerateRandomValue(min, max))
             .ToList();
 
-        var resultMin = subTest.Results.Min();
-        var resultAverage = subTest.Results.Average();
-        var resultMax = subTest.Results.Max();
+        var (resultMin, resultAverage, resultMax) = TestResultHelper.GetStatistics(subTest.Results);
 
-        subTest.ResultMin = CalculateDeviationPercentage(resultMin, subTest.Min, subTest.Max);
-        subTest.ResultAverage = CalculateDeviationPercentage(resultAverage, subTest.Min, subTest.Max);
-        subTest.ResultMax = CalculateDeviationPercentage(resultMax, subTest.Min, subTest.Max);
+        subTest.ResultMin = TestResultHelper.CalculateDeviationPercentage(resultMin, subTest.Min, subTest.Max);
+        subTest.ResultAverage = TestResultHelper.CalculateDeviationPercentage(resultAverage, subTest.Min, subTest.Max);
+        subTest.ResultMax = TestResultHelper.CalculateDeviationPercentage(resultMax, subTest.Min, subTest.Max);
 
-        if (resultMin < subTest.Min || resultMax > subTest.Max) {
-            subTest.ResultColor = 1;
-        }
-        else if (hasBlueRange && resultMin >= subTest.BlueMin && resultMax <= subTest.BlueMax) {
-            subTest.ResultColor = 5;
-        }
-        else {
-            subTest.ResultColor = 6;
-        }
+        subTest.ResultColor = TestResultHelper.ClassifySimulatedResult(subTest, resultMin, resultMax, hasBlueRange);
     }
 
     private static decimal GenerateRandomValue(decimal min, decimal max) {
@@ -163,15 +153,4 @@ public static class SimulatedReportService {
         return Math.Clamp(value, roundedMin, roundedMax);
     }
 
-    private static string CalculateDeviationPercentage(decimal value, decimal min, decimal max) {
-        var target = (min + max) / 2;
-        var tolerance = (max - min) / 2;
-
-        if (tolerance == 0) {
-            return value == target ? "0%" : string.Empty;
-        }
-
-        var percentage = Math.Round((value - target) / tolerance * 100, 0, MidpointRounding.AwayFromZero);
-        return percentage.ToString("+0;-0;0", CultureInfo.InvariantCulture) + "%";
-    }
 }

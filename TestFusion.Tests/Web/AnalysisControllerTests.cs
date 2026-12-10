@@ -1,3 +1,5 @@
+using TestFusion.Data.Repositories;
+using Microsoft.Extensions.Logging.Abstractions;
 using TestFusion.Services.Services;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Mvc;
@@ -230,10 +232,9 @@ public class AnalysisControllerTests {
 
     private static AnalysisController CreateController(TestFusion.Data.AppDbContext db)
         => new(
-            db,
+            new AnalysisWorkflowService(new TestReportRepository(db, new TimeZoneService()), new TestSettingsService(), NullLogger<AnalysisWorkflowService>.Instance),
             new TestStringLocalizer(),
             new TimeZoneService(),
-            new TestSettingsService(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<AnalysisController>.Instance,
             Options.Create(new LoggingSettings()));
 

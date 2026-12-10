@@ -1,3 +1,4 @@
+@using TestFusion.Core.Models
 @using TestFusion.Core.Helpers
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
@@ -15,29 +16,19 @@
         Localizer["DebugConfirmDeleteSelected"].Value +
         Localizer["SymbolQuestionmark"].Value;
 
-    var missingTestCount = Model.UniqueTests.Count(x => !x.HasDescription);
-    var notSeenTestCount = Model.UniqueTests.Count(x => !x.ExistsInDatabase);
-    var visibleTests = Model.UniqueTests.Where(x => (!Model.MissingOnly || !x.HasDescription) && (!Model.NotSeenOnly || !x.ExistsInDatabase)).ToList();
-
-    var totalLogCount = Model.Logs.Count;
-
-    var webLogCount = Model.Logs.Count(x =>
-        x.Application.Equals("Web", StringComparison.OrdinalIgnoreCase));
-
-    var workerLogCount = Model.Logs.Count(x =>
-        x.Application.Equals("Worker", StringComparison.OrdinalIgnoreCase));
-
-    var informationLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Information", StringComparison.OrdinalIgnoreCase));
-
-    var warningLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Warning", StringComparison.OrdinalIgnoreCase));
-
-    var errorLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Error", StringComparison.OrdinalIgnoreCase));
-
-    var debugLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Debug", StringComparison.OrdinalIgnoreCase));
+    var statistics = TestOverviewStatistics.Create(Model.UniqueTests);
+    var missingTestCount = statistics.Missing;
+    var notSeenTestCount = statistics.NotSeen;
+    var visibleTests = TestOverviewStatistics.Filter(Model.UniqueTests, Model.MissingOnly, Model.NotSeenOnly);
+    var resources = DescriptionResourceStatistics.Create(Model.DescriptionResources);
+    var logs = LogStatistics.Create(Model.Logs);
+    var totalLogCount = logs.Total;
+    var webLogCount = logs.Web;
+    var workerLogCount = logs.Worker;
+    var informationLogCount = logs.Information;
+    var warningLogCount = logs.Warning;
+    var errorLogCount = logs.Error;
+    var debugLogCount = logs.Debug;
 }
 
 
@@ -355,10 +346,10 @@
                 <div class="debug-settings-block-header">
                     <h4>@Localizer["DebugDescriptionResources"]</h4>
                     <p>@Localizer["DebugDescriptionResourcesHelp"]@Localizer["SymbolDot"]</p>
-                    <p>@Localizer["DebugDescriptionResourcesTotal", Model.DescriptionResources.Count]</p>
-                    <p>@Localizer["DebugDescriptionResourcesUnlinked", Model.DescriptionResources.Count(x => !x.IsLinked)]</p>
-                    <p>@Localizer["DebugDescriptionResourcesMissingDutch", Model.DescriptionResources.Count(x => !x.HasDutchDescription)]</p>
-                    <p>@Localizer["DebugDescriptionResourcesMissingEnglish", Model.DescriptionResources.Count(x => !x.HasEnglishDescription)]</p>
+                    <p>@Localizer["DebugDescriptionResourcesTotal", resources.Total]</p>
+                    <p>@Localizer["DebugDescriptionResourcesUnlinked", resources.Unlinked]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingDutch", resources.MissingDutch]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingEnglish", resources.MissingEnglish]</p>
                 </div>
 
                 <div class="debug-actions">

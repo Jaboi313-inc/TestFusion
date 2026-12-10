@@ -27,23 +27,11 @@
     var showTestDescriptions = Model.Settings.ShowTestDescriptions;
     var useStatusIcons = Model.Settings.AnalysisResultIndicatorMode == AnalysisResultIndicatorModeEnum.StatusIcons;
 
-    var customerGroups = AnalysisHelper.GroupInjectorsByCustomer(Model)
-        .Select(group => new { Injectors = group.Select(index => Model.Injectors[index]).ToList() })
-        .ToList();
-
-    var orderedInjectors = customerGroups.SelectMany(group => group.Injectors).ToList();
-    var partBrand = orderedInjectors.FirstOrDefault()?.Data.PartBrand;
-
-    var customerSegmentStartIndexes = new HashSet<int>();
-    var customerStartIndex = 0;
-
-    foreach (var group in customerGroups)
-    {
-        customerSegmentStartIndexes.Add(customerStartIndex);
-        customerStartIndex += group.Injectors.Count;
-    }
-
-    var displayTests = AnalysisHelper.GetDisplayTests(Model);
+    var display = AnalysisDisplayService.Create(Model);
+    var customerGroups = display.CustomerGroups;
+    var orderedInjectors = display.OrderedInjectors;
+    var customerSegmentStartIndexes = display.CustomerSegmentStartIndexes;
+    var displayTests = display.DisplayTests;
 
     ComparisonValidationService.ComparisonValidationResult? comparisonValidation = null;
 
@@ -72,7 +60,7 @@
     }
 }
 
-<link rel="stylesheet" href="~/css/analysis.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Analysis.css" asp-append-version="true" />
 
 <div class="analysis-horizontal-scope">
     <div class="analysis-page-toolbar">
@@ -304,6 +292,8 @@
 
                                                                                 <button type="button"
                                                                                         class="analysis-pdf-test-color analysis-pdf-test-color-link result-@tankResult.ResultColor @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                                        data-red-result="@(TestResultStatusHelper.IsRedSelection(tankResult.ResultColor) ? "true" : "false")"
+                                                                                        data-green-or-worse="@(TestResultStatusHelper.IsGreenOrWorseSelection(tankResult.ResultColor) ? "true" : "false")"
                                                                                         data-scroll-target="@scrollTarget"
                                                                                         title="@blockTitle"
                                                                                         aria-label="@blockTitle">
@@ -561,12 +551,12 @@
         <tbody>
             @foreach (var test in displayTests)
             {
-                var normalizedTest = AnalysisHelper.NormalizeTestName(test.TestName, groupTestsByBaseName);
-                var descriptionKey = TestDescriptionResolver.GetDescriptionKey(normalizedTest, partBrand);
-
-                var injectorTests = orderedInjectors.Select(injector => AnalysisHelper.FindNormalizedTest(injector, normalizedTest, groupTestsByBaseName)).ToList();
-                var hasAnyNonSkippedTest = injectorTests.Any(t => t != null && !t.IsSkipped);
-                var tankSubData = AnalysisHelper.GetTankDefinitions(orderedInjectors, normalizedTest, groupTestsByBaseName);
+                var testDisplay = AnalysisDisplayService.CreateTest(test, orderedInjectors, groupTestsByBaseName);
+                var normalizedTest = testDisplay.Key;
+                var descriptionKey = testDisplay.DescriptionKey;
+                var injectorTests = testDisplay.InjectorTests;
+                var hasAnyNonSkippedTest = testDisplay.HasAnyNonSkippedTest;
+                var tankSubData = testDisplay.Tanks;
 
                 <tr id="comparison-test-@test.TestId"
                     class="test-header analysis-scroll-target">
@@ -669,8 +659,7 @@
                         <tr class="tank-row">
                             <td>
                                 @{
-                                    var average = (tank.Min + tank.Max) / 2;
-                                    var tolerance = average - tank.Min;
+                                    var (average, tolerance) = TestResultHelper.GetLimit(tank.Min, tank.Max);
                                 }
 
                                 <strong>
@@ -704,15 +693,11 @@
                                 var injector = orderedInjectors[injectorIndex];
                                 var segmentClass = customerSegmentStartIndexes.Contains(injectorIndex) ? "customer-segment-start" : "";
 
-                                var injectorTest = AnalysisHelper.FindNormalizedTest(injector, normalizedTest, groupTestsByBaseName);
-
-                                var actualTest = injector.Data.Tests
-                                    .FirstOrDefault(t => t.TestId == test.TestId);
-
-                                var actualSub = actualTest?.SubTests
-                                    .FirstOrDefault(s => s.TankPosition == tank.TankPosition && s.TankName == tank.TankName);
-
-                                var sub = AnalysisHelper.FindTankResult(injector, normalizedTest, tank.TankName, groupTestsByBaseName);
+                                var tankCell = AnalysisDisplayService.CreateTankCell(injector, test, tank, normalizedTest, groupTestsByBaseName);
+                                var injectorTest = tankCell.InjectorTest;
+                                var actualTest = tankCell.ActualTest;
+                                var actualSub = tankCell.ActualSubTest;
+                                var sub = tankCell.Result;
 
                                 if (injectorTest?.IsSkipped == true)
                                 {
@@ -735,8 +720,7 @@
                                     <td class="result-@sub.ResultColor @segmentClass">
                                         @if (showDebugInformation && actualTest != null && actualSub != null)
                                         {
-                                            var debugAverage = (actualSub.Min + actualSub.Max) / 2;
-                                            var debugTolerance = debugAverage - actualSub.Min;
+                                            var (debugAverage, debugTolerance) = TestResultHelper.GetLimit(actualSub.Min, actualSub.Max);
 
                                             <div>
                                                 <strong>
@@ -796,10 +780,7 @@
                                         }
 
                                         @{
-                                            var results = sub.Results;
-                                            var resultMinCalculated = results.Min();
-                                            var resultAverageCalculated = results.Average();
-                                            var resultMaxCalculated = results.Max();
+                                            var (resultMinCalculated, resultAverageCalculated, resultMaxCalculated) = TestResultHelper.GetStatistics(sub.Results);
 
                                             <div>
                                                 <strong>

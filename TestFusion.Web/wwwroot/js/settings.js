@@ -1,4 +1,4 @@
-﻿document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
     const form = document.querySelector(".settings-form");
     const saveButton = document.getElementById("settings-save");
     const navigationLinks = Array.from(document.querySelectorAll(".settings-navigation a"));
@@ -164,105 +164,58 @@
             });
         }
 
-        function isPositiveInteger(value) { return Number.isSafeInteger(value) && value >= 1; }
+        let previewRequest = null;
+        let previewTimer = null;
 
-        function createOptions(total, config) {
-            if (total <= 0) { return []; }
-
-            const rule = config.rules.filter(x => x.fromTotal <= total).sort((a, b) => b.fromTotal - a.fromTotal)[0];
-            const fixed = [25, 50, 100].filter(x => x < total);
-
-            const lastIndex = rule.step < total ? Math.floor((total - 1 - rule.step) / rule.step) : -1;
-            const last = lastIndex >= 0 ? rule.step + lastIndex * rule.step : -1;
-            const first = Math.min(...fixed, last >= 0 ? rule.step : Infinity);
-            const maximum = Math.max(...fixed, last);
-            if (!Number.isFinite(first)) { return []; }
-
-            const cap = config.maxOptions - 1;
-            const selected = new Set();
-            if (selected.size < cap) { selected.add(first); }
-            if (selected.size < cap) { selected.add(maximum); }
-
-            function nearest(target, lower, upper) {
-                const candidates = fixed.filter(x => x > lower && x < upper);
-                if (lastIndex >= 0) {
-                    const index = Math.floor((target - rule.step) / rule.step);
-                    for (let offset = -1; offset <= 2; offset++) {
-                        const i = index + offset;
-                        if (i < 0 || i > lastIndex) { continue; }
-                        const value = rule.step + i * rule.step;
-                        if (value > lower && value < upper) { candidates.push(value); }
-                    }
-                }
-                if (candidates.length === 0) { return 0; }
-                return candidates.reduce((best, x) =>
-                    Math.abs(Math.log(x / target)) < Math.abs(Math.log(best / target)) ? x : best);
-            }
-
-            while (selected.size < cap) {
-                const values = [...selected].sort((a, b) => a - b);
-                let bestGap = -1;
-                let bestCandidate = 0;
-                for (let i = 0; i < values.length - 1; i++) {
-                    const lower = values[i];
-                    const upper = values[i + 1];
-                    const candidate = nearest(Math.sqrt(lower * upper), lower, upper);
-                    const gap = Math.log(upper / lower);
-                    if (candidate !== 0 && gap > bestGap) {
-                        bestGap = gap;
-                        bestCandidate = candidate;
-                    }
-                }
-                if (bestCandidate === 0) { break; }
-                selected.add(bestCandidate);
-            }
-            return [...selected].sort((a, b) => a - b);
+        function showPreviewError() {
+            previewRows.replaceChildren();
+            const cell = previewRows.insertRow().insertCell();
+            cell.colSpan = 2;
+            cell.textContent = previewContainer.dataset.invalidMessage;
+            cell.className = "settings-field-error";
         }
 
         function updatePreview() {
-            const config = {
-                maxOptions: Number(maxOptionsInput.value),
-                rules: getRules()
-            };
-            const valid = Number.isSafeInteger(config.maxOptions) && config.maxOptions >= 2 && config.maxOptions <= 10 &&
-                config.rules.length >= 1 && config.rules.length <= 20 &&
-                config.rules.some(x => x.fromTotal === 0) &&
-                config.rules.every(x => Number.isSafeInteger(x.fromTotal) && x.fromTotal >= 0 && isPositiveInteger(x.step)) &&
-                new Set(config.rules.map(x => x.fromTotal)).size === config.rules.length;
-
-            previewRows.replaceChildren();
-            if (!valid) {
-                const row = previewRows.insertRow();
-                const cell = row.insertCell();
-                cell.colSpan = 2;
-                cell.textContent = previewContainer.dataset.invalidMessage || "Invalid configuration";
-                cell.className = "settings-field-error";
-                return;
-            }
-
-            const formatter = new Intl.NumberFormat(document.documentElement.lang || "nl-NL");
-            const allLabel = previewContainer.dataset.allLabel || "All";
-            const currentTotal = Math.max(0, Math.floor(Number(previewContainer.dataset.currentTotal) || 0));
-            const totals = [currentTotal, ...[90, 180, 260, 1001, 10000].filter(value => value !== currentTotal)];
-
-            totals.forEach(function (total, index) {
-                const row = previewRows.insertRow();
-                const totalCell = row.insertCell();
-                const dropdownCell = row.insertCell();
-                totalCell.textContent = formatter.format(total);
-
-                if (index === 0) {
-                    row.classList.add("settings-result-limit-current-row");
-                    const label = document.createElement("span");
-                    label.className = "settings-result-limit-current-label";
-                    label.textContent = previewContainer.dataset.currentLabel || "Current";
-                    totalCell.append(" ", label);
+            clearTimeout(previewTimer);
+            previewRequest?.abort();
+            const request = new AbortController();
+            previewRequest = request;
+            previewTimer = setTimeout(async function () {
+                const config = { maxOptions: Number(maxOptionsInput.value), rules: getRules() };
+                const currentTotal = Math.max(0, Math.floor(Number(previewContainer.dataset.currentTotal) || 0));
+                const url = new URL(previewContainer.dataset.previewUrl, window.location.href);
+                url.searchParams.set("currentTotal", currentTotal);
+                const token = previewContainer.closest("form")?.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                try {
+                    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "RequestVerificationToken": token ?? "" }, body: JSON.stringify(config), signal: request.signal });
+                    if (request.signal.aborted) { return; }
+                    if (!response.ok) { showPreviewError(); return; }
+                    const totals = await response.json();
+                    if (request.signal.aborted) { return; }
+                    const formatter = new Intl.NumberFormat(document.documentElement.lang || "nl-NL");
+                    const allLabel = previewContainer.dataset.allLabel;
+                    previewRows.replaceChildren();
+                    totals.forEach(function (item, index) {
+                        const row = previewRows.insertRow();
+                        const totalCell = row.insertCell();
+                        const dropdownCell = row.insertCell();
+                        totalCell.textContent = formatter.format(item.total);
+                        if (index === 0) {
+                            row.classList.add("settings-result-limit-current-row");
+                            const label = document.createElement("span");
+                            label.className = "settings-result-limit-current-label";
+                            label.textContent = previewContainer.dataset.currentLabel;
+                            totalCell.append(" ", label);
+                        }
+                        const choices = item.options.map(value => formatter.format(value));
+                        choices.push(`${allLabel} (${formatter.format(item.total)})`);
+                        dropdownCell.textContent = choices.join(", ");
+                    });
                 }
-
-                const choices = createOptions(total, config).map(value => formatter.format(value));
-                choices.push(`${allLabel} (${formatter.format(total)})`);
-                dropdownCell.textContent = choices.join(", ");
-            });
+                catch (error) {
+                    if (!request.signal.aborted) { showPreviewError(); }
+                }
+            }, 120);
         }
 
         function readFrom(row) { return Number(row.querySelector('[name$=".FromTotal"]')?.value || 0); }

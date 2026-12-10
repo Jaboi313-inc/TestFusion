@@ -9,6 +9,18 @@ namespace TestFusion.Tests.Services;
 
 public class SharedServicesTests {
     [Fact]
+    public void BuildGeneratedModel_WhenGroupingDisabled_PreservesErrorSuffix() {
+        var first = TestData.CreateResult("first");
+        var second = TestData.CreateResult("second");
+        first.Tests[0].TestName = "Leak test";
+        second.Tests[0].TestName = "Leak test : HP ERROR";
+        var model = AnalysisService.BuildGeneratedModel([new() { Data = first }, new() { Data = second }], [first.Id, second.Id], new ApplicationSettings { GroupTestsByBaseName = false });
+        Assert.NotNull(model);
+        Assert.Equal(2, model.AllTests.Count);
+        Assert.Contains(model.AllTests, test => test.TestName == "Leak test : HP ERROR");
+    }
+
+    [Fact]
     public void BuildGeneratedModel_NormalizesAndCombinesTests() {
         var first = TestData.CreateResult("first");
         var second = TestData.CreateResult("second");

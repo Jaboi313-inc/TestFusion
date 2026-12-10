@@ -1,3 +1,4 @@
+using TestFusion.Core.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using TestFusion.Core;
@@ -33,14 +34,10 @@ public class SettingsController : Controller {
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(SettingsViewModel model) {
-        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
-            const string errorKey = "SettingsSelectionWindowInvalid";
-            ModelState.AddModelError(nameof(model.SamePartNumberGroupGapValue), _localizer?[errorKey].Value ?? errorKey);
-        }
-
-        var resultLimitError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
-        if (resultLimitError != null) {
-            ModelState.AddModelError(nameof(model.ResultLimitSettings), _localizer?[resultLimitError].Value ?? resultLimitError);
+        foreach (var error in SettingsValidationHelper.Validate(model)) {
+            if (ModelState.GetFieldValidationState(error.Key) != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid) {
+                ModelState.AddModelError(error.Key, _localizer?[error.Value].Value ?? error.Value);
+            }
         }
 
         if (!ModelState.IsValid) {
@@ -57,7 +54,7 @@ public class SettingsController : Controller {
 
         await _settingsService.UpdateAsync(model);
 
-        TempData["Success"] = "Instellingen zijn opgeslagen.";
+        TempData["Success"] = _localizer == null ? "SettingsSaved" : _localizer["SettingsSaved"].Value + _localizer["SymbolDot"].Value;
         TempData["SuccessDuration"] = 4000;
 
         return RedirectToAction(nameof(Index), new {
@@ -67,10 +64,17 @@ public class SettingsController : Controller {
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public IActionResult PreviewResultLimits([FromBody] ResultLimitSettings? settings, int currentTotal = 0) {
+        if (!ModelState.IsValid || ResultLimitSettings.GetValidationErrorKey(settings) != null) { return BadRequest(); }
+        return Json(SettingsValidationHelper.GetResultLimitPreview(currentTotal, settings!));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetToDefaults(string? returnUrl) {
         await _settingsService.ResetToDefaultsAsync();
 
-        TempData["Success"] = "De standaardinstellingen zijn hersteld.";
+        TempData["Success"] = _localizer == null ? "SettingsDefaultsRestored" : _localizer["SettingsDefaultsRestored"].Value + _localizer["SymbolDot"].Value;
         TempData["SuccessDuration"] = 6000;
 
         return RedirectToAction(nameof(Index), new {

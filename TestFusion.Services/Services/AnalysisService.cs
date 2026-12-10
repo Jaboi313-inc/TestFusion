@@ -1,3 +1,4 @@
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Models;
 using TestFusion.Core.Models.TestResult;
 using static TestFusion.Core.Helpers.AnalysisHelper;
@@ -13,13 +14,13 @@ public static class AnalysisService {
 
         var allTests = injectors
             .SelectMany(x => x.Data.Tests)
-            .GroupBy(x => NormalizeTestName(x.TestName))
+            .GroupBy(x => NormalizeTestName(x.TestName, settings.GroupTestsByBaseName))
             .Select(g => {
                 var firstValid = g.FirstOrDefault(x => x.TestStatus != 1) ?? g.First();
 
                 return new TestModel {
                     TestId = firstValid.TestId,
-                    TestName = NormalizeTestName(firstValid.TestName),
+                    TestName = NormalizeTestName(firstValid.TestName, settings.GroupTestsByBaseName),
                     TestOrder = firstValid.TestOrder,
                     TestStatus = firstValid.TestStatus,
                     TestTime = firstValid.TestTime,
@@ -33,13 +34,13 @@ public static class AnalysisService {
 
         foreach (var injector in injectors) {
             injector.NormalizedTests = injector.Data.Tests
-                .GroupBy(x => NormalizeTestName(x.TestName))
+                .GroupBy(x => NormalizeTestName(x.TestName, settings.GroupTestsByBaseName))
                 .Select(g => {
                     var firstValid = g.FirstOrDefault(x => x.TestStatus != 1) ?? g.First();
 
                     return new TestCellModel {
                         TestId = firstValid.TestId,
-                        TestName = NormalizeTestName(firstValid.TestName),
+                        TestName = NormalizeTestName(firstValid.TestName, settings.GroupTestsByBaseName),
                         Exists = true,
                         IsSkipped = firstValid.TestStatus == 1,
                         Status = firstValid.TestStatus,
@@ -62,6 +63,6 @@ public static class AnalysisService {
         return model;
     }
     public static bool HaveSamePartNumber(IEnumerable<TestResultViewModel> injectors) {
-        return injectors.Select(x => x.Data.PartNumber).Distinct().Take(2).Count() <= 1;
+        return InjectorSelectionHelper.HaveSamePartNumber(injectors.Select(x => x.Data.PartNumber));
     }
 }

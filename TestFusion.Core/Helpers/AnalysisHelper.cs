@@ -68,30 +68,13 @@ public static class AnalysisHelper {
     }
 
     public static string GetResultBackgroundColor(int resultColor) {
-        return resultColor switch {
-            1 => "#FF331C",
-            2 => "#FF331C",
-            3 => "#FF331C",
-            4 => "#FF331C",
-            5 => "#0000FF",
-            6 => "#00AB4F",
-            8 => "#FF331C",
-            _ => "#FFFFFF"
-        };
+        if (TestResultStatusHelper.UsesRedBackground(resultColor)) { return "#FF331C"; }
+        if (TestResultStatusHelper.IsBlue(resultColor)) { return "#0000FF"; }
+        if (TestResultStatusHelper.IsGreen(resultColor)) { return "#00AB4F"; }
+        return "#FFFFFF";
     }
 
-    public static string GetResultTextColor(int resultColor) {
-        return resultColor switch {
-            1 => "#FFFFFF",
-            2 => "#FFFFFF",
-            3 => "#FFFFFF",
-            4 => "#FFFFFF",
-            5 => "#FFFFFF",
-            6 => "#FFFFFF",
-            8 => "#FFFFFF",
-            _ => "#000000"
-        };
-    }
+    public static string GetResultTextColor(int resultColor) => TestResultStatusHelper.UsesRedBackground(resultColor) || TestResultStatusHelper.IsBlue(resultColor) || TestResultStatusHelper.IsGreen(resultColor) ? "#FFFFFF" : "#000000";
 
     public static bool IsFullySkippedTest(TestModel test, List<TestResultViewModel> injectors, bool groupTestsByBaseName) {
         var normalizedTestName = NormalizeTestName(test.TestName, groupTestsByBaseName);

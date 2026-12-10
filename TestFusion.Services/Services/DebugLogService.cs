@@ -139,12 +139,12 @@ public static class DebugLogService {
     }
 
     private static string GetLogCategory(string sourceContext) {
-        if (sourceContext.Contains("AnalysisController", StringComparison.OrdinalIgnoreCase)) return "Analysis";
+        if ((sourceContext.Contains("AnalysisController", StringComparison.OrdinalIgnoreCase) || sourceContext.Contains("AnalysisWorkflowService", StringComparison.OrdinalIgnoreCase))) return "Analysis";
         if (sourceContext.Contains("Settings", StringComparison.OrdinalIgnoreCase)) return "Settings";
         if (sourceContext.Contains("SyncService", StringComparison.OrdinalIgnoreCase) || sourceContext.Equals("Worker", StringComparison.OrdinalIgnoreCase)) return "Synchronization";
         if (sourceContext.Contains("PlaywrightService", StringComparison.OrdinalIgnoreCase)) return "CarbonX";
         if (sourceContext.Contains("RequestLoggingMiddleware", StringComparison.OrdinalIgnoreCase)) return "Navigation";
-        if (sourceContext.Contains("DebugController", StringComparison.OrdinalIgnoreCase)) return "Debug";
+        if ((sourceContext.Contains("DebugController", StringComparison.OrdinalIgnoreCase) || sourceContext.Contains("DebugOverviewService", StringComparison.OrdinalIgnoreCase) || sourceContext.Contains("ReportJsonService", StringComparison.OrdinalIgnoreCase))) return "Debug";
         if (sourceContext.Contains("LogRetention", StringComparison.OrdinalIgnoreCase)) return "Maintenance";
         if (sourceContext.Contains("EntityFramework", StringComparison.OrdinalIgnoreCase) || sourceContext.Contains("DbContext", StringComparison.OrdinalIgnoreCase)) return "Database";
         if (sourceContext.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase) || sourceContext.StartsWith("System", StringComparison.OrdinalIgnoreCase)) return "System";

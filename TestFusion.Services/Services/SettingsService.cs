@@ -30,6 +30,8 @@ public class SettingsService : ISettingsService {
     }
 
     public async Task UpdateAsync(SettingsViewModel model) {
+        var errors = SettingsValidationHelper.Validate(model);
+        if (errors.Count > 0) { throw new ArgumentException(errors.First().Value, nameof(model)); }
         var settings = await GetSettingsAsync();
         LogSettingChange("Group tests by base name", settings.GroupTestsByBaseName, model.GroupTestsByBaseName);
         LogSettingChange("Show fully skipped tests", settings.ShowFullySkippedTests, model.ShowFullySkippedTests);
@@ -43,16 +45,11 @@ public class SettingsService : ISettingsService {
         LogSettingChange("Match customer notes", settings.MatchCustomerNotes, model.MatchCustomerNotes);
         LogSettingChange("PDF default layout mode", settings.PdfDefaultLayoutMode, model.PdfDefaultLayoutMode);
         LogSettingChange("PDF injectors per page", settings.PdfMaxInjectorsPerPage, model.PdfMaxInjectorsPerPage);
-        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
-            throw new ArgumentException("SettingsSelectionWindowInvalid", nameof(model));
-        }
         var selectionWindowMinutes = (int)TestSelectionWindow.ToMinutes(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit);
         LogSettingChange("Same part number selection window (minutes)", settings.SamePartNumberGroupGapMinutes, selectionWindowMinutes);
 
         SettingsMapper.ApplyGeneralSettings(settings, model, selectionWindowMinutes);
 
-        var resultLimitSettingsError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
-        if (resultLimitSettingsError != null) { throw new ArgumentException(resultLimitSettingsError, nameof(model)); }
         var updatedResultLimitSettingsJson = ResultLimitSettings.ToJson(model.ResultLimitSettings);
         if (settings.ResultLimitSettingsJson != updatedResultLimitSettingsJson) {
             _logger.LogInformation("Result limit settings changed");

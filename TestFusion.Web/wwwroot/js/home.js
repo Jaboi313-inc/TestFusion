@@ -1,4 +1,4 @@
-﻿document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
     const config = document.getElementById("home-js-config");
     const testResultsList = document.getElementById("test-results-list");
 
@@ -179,59 +179,6 @@
         updateFilterButtons();
     });
 
-    function comparePartNumbers(valueA, valueB) {
-        valueA = (valueA ?? "").trim().toUpperCase();
-        valueB = (valueB ?? "").trim().toUpperCase();
-
-        function getCharacterGroup(character) {
-            if (/[0-9]/.test(character)) {
-                return 0;
-            }
-
-            if (/[A-Z]/.test(character)) {
-                return 1;
-            }
-
-            return 2;
-        }
-
-        const maxLength = Math.max(valueA.length, valueB.length);
-
-        for (let i = 0; i < maxLength; i++) {
-            const charA = valueA[i];
-            const charB = valueB[i];
-
-            if (charA === undefined) {
-                return -1;
-            }
-
-            if (charB === undefined) {
-                return 1;
-            }
-
-            if (charA === charB) {
-                continue;
-            }
-
-            const groupA = getCharacterGroup(charA);
-            const groupB = getCharacterGroup(charB);
-
-            if (groupA !== groupB) {
-                return groupA - groupB;
-            }
-
-            if (charA < charB) {
-                return -1;
-            }
-
-            if (charA > charB) {
-                return 1;
-            }
-        }
-
-        return 0;
-    }
-
     function updateSortIndicators() {
         sortButtons.forEach(button => {
             const indicator = button.querySelector(".sort-indicator");
@@ -267,7 +214,7 @@
                 comparison = Number(a.dataset.datetime) - Number(b.dataset.datetime);
             }
             else if (column === "partnumber") {
-                comparison = comparePartNumbers(a.dataset.partnumber, b.dataset.partnumber);
+                comparison = Number(a.dataset.partnumberRank) - Number(b.dataset.partnumberRank);
             }
             else {
                 const valueA = a.dataset[column] ?? "";

@@ -463,8 +463,7 @@ public static class PDFService {
                                 columns.RelativeColumn();
                         });
 
-                        var average = (tank.Min + tank.Max) / 2;
-                        var tolerance = average - tank.Min;
+                        var (average, tolerance) = TestResultHelper.GetLimit(tank.Min, tank.Max);
 
                         table.Cell()
                             .Border(1)
@@ -529,9 +528,7 @@ public static class PDFService {
                                         return;
                                     }
 
-                                    var resultMin = sub.Results.Min();
-                                    var resultAverage = sub.Results.Average();
-                                    var resultMax = sub.Results.Max();
+                                    var (resultMin, resultAverage, resultMax) = TestResultHelper.GetStatistics(sub.Results);
 
                                     cell.Column(result => {
                                         if (showDebugInformation &&
@@ -594,8 +591,9 @@ public static class PDFService {
     public static byte[] GenerateTestDescriptions(IReadOnlyList<DebugUniqueTestRow> tests, IStringLocalizer<SharedResource> localizer) {
         QuestPDF.Settings.License = LicenseType.Community;
 
-        var missingCount = tests.Count(x => !x.HasDescription);
-        var notSeenCount = tests.Count(x => !x.ExistsInDatabase);
+        var statistics = TestOverviewStatistics.Create(tests);
+        var missingCount = statistics.Missing;
+        var notSeenCount = statistics.NotSeen;
 
         return Document.Create(document => {
             document.Page(page => {
@@ -656,6 +654,7 @@ public static class PDFService {
 
     public static byte[] GenerateDescriptionResources(IReadOnlyList<DebugDescriptionResourceRow> resources, IStringLocalizer<SharedResource> localizer) {
         QuestPDF.Settings.License = LicenseType.Community;
+        var statistics = DescriptionResourceStatistics.Create(resources);
 
         return Document.Create(document => {
             document.Page(page => {
@@ -669,9 +668,9 @@ public static class PDFService {
                     column.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(10).Column(summary => {
                         summary.Spacing(3);
                         summary.Item().Text(localizer["DebugDescriptionResourcesTotal", resources.Count].Value);
-                        summary.Item().Text(localizer["DebugDescriptionResourcesUnlinked", resources.Count(x => !x.IsLinked)].Value);
-                        summary.Item().Text(localizer["DebugDescriptionResourcesMissingDutch", resources.Count(x => !x.HasDutchDescription)].Value);
-                        summary.Item().Text(localizer["DebugDescriptionResourcesMissingEnglish", resources.Count(x => !x.HasEnglishDescription)].Value);
+                        summary.Item().Text(localizer["DebugDescriptionResourcesUnlinked", statistics.Unlinked].Value);
+                        summary.Item().Text(localizer["DebugDescriptionResourcesMissingDutch", statistics.MissingDutch].Value);
+                        summary.Item().Text(localizer["DebugDescriptionResourcesMissingEnglish", statistics.MissingEnglish].Value);
                     });
 
                     column.Item().Table(table => {

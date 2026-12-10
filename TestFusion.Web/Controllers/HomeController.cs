@@ -1,21 +1,17 @@
-using TestFusion.Data.Queries;
+using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
-using TestFusion.Data;
 
 namespace TestFusion.Web.Controllers;
 
 public class HomeController : Controller {
-    private readonly AppDbContext _db;
+    private readonly TestReportService _reports;
     private readonly ISyncService _sync;
-    private readonly ITimeZoneService _timeZoneService;
 
-    public HomeController(AppDbContext db, ISyncService sync, ITimeZoneService timeZoneService) {
-        _db = db;
+    public HomeController(TestReportService reports, ISyncService sync) {
+        _reports = reports;
         _sync = sync;
-        _timeZoneService = timeZoneService;
     }
 
     public async Task<IActionResult> Index(
@@ -33,37 +29,6 @@ public class HomeController : Controller {
         DateTime? dateTo = null) {
         const string cookieName = "TestFusion.ResultLimit";
 
-        var totalCount = await _db.TestReports.CountAsync();
-        var applicationSettings = await _db.ApplicationSettings
-            .AsNoTracking()
-            .Where(x => x.Id == 1)
-            .Select(x => new { x.ResultLimitSettingsJson, x.SamePartNumberGroupGapMinutes })
-            .FirstOrDefaultAsync();
-        var resultLimitSettings = ResultLimitSettings.FromJson(applicationSettings?.ResultLimitSettingsJson);
-        var allowedLimits = ResultLimitOptionBuilder.Create(totalCount, resultLimitSettings);
-
-        int selectedLimit;
-
-        if (resultLimit.HasValue && (resultLimit.Value == 0 || allowedLimits.Contains(resultLimit.Value))) {
-            selectedLimit = resultLimit.Value;
-            Response.Cookies.Append(cookieName, selectedLimit.ToString(), new CookieOptions {
-                Expires = DateTimeOffset.UtcNow.AddYears(1),
-                IsEssential = true,
-                HttpOnly = true,
-                SameSite = SameSiteMode.Lax,
-                Secure = Request.IsHttps,
-                Path = "/"
-            });
-        }
-        else if (Request.Cookies.TryGetValue(cookieName, out var savedValue) &&
-                 int.TryParse(savedValue, out var savedLimit) &&
-                 (savedLimit == 0 || allowedLimits.Contains(savedLimit))) {
-            selectedLimit = savedLimit;
-        }
-        else {
-            selectedLimit = allowedLimits.Contains(50) ? 50 : allowedLimits.FirstOrDefault();
-        }
-
         var filter = new TestReportFilter {
             PartNumber = partNumber,
             Brand = brand,
@@ -77,27 +42,26 @@ public class HomeController : Controller {
             DateFrom = dateFrom,
             DateTo = dateTo,
         };
-        var hasActiveFilters = filter.HasActiveFilters;
-        var query = _db.TestReports.AsNoTracking().ApplyFilters(filter, _timeZoneService);
+        int? savedLimit = Request.Cookies.TryGetValue(cookieName, out var savedValue) && int.TryParse(savedValue, out var saved) ? saved : null;
+        var result = await _reports.GetReportListAsync(filter, resultLimit, savedLimit);
 
-        var orderedQuery = query.OrderByDescending(x => x.TimeOffTesting);
-        List<TestReportModel> items;
-
-        if (hasActiveFilters || selectedLimit == 0) {
-            items = await orderedQuery.ToListAsync();
+        if (result.RequestedLimitAccepted) {
+            Response.Cookies.Append(cookieName, result.SelectedLimit.ToString(), new CookieOptions {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                IsEssential = true,
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = Request.IsHttps,
+                Path = "/"
+            });
         }
-        else {
-            items = await orderedQuery.Take(selectedLimit).ToListAsync();
-        }
 
-        ViewBag.ResultLimit = selectedLimit;
-        ViewBag.ResultLimitOptions = allowedLimits;
-        ViewBag.TotalCount = totalCount;
-        ViewBag.HasActiveFilters = hasActiveFilters;
-        ViewBag.SamePartNumberGroupGapMinutes = TestSelectionWindow.Normalize(
-            applicationSettings?.SamePartNumberGroupGapMinutes ?? TestSelectionWindow.DefaultMinutes);
-
-        return View(items);
+        ViewBag.ResultLimit = result.SelectedLimit;
+        ViewBag.ResultLimitOptions = result.AllowedLimits;
+        ViewBag.TotalCount = result.TotalCount;
+        ViewBag.HasActiveFilters = result.HasActiveFilters;
+        ViewBag.SamePartNumberGroupGapMinutes = result.SamePartNumberGroupGapMinutes;
+        return View(result.Reports);
     }
 
     [HttpPost]

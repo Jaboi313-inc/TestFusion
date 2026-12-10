@@ -91,6 +91,7 @@
             : TestSelectionWindow.DefaultMinutes;
 
     var timeGroupById = TestSelectionWindow.BuildTimeGroups(Model, samePartNumberGroupGapMinutes);
+    var partNumberSortRanks = TestFusion.Core.Helpers.PartNumberComparer.BuildSortRanks(Model);
 
 }
 
@@ -573,6 +574,7 @@
         {
             <div class="list-row data-row"
                  data-partnumber="@item.PartNumber"
+                 data-partnumber-rank="@partNumberSortRanks[item.PartNumber ?? string.Empty]"
                  data-brand="@item.PartBrand"
                  data-type="@item.PartType"
                  data-datetime="@item.TimeOffTesting.UtcTicks"

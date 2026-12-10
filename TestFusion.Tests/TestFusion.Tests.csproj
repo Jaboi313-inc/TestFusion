@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -25,10 +25,11 @@
 		<ProjectReference Include="..\TestFusion.Data\TestFusion.Data.csproj" />
 		<ProjectReference Include="..\TestFusion.Services\TestFusion.Services.csproj" />
 		<ProjectReference Include="..\TestFusion.Web\TestFusion.Web.csproj" />
+		<ProjectReference Include="..\TestFusion.Worker\TestFusion.Worker.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="..\TestFusion.Services\appsettings.json"
+		<Content Include="..\TestFusion.Worker\appsettings.json"
 				 Link="appsettings.json"
 				 CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
