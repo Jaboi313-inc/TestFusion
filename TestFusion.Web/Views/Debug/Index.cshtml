@@ -498,10 +498,8 @@
                                     <td>@report.InjectorSerialNumber</td>
                                     <td class="debug-json-column">
 
-                                        <button type="button" class="debug-json-toggle" data-json-toggle data-target="@jsonRowId" aria-expanded="false">
-
-                                            <span class="debug-json-toggle-icon">▶</span>
-
+                                        <button type="button" class="debug-json-toggle" data-json-toggle data-target="@jsonRowId" aria-expanded="false" data-symbol-collapsed="@Localizer["SymbolTriangleRight"]" data-symbol-expanded="@Localizer["SymbolTriangleDown"]">
+                                            <span class="debug-json-toggle-icon">@Localizer["SymbolTriangleRight"]</span>
                                             <span>
                                                 @Localizer["DebugViewJson"]
                                             </span>
