@@ -13,12 +13,36 @@ document.addEventListener("DOMContentLoaded", function () {
         const getFormState = () => new URLSearchParams(new FormData(form)).toString();
         const initialState = getFormState();
 
+        const injectorColumns = Array.from(form.querySelectorAll('.settings-injector-columns input[type="checkbox"]'));
+        const injectorValidation = document.getElementById("injector-overview-validation");
+        let hasInjectorColumnError = false;
+
+        function validateInjectorColumns() {
+            const isValid = injectorColumns.length === 0 || injectorColumns.some(input => input.checked);
+
+            if (injectorValidation && (!isValid || hasInjectorColumnError)) {
+                injectorValidation.textContent = isValid ? "" : injectorValidation.dataset.invalidMessage;
+                injectorValidation.classList.toggle("field-validation-valid", isValid);
+                injectorValidation.classList.toggle("field-validation-error", !isValid);
+            }
+
+            hasInjectorColumnError = !isValid;
+            return isValid;
+        }
+
         function updateSaveButton() {
-            saveButton.disabled = getFormState() === initialState;
+            const isValid = validateInjectorColumns();
+            saveButton.disabled = !isValid || getFormState() === initialState;
         }
 
         form.addEventListener("input", updateSaveButton);
         form.addEventListener("change", updateSaveButton);
+        form.addEventListener("submit", function (event) {
+            if (event.submitter?.formNoValidate) { return; }
+            if (!validateInjectorColumns()) { event.preventDefault(); updateSaveButton(); }
+        });
+
+        updateSaveButton();
     }
 
     if (message) {

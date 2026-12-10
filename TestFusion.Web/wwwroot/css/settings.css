@@ -971,3 +971,17 @@
         border-radius: 4px;
         background: #fff;
     }
+
+.settings-injector-columns { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); 
+    gap: 8px 18px; }
+
+
+.settings-validation.field-validation-valid {
+    display: none;
+}
+
+.settings-validation.field-validation-error {
+    display: block;
+}

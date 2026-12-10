@@ -9,6 +9,7 @@ public static class SettingsValidationHelper {
         var resultLimitError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
         if (resultLimitError != null) { errors[nameof(model.ResultLimitSettings)] = resultLimitError; }
         if (model.PdfMaxInjectorsPerPage is < ApplicationSettings.MinPdfInjectorsPerPage or > ApplicationSettings.MaxPdfInjectorsPerPage) { errors[nameof(model.PdfMaxInjectorsPerPage)] = "SettingsPdfMaxInjectorsPerPageRangeError"; }
+        if (model.InjectorOverview == null || !model.InjectorOverview.IsValid()) { errors[nameof(model.InjectorOverview)] = "SettingsInjectorOverviewInvalid"; }
         return errors;
     }
 

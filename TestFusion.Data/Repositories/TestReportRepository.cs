@@ -7,7 +7,7 @@ namespace TestFusion.Data.Repositories;
 
 public class TestReportRepository(AppDbContext db, ITimeZoneService timeZoneService) : ITestReportRepository {
     public Task<int> CountAsync() => db.TestReports.CountAsync();
-    public Task<ReportListSettingsSnapshot?> GetSettingsSnapshotAsync() => db.ApplicationSettings.AsNoTracking().Where(x => x.Id == 1).Select(x => new ReportListSettingsSnapshot(x.ResultLimitSettingsJson, x.SamePartNumberGroupGapMinutes)).FirstOrDefaultAsync();
+    public Task<ReportListSettingsSnapshot?> GetSettingsSnapshotAsync() => db.ApplicationSettings.AsNoTracking().Where(x => x.Id == 1).Select(x => new ReportListSettingsSnapshot(x.ResultLimitSettingsJson, x.SamePartNumberGroupGapMinutes, x.InjectorOverviewSettingsJson)).FirstOrDefaultAsync();
 
     public Task<List<TestReportModel>> GetReportsAsync(TestReportFilter filter, int limit = 0) {
         IQueryable<TestReportModel> query = db.TestReports.AsNoTracking().ApplyFilters(filter, timeZoneService).OrderByDescending(x => x.TimeOffTesting);

@@ -1,4 +1,5 @@
 @using TestFusion.Core.Helpers
+@using TestFusion.Core.Enums
 @using System.Globalization
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
@@ -92,6 +93,9 @@
 
     var timeGroupById = TestSelectionWindow.BuildTimeGroups(Model, samePartNumberGroupGapMinutes);
     var partNumberSortRanks = TestFusion.Core.Helpers.PartNumberComparer.BuildSortRanks(Model);
+    var overview = ViewBag.InjectorOverview as InjectorOverviewSettings ?? new InjectorOverviewSettings();
+    var columns = overview.GetVisibleColumns();
+
 
 }
 
@@ -125,6 +129,7 @@
 
 <div id="home-js-config"
      hidden
+     data-action-mode="@overview.ActionMode"
      data-has-applied-filters="@hasActiveFilters.ToString().ToLowerInvariant()"
      data-clear-filters-url="@clearFiltersUrl"
      data-different-part-number-message="@differentPartNumberMessage">
@@ -132,7 +137,7 @@
 
 
 
-<form asp-controller="Analysis"
+<form id="injector-analysis-form" asp-controller="Analysis"
       asp-action="Generate"
       method="post">
 
@@ -196,7 +201,7 @@
         </div>
 
 
-        <div class="top-bar-right">
+        <div class="top-bar-right" id="original-selection-actions">
 
             <button type="button"
                     id="clear-selected"
@@ -482,6 +487,7 @@
 
     <div class="list"
          id="test-results-list"
+         style="--injector-column-count: @columns.Count"
          data-symbol-sort-neutral="@Localizer["SymbolArrowUpDown"]"
          data-symbol-sort-ascending="@Localizer["SymbolTriangleUp"]"
          data-symbol-sort-descending="@Localizer["SymbolTriangleDown"]">
@@ -500,72 +506,15 @@
             </span>
 
 
-            <span>
-
-                <button type="button"
-                        class="sort-button"
-                        data-sort="partnumber">
-
-                    @Localizer["InjectorPartNumber"]
-
-                    <span class="sort-indicator">
-                        @Localizer["SymbolArrowUpDown"]
-                    </span>
-
-                </button>
-
-            </span>
-
-
-            <span>
-
-                <button type="button"
-                        class="sort-button"
-                        data-sort="brand">
-
-                    @Localizer["InjectorBrand"]
-
-                    <span class="sort-indicator">
-                        @Localizer["SymbolArrowUpDown"]
-                    </span>
-
-                </button>
-
-            </span>
-
-
-            <span>
-
-                <button type="button"
-                        class="sort-button"
-                        data-sort="type">
-
-                    @Localizer["InjectorType"]
-
-                    <span class="sort-indicator">
-                        @Localizer["SymbolArrowUpDown"]
-                    </span>
-
-                </button>
-
-            </span>
-
-
-            <span>
-
-                <button type="button"
-                        class="sort-button"
-                        data-sort="datetime">
-
-                    @Localizer["InjectorDateTime"]
-
-                    <span class="sort-indicator">
-                        @Localizer["SymbolArrowUpDown"]
-                    </span>
-
-                </button>
-
-            </span>
+            @foreach (var column in columns)
+            {
+                <span>
+                    <button type="button" class="sort-button" data-sort="@column.Key">
+                        @Localizer[column.LabelKey]
+                        <span class="sort-indicator">@Localizer["SymbolArrowUpDown"]</span>
+                    </button>
+                </span>
+            }
 
         </div>
 
@@ -640,21 +589,10 @@
                 </span>
 
 
-                <span>
-                    @item.PartNumber
-                </span>
-
-                <span>
-                    @item.PartBrand
-                </span>
-
-                <span>
-                    @item.PartType
-                </span>
-
-                <span>
-                    @TimeZoneService.FormatForUser(item.TimeOffTesting, "dd-MM-yyyy HH:mm")
-                </span>
+                @foreach (var column in columns)
+                {
+                    <span class="injector-column-value" data-column="@column.Key">@(column.GetDisplayValue(item, date => TimeZoneService.FormatForUser(date, "dd-MM-yyyy HH:mm")))</span>
+                }
 
             </div>
         }
@@ -663,7 +601,27 @@
 
 </form>
 
-
+@if (overview.ActionMode != InjectorActionMode.Disabled)
+{
+    <aside id="injector-selection-panel" class="injector-selection-panel" data-mode="@overview.ActionMode" aria-label="@Localizer["InjectorSelectionTitle"]" hidden>
+        <div class="injector-panel-heading">
+            <span><strong>@Localizer["InjectorSelectionTitle"]</strong> (<span id="injector-selection-count" aria-live="polite">0</span>)</span>
+            @if (overview.ActionMode == InjectorActionMode.Draggable)
+            {
+                <span id="injector-drag-handle" class="injector-drag-handle" title="@Localizer["InjectorDragHint"]" aria-hidden="true">@Localizer["SymbolDragHandle"]</span>
+                <button type="button" id="injector-reset-position" class="injector-panel-reset">@Localizer["InjectorResetPosition"]</button>
+            }
+        </div>
+        @if (overview.ActionMode == InjectorActionMode.SelectionSidebar)
+        {
+            <ul id="injector-selected-list" class="injector-selected-list" data-remove-label="@Localizer["InjectorRemoveSelection"]" data-remove-symbol="@Localizer["SymbolCross"]"></ul>
+        }
+        <div class="injector-panel-actions">
+            <button type="button" id="panel-clear-selected" class="btn">@Localizer["ButtonClearSelected"]</button>
+            <button type="button" id="panel-generate-analysis" class="btn">@Localizer["ButtonGenerateAnalysis"]</button>
+        </div>
+    </aside>
+}
 
 @section Scripts {
     <script src="~/js/home.js" asp-append-version="true"></script>

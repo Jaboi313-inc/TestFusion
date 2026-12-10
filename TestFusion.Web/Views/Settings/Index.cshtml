@@ -98,6 +98,10 @@
                         @Localizer["SettingsSectionPdfExport"]
                     </a>
 
+                    <a href="#settings-injector-overview" class="settings-navigation-main">
+                        @Localizer["SettingsInjectorOverview"]
+                    </a>
+
                     <a href="#settings-result-limits"
                        class="settings-navigation-main">
                         @Localizer["SettingsSectionResultLimits"]
@@ -386,6 +390,41 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </section>
+
+                <section id="settings-injector-overview" class="settings-section">
+                    <div class="settings-section-header">
+                        <h2>@Localizer["SettingsInjectorOverview"]</h2>
+                        <p>@Localizer["SettingsInjectorOverviewDescription"]</p>
+                    </div>
+                    <div class="settings-section-content">
+                        <div class="settings-field">
+                            <label asp-for="InjectorOverview.ActionMode">@Localizer["SettingsInjectorActionMode"]</label>
+                            <select asp-for="InjectorOverview.ActionMode" class="form-select">
+                                <option value="Disabled">@Localizer["InjectorActionModeDisabled"]</option>
+                                <option value="StickyTop">@Localizer["InjectorActionModeStickyTop"]</option>
+                                <option value="FloatingBottom">@Localizer["InjectorActionModeFloatingBottom"]</option>
+                                <option value="Draggable">@Localizer["InjectorActionModeDraggable"]</option>
+                                <option value="SelectionSidebar">@Localizer["InjectorActionModeSelectionSidebar"]</option>
+                            </select>
+                            <small>@Localizer["SettingsInjectorActionModeDescription"]</small>
+                        </div>
+                        <h3>@Localizer["SettingsInjectorColumns"]</h3>
+                        <p>@Localizer["SettingsInjectorColumnsDescription"]</p>
+                        <div class="settings-injector-columns">
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowPartNumber" /><span><strong>@Localizer["InjectorPartNumber"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowBrand" /><span><strong>@Localizer["InjectorBrand"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowType" /><span><strong>@Localizer["InjectorType"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowDateTime" /><span><strong>@Localizer["InjectorDateTime"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowSerialNumber" /><span><strong>@Localizer["InjectorSerialNumber"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowCustomerName" /><span><strong>@Localizer["CustomerName"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowCustomerPhone" /><span><strong>@Localizer["CustomerPhoneNumber"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowCustomerMail" /><span><strong>@Localizer["CustomerMail"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowCustomerNotes" /><span><strong>@Localizer["CustomerNote"]</strong></span></label>
+                            <label class="settings-checkbox"><input asp-for="InjectorOverview.ShowTestNotes" /><span><strong>@Localizer["TestNote"]</strong></span></label>
+                        </div>
+                        <span asp-validation-for="InjectorOverview" class="settings-validation" id="injector-overview-validation" data-invalid-message="@Localizer["SettingsInjectorOverviewInvalid"]" aria-live="polite"></span>
                     </div>
                 </section>
 

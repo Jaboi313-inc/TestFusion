@@ -25,6 +25,7 @@ public class SettingsViewModel {
 
     public int SamePartNumberGroupGapValue { get; set; } = 7;
     public TestSelectionTimeUnit SamePartNumberGroupGapUnit { get; set; } = TestSelectionTimeUnit.Days;
+    public InjectorOverviewSettings InjectorOverview { get; set; } = new();
     public ResultLimitSettings ResultLimitSettings { get; set; } = ResultLimitSettings.CreateDefault();
     public int CurrentTestReportCount { get; set; }
     public Dictionary<string, PageNavigationSettings> NavigationPages { get; set; } = [];

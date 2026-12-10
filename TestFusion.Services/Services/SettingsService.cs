@@ -48,6 +48,9 @@ public class SettingsService : ISettingsService {
         var selectionWindowMinutes = (int)TestSelectionWindow.ToMinutes(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit);
         LogSettingChange("Same part number selection window (minutes)", settings.SamePartNumberGroupGapMinutes, selectionWindowMinutes);
 
+        var previousOverview = InjectorOverviewSettings.FromJson(settings.InjectorOverviewSettingsJson);
+        LogSettingChange("Injector action mode", previousOverview.ActionMode, model.InjectorOverview.ActionMode);
+        if (!previousOverview.GetVisibleColumns().SequenceEqual(model.InjectorOverview.GetVisibleColumns())) { _logger.LogInformation("Visible injector columns changed"); }
         SettingsMapper.ApplyGeneralSettings(settings, model, selectionWindowMinutes);
 
         var updatedResultLimitSettingsJson = ResultLimitSettings.ToJson(model.ResultLimitSettings);

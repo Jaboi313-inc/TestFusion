@@ -28,12 +28,110 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentSortDirection = "asc";
 
     const originalRows = Array.from(testResultsList.querySelectorAll(".data-row"));
+    const selectionPanel = document.getElementById("injector-selection-panel");
+    const originalActions = document.getElementById("original-selection-actions");
+    const panelCount = document.getElementById("injector-selection-count");
+    const panelClear = document.getElementById("panel-clear-selected");
+    const panelGenerate = document.getElementById("panel-generate-analysis");
+    const selectedList = document.getElementById("injector-selected-list");
+    const dragHandle = document.getElementById("injector-drag-handle");
+    const resetPosition = document.getElementById("injector-reset-position");
+    const positionKey = "TestFusion.InjectorPanelPosition";
+    let dragPosition = null;
+    let drag = null;
+    try { dragPosition = JSON.parse(localStorage.getItem(positionKey) || "null"); } catch { }
+
+    function updatePanelVisibility() {
+        if (!selectionPanel || !originalActions) { return; }
+        const hasSelection = getCheckboxesInCurrentOrder().some(checkbox => checkbox.checked);
+        const rect = originalActions.getBoundingClientRect();
+        const navBottom = document.querySelector(".nav-bar")?.getBoundingClientRect().bottom ?? 0;
+        selectionPanel.style.setProperty("--injector-navbar-height", `${Math.max(0, navBottom)}px`);
+        const originalsVisible = rect.top >= navBottom && rect.bottom <= window.innerHeight && rect.left >= 0 && rect.right <= window.innerWidth;
+        selectionPanel.hidden = !hasSelection || (selectionPanel.dataset.mode !== "SelectionSidebar" && originalsVisible);
+        if (!selectionPanel.hidden && selectionPanel.dataset.mode === "Draggable") { applyDragPosition(); }
+    }
+
+    function updateSelectionPanel() {
+        if (!selectionPanel) { return; }
+        const selected = getCheckboxesInCurrentOrder().filter(checkbox => checkbox.checked);
+        panelCount.textContent = selected.length;
+        panelClear.disabled = clearSelectedButton.disabled;
+        panelGenerate.disabled = generateAnalysisButton.disabled;
+        if (selectedList) {
+            const focusedId = document.activeElement?.dataset?.removeId;
+            selectedList.replaceChildren();
+            selected.forEach((checkbox, index) => {
+                const li = document.createElement("li");
+                const label = document.createElement("span");
+                const row = checkbox.closest(".data-row");
+                const cells = Array.from(row.querySelectorAll(".injector-column-value"));
+                const identifiers = cells.filter(cell => ["partnumber", "serialnumber", "datetime", "brand", "type"].includes(cell.dataset.column));
+                const values = (identifiers.length ? identifiers : cells).map(cell => cell.textContent.trim()).filter(Boolean);
+                label.textContent = `${index + 1}. ${values.join(" · ") || checkbox.value}`;
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.dataset.removeId = checkbox.value;
+                remove.textContent = selectedList.dataset.removeSymbol;
+                remove.setAttribute("aria-label", `${selectedList.dataset.removeLabel}: ${label.textContent}`);
+                remove.addEventListener("click", () => { checkbox.checked = false; updateSelection(); });
+                li.append(label, remove);
+                selectedList.append(li);
+                if (focusedId === checkbox.value) { remove.focus(); }
+            });
+        }
+        updatePanelVisibility();
+    }
+
+    function applyDragPosition() {
+        if (!selectionPanel || !dragPosition || !Number.isFinite(dragPosition.x) || !Number.isFinite(dragPosition.y)) { return; }
+        const navBottom = Math.max(0, document.querySelector(".nav-bar")?.getBoundingClientRect().bottom ?? 0);
+        const x = Math.max(8, Math.min(dragPosition.x, window.innerWidth - selectionPanel.offsetWidth - 8));
+        const y = Math.max(navBottom + 8, Math.min(dragPosition.y, window.innerHeight - selectionPanel.offsetHeight - 8));
+        Object.assign(selectionPanel.style, { left: `${x}px`, top: `${y}px`, bottom: "auto", transform: "none" });
+    }
+
+    panelClear?.addEventListener("click", () => clearSelectedButton.click());
+    panelGenerate?.addEventListener("click", () => generateAnalysisButton.click());
+    window.addEventListener("scroll", updatePanelVisibility, { passive: true });
+    window.addEventListener("resize", updatePanelVisibility);
+    if (originalActions && typeof IntersectionObserver !== "undefined") { new IntersectionObserver(updatePanelVisibility, { threshold: [0, 1] }).observe(originalActions); }
+    dragHandle?.addEventListener("pointerdown", event => {
+        if (event.button !== 0) { return; }
+        const rect = selectionPanel.getBoundingClientRect();
+        drag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        dragHandle.setPointerCapture(event.pointerId);
+    });
+    dragHandle?.addEventListener("pointermove", event => {
+        if (!drag) { return; }
+        dragPosition = { x: event.clientX - drag.x, y: event.clientY - drag.y };
+        applyDragPosition();
+    });
+    function finishDrag() {
+        if (!drag) { return; }
+        drag = null;
+        try { localStorage.setItem(positionKey, JSON.stringify(dragPosition)); } catch { }
+    }
+    dragHandle?.addEventListener("pointerup", finishDrag);
+    dragHandle?.addEventListener("pointercancel", finishDrag);
+    dragHandle?.addEventListener("lostpointercapture", finishDrag);
+    resetPosition?.addEventListener("click", () => {
+        dragPosition = null;
+        selectionPanel.removeAttribute("style");
+        updatePanelVisibility();
+        try { localStorage.removeItem(positionKey); } catch { }
+    });
 
     function getCheckboxesInCurrentOrder() {
         return Array.from(document.querySelectorAll('input[type="checkbox"][name="selectedIds"]'));
     }
 
     function updateSelection() {
+        updateSelectionState();
+        updateSelectionPanel();
+    }
+
+    function updateSelectionState() {
         const currentCheckboxes = getCheckboxesInCurrentOrder();
         const selected = currentCheckboxes.filter(checkbox => checkbox.checked);
 
@@ -217,8 +315,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 comparison = Number(a.dataset.partnumberRank) - Number(b.dataset.partnumberRank);
             }
             else {
-                const valueA = a.dataset[column] ?? "";
-                const valueB = b.dataset[column] ?? "";
+                const valueA = a.querySelector(`[data-column="${column}"]`)?.textContent ?? a.dataset[column] ?? "";
+                const valueB = b.querySelector(`[data-column="${column}"]`)?.textContent ?? b.dataset[column] ?? "";
 
                 comparison = valueA.localeCompare(valueB, undefined, {
                     numeric: true,

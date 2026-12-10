@@ -1,4 +1,4 @@
-﻿#top-bar {
+#top-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -43,7 +43,7 @@
 
 .list-row {
     display: grid;
-    grid-template-columns: 300px 1fr 1fr 1fr 1fr;
+    grid-template-columns: 300px repeat(var(--injector-column-count, 4), minmax(145px, 1fr));
     column-gap: 25px;
     align-items: center;
     padding: 10px;
@@ -302,4 +302,162 @@
     .filter-group-fields-4 {
         grid-template-columns: 1fr;
     }
+}
+
+#test-results-list {
+    min-width: calc(320px + var(--injector-column-count, 4) * 170px);
+}
+
+.injector-column-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.injector-selection-panel[hidden] {
+    display: none !important;
+}
+
+.injector-selection-panel {
+    position: fixed;
+    z-index: 1900;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid #b6d7bd;
+    border-radius: 8px;
+    background: #f7fbf7;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - var(--injector-navbar-height, 84px) - 32px);
+    overflow: auto;
+}
+
+    .injector-selection-panel[data-mode="StickyTop"] {
+        top: calc(var(--injector-navbar-height, 84px) + 10px);
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .injector-selection-panel[data-mode="FloatingBottom"], .injector-selection-panel[data-mode="Draggable"] {
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .injector-selection-panel[data-mode="SelectionSidebar"] {
+        top: calc(var(--injector-navbar-height, 84px) + 10px);
+        right: 16px;
+        width: 760px;
+        max-width: calc(100vw - 32px);
+        max-height: min(45dvh, calc(100dvh - var(--injector-navbar-height, 84px) - 24px));
+        overflow: hidden;
+    }
+
+        .injector-selection-panel[data-mode="SelectionSidebar"] .injector-panel-heading,
+        .injector-selection-panel[data-mode="SelectionSidebar"] .injector-panel-actions {
+            flex-shrink: 0;
+        }
+
+        .injector-selection-panel[data-mode="SelectionSidebar"] .injector-panel-actions {
+            justify-content: flex-end;
+        }
+
+            .injector-selection-panel[data-mode="SelectionSidebar"] .injector-panel-actions .btn {
+                flex: 0 0 auto;
+            }
+
+        .injector-selection-panel[data-mode="SelectionSidebar"] .injector-selected-list {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+.injector-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.injector-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+    .injector-panel-actions .btn {
+        flex: 1 1 auto;
+        margin: 0;
+    }
+
+.injector-drag-handle {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    font-size: 1.4rem;
+    padding: 0 8px;
+}
+
+    .injector-drag-handle:active {
+        cursor: grabbing;
+    }
+
+.injector-panel-reset {
+    border: 0;
+    background: transparent;
+    text-decoration: underline;
+    cursor: pointer;
+    color: #087c3d;
+    font: inherit;
+}
+
+.injector-selected-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    overflow: auto;
+    min-height: 0;
+}
+
+    .injector-selected-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 0;
+        border-top: 1px solid #d8d8d8;
+    }
+
+        .injector-selected-list li span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+    .injector-selected-list button {
+        flex-shrink: 0;
+        cursor: pointer;
+        color: #a71d2a;
+        background: white;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 5px 9px;
+    }
+
+@media (max-width: 600px) {
+    .injector-selection-panel[data-mode="FloatingBottom"], .injector-selection-panel[data-mode="Draggable"] {
+        bottom: 76px;
+    }
+
+    .injector-selection-panel[data-mode="SelectionSidebar"] {
+        right: 12px;
+        max-width: calc(100vw - 24px);
+        max-height: min(55dvh, calc(100dvh - var(--injector-navbar-height, 84px) - 24px));
+    }
+
+        .injector-selection-panel[data-mode="SelectionSidebar"] .injector-panel-actions .btn {
+            flex: 1 1 auto;
+        }
 }

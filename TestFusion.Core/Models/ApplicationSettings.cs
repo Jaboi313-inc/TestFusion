@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 using TestFusion.Core.Enums;
 
 namespace TestFusion.Core.Models;
@@ -46,6 +46,9 @@ public class ApplicationSettings {
     [Column(TypeName = "jsonb")]
     public string? ResultLimitSettingsJson { get; set; }
 
+    [Column(TypeName = "jsonb")]
+    public string? InjectorOverviewSettingsJson { get; set; }
+
     public string? CarbonXEmailEncrypted { get; set; }
     public string? CarbonXPasswordEncrypted { get; set; }
 
@@ -65,6 +68,7 @@ public class ApplicationSettings {
         PdfMaxInjectorsPerPage = DefaultPdfMaxInjectorsPerPage;
         SamePartNumberGroupGapMinutes = DefaultSamePartNumberGroupGapMinutes;
         PageNavigationSettingsJson = null;
+        InjectorOverviewSettingsJson = null;
         ResultLimitSettingsJson = ResultLimitSettings.ToJson(ResultLimitSettings.CreateDefault());
     }
 }

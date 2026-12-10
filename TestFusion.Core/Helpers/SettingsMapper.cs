@@ -23,6 +23,7 @@ public static class SettingsMapper {
             SamePartNumberGroupGapValue = selectionWindow.Value,
             SamePartNumberGroupGapUnit = selectionWindow.Unit,
             NavigationPages = GetNavigationPages(settings),
+            InjectorOverview = InjectorOverviewSettings.FromJson(settings.InjectorOverviewSettingsJson),
             ResultLimitSettings = ResultLimitSettings.FromJson(settings.ResultLimitSettingsJson),
             CurrentTestReportCount = currentTestReportCount,
             CarbonXEmail = carbonXEmail,
@@ -44,5 +45,6 @@ public static class SettingsMapper {
         settings.PdfDefaultLayoutMode = model.PdfDefaultLayoutMode;
         settings.PdfMaxInjectorsPerPage = model.PdfMaxInjectorsPerPage;
         settings.SamePartNumberGroupGapMinutes = selectionWindowMinutes;
+        settings.InjectorOverviewSettingsJson = model.InjectorOverview.ToJson();
     }
 }

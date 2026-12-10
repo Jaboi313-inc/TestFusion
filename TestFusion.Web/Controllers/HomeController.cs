@@ -61,6 +61,7 @@ public class HomeController : Controller {
         ViewBag.TotalCount = result.TotalCount;
         ViewBag.HasActiveFilters = result.HasActiveFilters;
         ViewBag.SamePartNumberGroupGapMinutes = result.SamePartNumberGroupGapMinutes;
+        ViewBag.InjectorOverview = result.InjectorOverview;
         return View(result.Reports);
     }
 
