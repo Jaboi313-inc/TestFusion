@@ -12,15 +12,11 @@ namespace TestFusion.Services.Services;
 
 public static class TestOverviewService {
     public static List<DebugUniqueTestRow> BuildUniqueTestOverview(IEnumerable<string> reports, IStringLocalizer<SharedResource> localizer) {
-        var observedTests = reports
-            .Select(x => JsonSerializer.Deserialize<TestResultModel>(x))
-            .OfType<TestResultModel>()
-            .SelectMany(report => report.Tests.Select(test => new {
-                TestName = NormalizeTestName(test.TestName),
-                PartBrand = report.PartBrand?.Trim() ?? string.Empty,
-                ExistsInDatabase = true
-            }))
-            .Where(x => !string.IsNullOrWhiteSpace(x.TestName));
+        var observedTests = GetObservedTests(reports).Select(test => new {
+            test.TestName,
+            test.PartBrand,
+            ExistsInDatabase = true
+        });
 
         var knownTests = TestDescriptionResolver.GetKnownTests().Select(test => new {
             TestName = test.TestName,
@@ -50,10 +46,28 @@ public static class TestOverviewService {
             .ToList();
     }
 
-    public static List<DebugDescriptionResourceRow> BuildDescriptionResourceOverview(IStringLocalizer<SharedResource> localizer, Action<string>? onMissingCulture = null) {
+    private static IEnumerable<(string TestName, string PartBrand)> GetObservedTests(IEnumerable<string> reports) {
+        return reports
+            .Select(x => JsonSerializer.Deserialize<TestResultModel>(x))
+            .OfType<TestResultModel>()
+            .SelectMany(report => report.Tests.Select(test => (
+                TestName: NormalizeTestName(test.TestName),
+                PartBrand: report.PartBrand?.Trim() ?? string.Empty)))
+            .Where(x => !string.IsNullOrWhiteSpace(x.TestName))
+            .Distinct();
+    }
+
+    public static List<DebugDescriptionResourceRow> BuildDescriptionResourceOverview(IEnumerable<string> reports, IStringLocalizer<SharedResource> localizer, Action<string>? onMissingCulture = null) {
         var dutch = GetDescriptionResources(localizer, "nl-NL", onMissingCulture);
         var english = GetDescriptionResources(localizer, "en-US", onMissingCulture);
+        var observedMappings = GetObservedTests(reports)
+            .Select(test => (test.TestName, ResourceKey: TestDescriptionResolver.GetDescriptionKey(test.TestName, test.PartBrand)))
+            .Where(x => x.ResourceKey != null)
+            .Select(x => (x.TestName, ResourceKey: x.ResourceKey!));
+
         var mappings = TestDescriptionResolver.GetKnownDescriptionMappings()
+            .Select(x => (x.TestName, x.ResourceKey))
+            .Concat(observedMappings)
             .GroupBy(x => x.ResourceKey, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Select(x => x.TestName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.Ordinal);
 

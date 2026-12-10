@@ -870,6 +870,18 @@
 	<data name="TestDescriptionIVM" xml:space="preserve">
     <value>Injector volume measurement test for full load, part load, emissions, low load and pre/post injection</value>
   </data>
+	<data name="TestDescriptionIVMVL" xml:space="preserve">
+    <value>Full load injection measurement test</value>
+  </data>
+	<data name="TestDescriptionIVMEMTL" xml:space="preserve">
+    <value>Part load / emissions injection measurement test</value>
+  </data>
+	<data name="TestDescriptionIVMLL" xml:space="preserve">
+    <value>Low load / idle speed injection measurement test</value>
+  </data>
+	<data name="TestDescriptionIVMVE" xml:space="preserve">
+    <value>Pre / post injection measurement test</value>
+  </data>
 	<data name="TestDescriptionIVMADF" xml:space="preserve">
     <value>Injector volume measurement performance ramp using multiple test points and pressure points</value>
   </data>

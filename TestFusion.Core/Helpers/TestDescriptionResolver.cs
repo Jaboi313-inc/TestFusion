@@ -11,7 +11,21 @@ public static class TestDescriptionResolver {
         ("MIM", "TestDescriptionMIM"),
         ("aNOP", "TestDescriptionANOP"),
         ("LKT", "TestDescriptionLKT"),
+        ("iVM-VL", "TestDescriptionIVMVL"),
+        ("iVM-EM", "TestDescriptionIVMEMTL"),
+        ("iVM-LL", "TestDescriptionIVMLL"),
+        ("iVM-VE", "TestDescriptionIVMVE"),
         ("iVM", "TestDescriptionIVM")
+    ];
+
+    private static readonly (string Code, string Key)[] DescriptionAliases = [
+        ("iVM VL", "TestDescriptionIVMVL"),
+        ("iVM EM", "TestDescriptionIVMEMTL"),
+        ("iVM TL", "TestDescriptionIVMEMTL"),
+        ("iVM-TL", "TestDescriptionIVMEMTL"),
+        ("iVM LL", "TestDescriptionIVMLL"),
+        ("iVM VE", "TestDescriptionIVMVE"),
+        ("iVM-ST", "TestDescriptionIVM")
     ];
 
     private static readonly Dictionary<string, string> DensoDescriptions = new(StringComparer.OrdinalIgnoreCase) {
@@ -68,6 +82,10 @@ public static class TestDescriptionResolver {
     }
 
     private static string? GetGeneralDescriptionKey(string testName) {
+        foreach (var alias in DescriptionAliases) {
+            if (IsCode(testName, alias.Code)) return alias.Key;
+        }
+
         foreach (var description in GeneralDescriptions) {
             if (IsCode(testName, description.Code)) return description.Key;
         }

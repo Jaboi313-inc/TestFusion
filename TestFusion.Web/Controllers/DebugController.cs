@@ -65,16 +65,16 @@ public class DebugController : Controller {
     }
 
     [HttpGet]
-    public IActionResult DownloadDescriptionResources() {
-        var resources = _overview.BuildDescriptionResourceOverview();
+    public async Task<IActionResult> DownloadDescriptionResources() {
+        var resources = await _overview.GetDescriptionResourceOverviewAsync();
         var data = TestOverviewService.CreateDescriptionResourcesExport(resources);
         _logger.LogInformation("Exported {ResourceCount} description resources as JSON", resources.Count);
         return DownloadTestsJson(data, "description-resources.json");
     }
 
     [HttpGet]
-    public IActionResult DownloadDescriptionResourcesPdf() {
-        var resources = _overview.BuildDescriptionResourceOverview();
+    public async Task<IActionResult> DownloadDescriptionResourcesPdf() {
+        var resources = await _overview.GetDescriptionResourceOverviewAsync();
         var pdf = PDFService.GenerateDescriptionResources(resources, _localizer);
         var fileName = $"description-resources-{DateTime.Now:yyyy-MM-dd-HHmm}.pdf";
 

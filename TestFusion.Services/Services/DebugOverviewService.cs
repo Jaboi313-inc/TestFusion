@@ -12,12 +12,13 @@ public class DebugOverviewService(ITestReportRepository repository, ISettingsSer
     public async Task<DebugViewModel> GetOverviewAsync(string? id = null, bool missingOnly = false, bool notSeenOnly = false, string? logDirectory = null) {
         var testReports = await repository.GetReportsAsync(new TestReportFilter());
 
+        var reports = testReports.Where(x => !x.Id.StartsWith("FAKE-", StringComparison.OrdinalIgnoreCase)).Select(x => x.Json).ToList();
         var settings = await settingsService.GetForEditAsync();
 
         var viewModel = new DebugViewModel {
             TestReports = testReports,
-            UniqueTests = BuildUniqueTestOverview(testReports.Where(x => !x.Id.StartsWith("FAKE-", StringComparison.OrdinalIgnoreCase)).Select(x => x.Json)),
-            DescriptionResources = BuildDescriptionResourceOverview(),
+            UniqueTests = BuildUniqueTestOverview(reports),
+            DescriptionResources = BuildDescriptionResourceOverview(reports),
             MissingOnly = missingOnly,
             NotSeenOnly = notSeenOnly,
             JsonId = id?.Trim() ?? string.Empty,
@@ -39,7 +40,8 @@ public class DebugOverviewService(ITestReportRepository repository, ISettingsSer
 
     public async Task<List<DebugUniqueTestRow>> GetUniqueTestOverviewAsync() => BuildUniqueTestOverview(await repository.GetStoredJsonAsync());
     public List<DebugUniqueTestRow> BuildUniqueTestOverview(IEnumerable<string> reports) => TestOverviewService.BuildUniqueTestOverview(reports, localizer);
-    public List<DebugDescriptionResourceRow> BuildDescriptionResourceOverview() => TestOverviewService.BuildDescriptionResourceOverview(localizer, culture => logger.LogWarning("No description resources found for culture {Culture}", culture));
+    public async Task<List<DebugDescriptionResourceRow>> GetDescriptionResourceOverviewAsync() => BuildDescriptionResourceOverview(await repository.GetStoredJsonAsync());
+    public List<DebugDescriptionResourceRow> BuildDescriptionResourceOverview(IEnumerable<string> reports) => TestOverviewService.BuildDescriptionResourceOverview(reports, localizer, culture => logger.LogWarning("No description resources found for culture {Culture}", culture));
 
     public async Task<TestResultModel> CreateFakeTestReportAsync() {
         var reports = await repository.GetStoredJsonAsync();
