@@ -97,8 +97,8 @@
         cursor: pointer;
     }
 
-        .analysis-pdf-test-selector > summary::-webkit-details-marker {
-            display: none;
+        .analysis-pdf-test-selector > summary::marker {
+            content: "";
         }
 
         .analysis-pdf-test-selector > summary::after {
@@ -383,8 +383,8 @@
         cursor: pointer;
     }
 
-        .analysis-validation-details summary::-webkit-details-marker {
-            display: none;
+        .analysis-validation-details summary::marker {
+            content: "";
         }
 
 .analysis-validation-details-panel {
