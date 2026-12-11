@@ -1,4 +1,6 @@
-using Microsoft.AspNetCore.DataProtection;
+using TestFusion.Services.Extensions;
+using TestFusion.Data.Extensions;
+using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -7,10 +9,7 @@ using Serilog;
 using Serilog.Formatting.Compact;
 using System.Globalization;
 using TestFusion.Core;
-using TestFusion.Core.Interfaces;
-using TestFusion.Data;
 using TestFusion.Services.Models;
-using TestFusion.Services.Services;
 using TestFusion.Web.Data;
 using TestFusion.Web.Middleware;
 
@@ -56,26 +55,15 @@ var postgresConnection = builder.Configuration.GetConnectionString("PostGresConn
     ?? throw new InvalidOperationException("Connection string 'PostGresConnection' not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(postgresConnection));
+builder.Services.AddTestFusionData(postgresConnection);
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-builder.Services.AddMemoryCache();
-
-builder.Services
-    .AddDataProtection()
-    .SetApplicationName("TestFusion")
-    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
-
-builder.Services.AddScoped<ISecretProtector, SecretProtector>();
-builder.Services.AddScoped<ISettingsService, SettingsService>();
+builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
+builder.Services.AddTestFusionSynchronization(builder.Configuration);
 
 builder.Services.AddDefaultIdentity<IdentityUser>(options => {
     options.SignIn.RequireConfirmedAccount = true;
 }).AddEntityFrameworkStores<ApplicationDbContext>();
-
-builder.Services.AddLocalization(options => {
-    options.ResourcesPath = "Resources";
-});
 
 builder.Services
     .AddControllersWithViews()
@@ -85,15 +73,6 @@ builder.Services
     });
 
 builder.Services.AddRazorPages();
-
-builder.Services.AddSingleton<ITimeZoneService, TimeZoneService>();
-builder.Services.AddSingleton<JSONService>();
-builder.Services.AddSingleton<IPlaywright, PlaywrightService>();
-builder.Services.AddScoped<ISyncService, SyncService>();
-
-builder.Services.Configure<SiteSettings>(builder.Configuration.GetSection("SiteSettings"));
-builder.Services.Configure<Intervals>(builder.Configuration.GetSection("Intervals"));
-builder.Services.Configure<LoggingSettings>(builder.Configuration.GetSection("LoggingSettings"));
 
 var app = builder.Build();
 

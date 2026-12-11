@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -9,8 +9,9 @@
 
 	<ItemGroup>
 		<PackageReference Include="coverlet.collector" Version="6.0.4" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.8" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.8" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+		<PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
 		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
 		<PackageReference Include="xunit" Version="2.9.3" />
 		<PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -25,10 +26,11 @@
 		<ProjectReference Include="..\TestFusion.Data\TestFusion.Data.csproj" />
 		<ProjectReference Include="..\TestFusion.Services\TestFusion.Services.csproj" />
 		<ProjectReference Include="..\TestFusion.Web\TestFusion.Web.csproj" />
+		<ProjectReference Include="..\TestFusion.Worker\TestFusion.Worker.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="..\TestFusion.Services\appsettings.json"
+		<Content Include="..\TestFusion.Worker\appsettings.json"
 				 Link="appsettings.json"
 				 CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>

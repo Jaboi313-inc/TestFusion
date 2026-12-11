@@ -1,3 +1,5 @@
+using TestFusion.Data.Repositories;
+using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Mvc;
 using TestFusion.Web.Controllers;
 using TestFusion.Tests.Helpers;
@@ -172,8 +174,7 @@ public class HomeControllerTests
         TestFusion.Core.Interfaces.ITimeZoneService? timeZone = null)
     {
         return new HomeController(
-            db,
-            sync ?? new FakeSyncService(),
-            timeZone ?? new PassthroughTimeZoneService());
+            new TestReportService(new TestReportRepository(db, timeZone ?? new PassthroughTimeZoneService())),
+            sync ?? new FakeSyncService());
     }
 }

@@ -1,3 +1,4 @@
+using TestFusion.Services.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -5,7 +6,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TestFusion.Core.Interfaces;
 using TestFusion.Data;
-using TestFusion.Services.Services;
 using TestFusion.Services.Models;
 using TestFusion.Tests.Helpers;
 

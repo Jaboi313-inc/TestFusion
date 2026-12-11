@@ -30,7 +30,7 @@
 
             backToStart?.classList.toggle(
                 "show",
-                horizontallyScrolled ||
+                horizontallyScrolled &&
                 verticallyScrolled);
         }
 

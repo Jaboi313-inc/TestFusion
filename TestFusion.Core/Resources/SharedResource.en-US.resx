@@ -870,6 +870,18 @@
 	<data name="TestDescriptionIVM" xml:space="preserve">
     <value>Injector volume measurement test for full load, part load, emissions, low load and pre/post injection</value>
   </data>
+	<data name="TestDescriptionIVMVL" xml:space="preserve">
+    <value>Full load injection measurement test</value>
+  </data>
+	<data name="TestDescriptionIVMEMTL" xml:space="preserve">
+    <value>Part load / emissions injection measurement test</value>
+  </data>
+	<data name="TestDescriptionIVMLL" xml:space="preserve">
+    <value>Low load / idle speed injection measurement test</value>
+  </data>
+	<data name="TestDescriptionIVMVE" xml:space="preserve">
+    <value>Pre / post injection measurement test</value>
+  </data>
 	<data name="TestDescriptionIVMADF" xml:space="preserve">
     <value>Injector volume measurement performance ramp using multiple test points and pressure points</value>
   </data>
@@ -1146,4 +1158,55 @@
   <data name="DebugDownloadDescriptionResourcesPdf" xml:space="preserve">
     <value>Download description keys (PDF)</value>
   </data>
+	<data name="SettingsInjectorOverview" xml:space="preserve">
+		<value>Injector overview</value>
+	</data>
+	<data name="SettingsInjectorOverviewDescription" xml:space="preserve">
+		<value>Choose how the overview and selection actions are displayed.</value>
+	</data>
+	<data name="SettingsInjectorActionMode" xml:space="preserve">
+		<value>Selection actions</value>
+	</data>
+	<data name="SettingsInjectorActionModeDescription" xml:space="preserve">
+		<value>Additional controls appear when injectors are selected. The original buttons remain available.</value>
+	</data>
+	<data name="InjectorActionModeDisabled" xml:space="preserve">
+		<value>Disabled</value>
+	</data>
+	<data name="InjectorActionModeStickyTop" xml:space="preserve">
+		<value>Sticky top</value>
+	</data>
+	<data name="InjectorActionModeFloatingBottom" xml:space="preserve">
+		<value>Floating bottom</value>
+	</data>
+	<data name="InjectorActionModeDraggable" xml:space="preserve">
+		<value>Draggable</value>
+	</data>
+	<data name="InjectorActionModeSelectionSidebar" xml:space="preserve">
+		<value>Wide selection overview</value>
+	</data>
+	<data name="SettingsInjectorColumns" xml:space="preserve">
+		<value>Visible columns</value>
+	</data>
+	<data name="SettingsInjectorColumnsDescription" xml:space="preserve">
+		<value>Select at least one column. Filters and selection rules remain available.</value>
+	</data>
+	<data name="SettingsInjectorOverviewInvalid" xml:space="preserve">
+		<value>Choose a valid display mode and at least one column.</value>
+	</data>
+	<data name="InjectorSelectionTitle" xml:space="preserve">
+		<value>Selected injectors</value>
+	</data>
+	<data name="InjectorDragHint" xml:space="preserve">
+		<value>Drag to move the action bar</value>
+	</data>
+	<data name="InjectorResetPosition" xml:space="preserve">
+		<value>Reset position</value>
+	</data>
+	<data name="InjectorRemoveSelection" xml:space="preserve">
+		<value>Deselect injector</value>
+	</data>
+	<data name="SymbolDragHandle" xml:space="preserve">
+		<value>⠿</value>
+	</data>
 </root>

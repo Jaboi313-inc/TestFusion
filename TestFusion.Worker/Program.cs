@@ -1,13 +1,10 @@
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
+using TestFusion.Services.Extensions;
+using TestFusion.Data.Extensions;
+using TestFusion.Services.Services;
 using Microsoft.Extensions.Logging.Console;
 using Serilog;
 using Serilog.Formatting.Compact;
-using TestFusion.Core.Interfaces;
-using TestFusion.Data;
-using TestFusion.Services;
 using TestFusion.Services.Models;
-using TestFusion.Services.Services;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -47,32 +44,10 @@ var fileLogger = new LoggerConfiguration()
 
 builder.Logging.AddSerilog(fileLogger, dispose: true);
 
-builder.Services.Configure<SiteSettings>(
-    builder.Configuration.GetSection("SiteSettings"));
-
-builder.Services.Configure<Intervals>(
-    builder.Configuration.GetSection("Intervals"));
-
-builder.Services.Configure<LoggingSettings>(
-    builder.Configuration.GetSection("LoggingSettings"));
-
-builder.Services
-    .AddDataProtection()
-    .SetApplicationName("TestFusion")
-    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
-
-builder.Services.AddSingleton<JSONService>();
-builder.Services.AddScoped<ISecretProtector, SecretProtector>();
-builder.Services.AddScoped<ISettingsService, SettingsService>();
-builder.Services.AddSingleton<IPlaywright, PlaywrightService>();
-builder.Services.AddScoped<ISyncService, SyncService>();
-builder.Services.AddSingleton<ITimeZoneService, TimeZoneService>();
-
+builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
+builder.Services.AddTestFusionSynchronization(builder.Configuration);
 builder.Services.AddHostedService<Worker>();
-
-builder.Services.AddDbContextFactory<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("PostGresConnection")));
+builder.Services.AddTestFusionData(builder.Configuration.GetConnectionString("PostGresConnection") ?? throw new InvalidOperationException("Connection string 'PostGresConnection' not found."));
 
 var host = builder.Build();
 

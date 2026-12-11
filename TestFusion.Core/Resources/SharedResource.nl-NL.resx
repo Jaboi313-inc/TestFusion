@@ -870,6 +870,18 @@
 	<data name="TestDescriptionIVM" xml:space="preserve">
     <value>Meting van de inspuithoeveelheid bij vollast, deellast, emissie, lage belasting en voor-/nainspuiting</value>
   </data>
+	<data name="TestDescriptionIVMVL" xml:space="preserve">
+    <value>Meting van het injectievolume bij vollast</value>
+  </data>
+	<data name="TestDescriptionIVMEMTL" xml:space="preserve">
+    <value>Meting van het injectievolume bij deellast / emissie</value>
+  </data>
+	<data name="TestDescriptionIVMLL" xml:space="preserve">
+    <value>Meting van het injectievolume bij lage belasting / stationair toerental</value>
+  </data>
+	<data name="TestDescriptionIVMVE" xml:space="preserve">
+    <value>Volumemeting van de voor- en na-injectie</value>
+  </data>
 	<data name="TestDescriptionIVMADF" xml:space="preserve">
     <value>Prestatiemeting van de inspuithoeveelheid over meerdere meet- en drukpunten</value>
   </data>
@@ -1146,4 +1158,55 @@
   <data name="DebugDownloadDescriptionResourcesPdf" xml:space="preserve">
     <value>Download omschrijvingskeys (PDF)</value>
   </data>
+	<data name="SettingsInjectorOverview" xml:space="preserve">
+		<value>Injectorenoverzicht</value>
+	</data>
+	<data name="SettingsInjectorOverviewDescription" xml:space="preserve">
+		<value>Bepaal hoe het overzicht en de selectieknoppen worden weergegeven.</value>
+	</data>
+	<data name="SettingsInjectorActionMode" xml:space="preserve">
+		<value>Selectieknoppen</value>
+	</data>
+	<data name="SettingsInjectorActionModeDescription" xml:space="preserve">
+		<value>Extra bediening verschijnt bij een selectie. De oorspronkelijke knoppen blijven beschikbaar.</value>
+	</data>
+	<data name="InjectorActionModeDisabled" xml:space="preserve">
+		<value>Uitgeschakeld</value>
+	</data>
+	<data name="InjectorActionModeStickyTop" xml:space="preserve">
+		<value>Vast bovenaan</value>
+	</data>
+	<data name="InjectorActionModeFloatingBottom" xml:space="preserve">
+		<value>Zwevend onderaan</value>
+	</data>
+	<data name="InjectorActionModeDraggable" xml:space="preserve">
+		<value>Versleepbaar</value>
+	</data>
+	<data name="InjectorActionModeSelectionSidebar" xml:space="preserve">
+		<value>Breed selectieoverzicht</value>
+	</data>
+	<data name="SettingsInjectorColumns" xml:space="preserve">
+		<value>Zichtbare kolommen</value>
+	</data>
+	<data name="SettingsInjectorColumnsDescription" xml:space="preserve">
+		<value>Selecteer minstens één kolom. Filters en selectieregels blijven werken.</value>
+	</data>
+	<data name="SettingsInjectorOverviewInvalid" xml:space="preserve">
+		<value>Kies een geldige weergavemodus en minimaal één kolom.</value>
+	</data>
+	<data name="InjectorSelectionTitle" xml:space="preserve">
+		<value>Geselecteerde injectoren</value>
+	</data>
+	<data name="InjectorDragHint" xml:space="preserve">
+		<value>Sleep om de actiebalk te verplaatsen</value>
+	</data>
+	<data name="InjectorResetPosition" xml:space="preserve">
+		<value>Positie herstellen</value>
+	</data>
+	<data name="InjectorRemoveSelection" xml:space="preserve">
+		<value>Deselecteer injector</value>
+	</data>
+	<data name="SymbolDragHandle" xml:space="preserve">
+		<value>⠿</value>
+	</data>
 </root>

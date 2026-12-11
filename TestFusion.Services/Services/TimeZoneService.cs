@@ -1,17 +1,14 @@
-﻿using System.Globalization;
+using System.Globalization;
 using TestFusion.Core.Interfaces;
 
 namespace TestFusion.Services.Services;
 
-public class TimeZoneService : ITimeZoneService
-{
+public class TimeZoneService : ITimeZoneService {
     public string SourceTimeZoneId { get; } = "Europe/Amsterdam";
 
     public string UserTimeZoneId { get; } = "Europe/Amsterdam";
 
-
-    public DateTimeOffset ConvertSourceToUtc(DateTime sourceDateTime)
-    {
+    public DateTimeOffset ConvertSourceToUtc(DateTime sourceDateTime) {
         var sourceTimeZone = TimeZoneInfo.FindSystemTimeZoneById(SourceTimeZoneId);
 
         var unspecifiedDateTime = DateTime.SpecifyKind(sourceDateTime, DateTimeKind.Unspecified);
@@ -26,9 +23,7 @@ public class TimeZoneService : ITimeZoneService
         return new DateTimeOffset(utcDateTime, TimeSpan.Zero);
     }
 
-
-    public DateTimeOffset ParseSourceToUtc(string sourceDateTime)
-    {
+    public DateTimeOffset ParseSourceToUtc(string sourceDateTime) {
         if (string.IsNullOrWhiteSpace(sourceDateTime))
         {
             throw new ArgumentException("Source datetime cannot be empty.", nameof(sourceDateTime));
@@ -47,16 +42,13 @@ public class TimeZoneService : ITimeZoneService
         return ConvertSourceToUtc(parsedDateTime);
     }
 
-
-    public DateTimeOffset ConvertUtcToUser(DateTimeOffset utcDateTime)
-    {
+    public DateTimeOffset ConvertUtcToUser(DateTimeOffset utcDateTime) {
         var userTimeZone = TimeZoneInfo.FindSystemTimeZoneById(UserTimeZoneId);
 
         return TimeZoneInfo.ConvertTime(utcDateTime.ToUniversalTime(), userTimeZone);
     }
 
-    public DateTimeOffset ConvertUserToUtc(DateTime userDateTime)
-    {
+    public DateTimeOffset ConvertUserToUtc(DateTime userDateTime) {
         var userTimeZone = TimeZoneInfo.FindSystemTimeZoneById(UserTimeZoneId);
 
         var unspecifiedDateTime = DateTime.SpecifyKind(userDateTime, DateTimeKind.Unspecified);
@@ -66,9 +58,7 @@ public class TimeZoneService : ITimeZoneService
         return new DateTimeOffset(utcDateTime, TimeSpan.Zero);
     }
 
-
-    public string FormatForUser(DateTimeOffset utcDateTime, string format = "dd-MM-yyyy HH:mm")
-    {
+    public string FormatForUser(DateTimeOffset utcDateTime, string format = "dd-MM-yyyy HH:mm") {
         return ConvertUtcToUser(utcDateTime).ToString(format, CultureInfo.InvariantCulture);
     }
 }

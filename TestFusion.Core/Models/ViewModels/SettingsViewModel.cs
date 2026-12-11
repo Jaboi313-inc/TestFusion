@@ -1,8 +1,7 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using TestFusion.Core.Enums;
-using TestFusion.Core.Models;
 
-namespace TestFusion.Core.Models.WebModels;
+namespace TestFusion.Core.Models;
 
 public class SettingsViewModel {
     public bool ShowDebugInformation { get; set; }
@@ -26,6 +25,7 @@ public class SettingsViewModel {
 
     public int SamePartNumberGroupGapValue { get; set; } = 7;
     public TestSelectionTimeUnit SamePartNumberGroupGapUnit { get; set; } = TestSelectionTimeUnit.Days;
+    public InjectorOverviewSettings InjectorOverview { get; set; } = new();
     public ResultLimitSettings ResultLimitSettings { get; set; } = ResultLimitSettings.CreateDefault();
     public int CurrentTestReportCount { get; set; }
     public Dictionary<string, PageNavigationSettings> NavigationPages { get; set; } = [];

@@ -1,4 +1,4 @@
-﻿document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
     const validationDetails = document.querySelector(".analysis-validation-details");
     const pdfTestSelector = document.getElementById("pdf-test-selector");
     const pdfTestCheckboxes = Array.from(document.querySelectorAll(".analysis-pdf-test-checkbox"));
@@ -336,13 +336,13 @@
 
     if (pdfSelectRedButton) {
         pdfSelectRedButton.addEventListener("click", () => {
-            selectTestsByResult(".result-1, .result-2, .result-3, .result-4, .result-7, .result-8");
+            selectTestsByResult('[data-red-result="true"]');
         });
     }
 
     if (pdfSelectGreenOrWorseButton) {
         pdfSelectGreenOrWorseButton.addEventListener("click", () => {
-            selectTestsByResult(".result-1, .result-2, .result-3, .result-4, .result-6, .result-7, .result-8");
+            selectTestsByResult('[data-green-or-worse="true"]');
         });
     }
 

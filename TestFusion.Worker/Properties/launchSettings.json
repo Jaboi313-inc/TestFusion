@@ -1,7 +1,7 @@
-﻿{
+{
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
-    "TestFusion.SyncService": {
+    "TestFusion.Worker": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "environmentVariables": {

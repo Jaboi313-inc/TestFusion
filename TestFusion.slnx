@@ -4,4 +4,5 @@
   <Project Path="TestFusion.Services/TestFusion.Services.csproj" />
   <Project Path="TestFusion.Tests/TestFusion.Tests.csproj" />
   <Project Path="TestFusion.Web/TestFusion.Web.csproj" />
+  <Project Path="TestFusion.Worker/TestFusion.Worker.csproj" />
 </Solution>

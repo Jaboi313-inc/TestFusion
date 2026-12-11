@@ -1,6 +1,6 @@
-﻿using TestFusion.Core.Models.TestResult;
+using TestFusion.Core.Models.TestResult;
 
-namespace TestFusion.Core.Models.WebModels;
+namespace TestFusion.Core.Models;
 
 public class GeneratedModel
 {

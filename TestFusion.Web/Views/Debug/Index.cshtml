@@ -1,7 +1,8 @@
-@using System.Text.Json
+@using TestFusion.Core.Models
+@using TestFusion.Core.Helpers
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
-@model TestFusion.Web.Models.DebugViewModel
+@model TestFusion.Core.Models.ViewModels.DebugViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 
 @{
@@ -15,76 +16,21 @@
         Localizer["DebugConfirmDeleteSelected"].Value +
         Localizer["SymbolQuestionmark"].Value;
 
-    var missingTestCount = Model.UniqueTests.Count(x => !x.HasDescription);
-    var notSeenTestCount = Model.UniqueTests.Count(x => !x.ExistsInDatabase);
-    var visibleTests = Model.UniqueTests.Where(x => (!Model.MissingOnly || !x.HasDescription) && (!Model.NotSeenOnly || !x.ExistsInDatabase)).ToList();
-
-    var totalLogCount = Model.Logs.Count;
-
-    var webLogCount = Model.Logs.Count(x =>
-        x.Application.Equals("Web", StringComparison.OrdinalIgnoreCase));
-
-    var workerLogCount = Model.Logs.Count(x =>
-        x.Application.Equals("Worker", StringComparison.OrdinalIgnoreCase));
-
-    var informationLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Information", StringComparison.OrdinalIgnoreCase));
-
-    var warningLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Warning", StringComparison.OrdinalIgnoreCase));
-
-    var errorLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Error", StringComparison.OrdinalIgnoreCase));
-
-    var debugLogCount = Model.Logs.Count(x =>
-        x.Level.Equals("Debug", StringComparison.OrdinalIgnoreCase));
+    var statistics = TestOverviewStatistics.Create(Model.UniqueTests);
+    var missingTestCount = statistics.Missing;
+    var notSeenTestCount = statistics.NotSeen;
+    var visibleTests = TestOverviewStatistics.Filter(Model.UniqueTests, Model.MissingOnly, Model.NotSeenOnly);
+    var resources = DescriptionResourceStatistics.Create(Model.DescriptionResources);
+    var logs = LogStatistics.Create(Model.Logs);
+    var totalLogCount = logs.Total;
+    var webLogCount = logs.Web;
+    var workerLogCount = logs.Worker;
+    var informationLogCount = logs.Information;
+    var warningLogCount = logs.Warning;
+    var errorLogCount = logs.Error;
+    var debugLogCount = logs.Debug;
 }
 
-@functions {
-    private static string FormatJson(string json) {
-        if (string.IsNullOrWhiteSpace(json)) {
-            return string.Empty;
-        }
-
-        try {
-            using var document = JsonDocument.Parse(json);
-
-            return JsonSerializer.Serialize(
-                document.RootElement,
-                new JsonSerializerOptions {
-                    WriteIndented = true
-                });
-        }
-        catch (JsonException) {
-            return json;
-        }
-    }
-
-    private string GetLogCategoryLabel(string category) {
-        return category switch {
-            "Analysis" => Localizer["DebugLogCategoryAnalysis"],
-            "Settings" => Localizer["DebugLogCategorySettings"],
-            "Synchronization" => Localizer["DebugLogCategorySynchronization"],
-            "CarbonX" => Localizer["DebugLogCategoryCarbonX"],
-            "Navigation" => Localizer["DebugLogCategoryNavigation"],
-            "Debug" => Localizer["DebugLogCategoryDebug"],
-            "Maintenance" => Localizer["DebugLogCategoryMaintenance"],
-            "Database" => Localizer["DebugLogCategoryDatabase"],
-            "System" => Localizer["DebugLogCategorySystem"],
-            _ => Localizer["DebugLogCategoryApplication"]
-        };
-    }
-
-    private string GetLogLevelLabel(string level) {
-        return level.ToLowerInvariant() switch {
-            "information" => Localizer["DebugLogInformation"],
-            "warning" => Localizer["DebugLogWarning"],
-            "error" or "fatal" => Localizer["DebugLogError"],
-            "debug" or "verbose" => Localizer["DebugLogDebug"],
-            _ => level
-        };
-    }
-}
 
 <link rel="stylesheet" href="~/css/debug.css" asp-append-version="true" />
 
@@ -327,7 +273,6 @@
 
                 <a asp-controller="Debug" asp-action="PreviewFakeTestReport" class="btn" target="_blank" rel="noopener">@Localizer["DebugPreviewFakeReport"]</a>
 
-
             </div>
         </div>
     </section>
@@ -401,10 +346,10 @@
                 <div class="debug-settings-block-header">
                     <h4>@Localizer["DebugDescriptionResources"]</h4>
                     <p>@Localizer["DebugDescriptionResourcesHelp"]@Localizer["SymbolDot"]</p>
-                    <p>@Localizer["DebugDescriptionResourcesTotal", Model.DescriptionResources.Count]</p>
-                    <p>@Localizer["DebugDescriptionResourcesUnlinked", Model.DescriptionResources.Count(x => !x.IsLinked)]</p>
-                    <p>@Localizer["DebugDescriptionResourcesMissingDutch", Model.DescriptionResources.Count(x => !x.HasDutchDescription)]</p>
-                    <p>@Localizer["DebugDescriptionResourcesMissingEnglish", Model.DescriptionResources.Count(x => !x.HasEnglishDescription)]</p>
+                    <p>@Localizer["DebugDescriptionResourcesTotal", resources.Total]</p>
+                    <p>@Localizer["DebugDescriptionResourcesUnlinked", resources.Unlinked]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingDutch", resources.MissingDutch]</p>
+                    <p>@Localizer["DebugDescriptionResourcesMissingEnglish", resources.MissingEnglish]</p>
                 </div>
 
                 <div class="debug-actions">
@@ -553,10 +498,8 @@
                                     <td>@report.InjectorSerialNumber</td>
                                     <td class="debug-json-column">
 
-                                        <button type="button" class="debug-json-toggle" data-json-toggle data-target="@jsonRowId" aria-expanded="false">
-
-                                            <span class="debug-json-toggle-icon">▶</span>
-
+                                        <button type="button" class="debug-json-toggle" data-json-toggle data-target="@jsonRowId" aria-expanded="false" data-symbol-collapsed="@Localizer["SymbolTriangleRight"]" data-symbol-expanded="@Localizer["SymbolTriangleDown"]">
+                                            <span class="debug-json-toggle-icon">@Localizer["SymbolTriangleRight"]</span>
                                             <span>
                                                 @Localizer["DebugViewJson"]
                                             </span>
@@ -580,7 +523,7 @@
                                                 </a>
                                             </div>
 
-                                            <pre>@FormatJson(report.Json)</pre>
+                                            <pre>@JsonHelper.FormatJson(report.Json)</pre>
                                         </div>
                                     </td>
                                 </tr>
@@ -625,7 +568,7 @@
                 <select id="log-category-filter" class="debug-input">
                     <option value="">@Localizer["All"] (@totalLogCount)</option>
                     @foreach (var category in Model.Logs.GroupBy(x => x.Category).OrderBy(x => x.Key)) {
-                        <option value="@category.Key">@GetLogCategoryLabel(category.Key) (@category.Count())</option>
+                        <option value="@category.Key">@LogDisplayHelper.GetLogCategoryLabel(category.Key, Localizer) (@category.Count())</option>
                     }
                 </select>
             </div>
@@ -667,8 +610,8 @@
                 <article class="log-entry @levelClass" data-application="@log.Application" data-category="@log.Category" data-level="@log.Level">
                     <div class="log-entry-main">
                         <time class="log-time" datetime="@log.Timestamp.ToString("O")">@log.Timestamp.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss")</time>
-                        <span class="log-category">@GetLogCategoryLabel(log.Category)</span>
-                        <span class="log-level">@GetLogLevelLabel(log.Level)</span>
+                        <span class="log-category">@LogDisplayHelper.GetLogCategoryLabel(log.Category, Localizer)</span>
+                        <span class="log-level">@LogDisplayHelper.GetLogLevelLabel(log.Level, Localizer)</span>
                         <span class="log-message">@log.Message</span>
                     </div>
 

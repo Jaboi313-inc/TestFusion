@@ -1,14 +1,13 @@
-using System.Text.Json;
+using TestFusion.Core.Helpers;
+using static TestFusion.Core.Helpers.NavigationSettingsHelper;
 using Microsoft.EntityFrameworkCore;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
-using TestFusion.Core.Models.WebModels;
 using TestFusion.Data;
 
 namespace TestFusion.Services.Services;
 
 public class SettingsService : ISettingsService {
-    private static readonly JsonSerializerOptions NavigationJsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private readonly AppDbContext _dbContext;
     private readonly ISecretProtector _secretProtector;
     private readonly ILogger<SettingsService> _logger;
@@ -25,32 +24,14 @@ public class SettingsService : ISettingsService {
 
     public async Task<SettingsViewModel> GetForEditAsync() {
         var settings = await GetSettingsAsync();
-        var selectionWindow = TestSelectionWindow.ToDisplay(settings.SamePartNumberGroupGapMinutes);
-        return new SettingsViewModel {
-            ShowDebugInformation = settings.ShowDebugInformation,
-            GroupTestsByBaseName = settings.GroupTestsByBaseName,
-            ShowFullySkippedTests = settings.ShowFullySkippedTests,
-            ShowTestDescriptions = settings.ShowTestDescriptions,
-            AnalysisValidationEnabled = settings.AnalysisValidationEnabled,
-            AnalysisValidationDisplayMode = settings.AnalysisValidationDisplayMode,
-            AnalysisResultIndicatorMode = settings.AnalysisResultIndicatorMode,
-            MatchCustomerName = settings.MatchCustomerName,
-            MatchCustomerPhone = settings.MatchCustomerPhone,
-            MatchCustomerMail = settings.MatchCustomerMail,
-            MatchCustomerNotes = settings.MatchCustomerNotes,
-            PdfDefaultLayoutMode = settings.PdfDefaultLayoutMode,
-            PdfMaxInjectorsPerPage = settings.PdfMaxInjectorsPerPage,
-            SamePartNumberGroupGapValue = selectionWindow.Value,
-            SamePartNumberGroupGapUnit = selectionWindow.Unit,
-            NavigationPages = GetNavigationPages(settings),
-            ResultLimitSettings = ResultLimitSettings.FromJson(settings.ResultLimitSettingsJson),
-            CurrentTestReportCount = await _dbContext.TestReports.CountAsync(),
-            CarbonXEmail = string.IsNullOrWhiteSpace(settings.CarbonXEmailEncrypted) ? null : _secretProtector.Unprotect(settings.CarbonXEmailEncrypted),
-            HasCarbonXPassword = !string.IsNullOrWhiteSpace(settings.CarbonXPasswordEncrypted)
-        };
+        var reportCount = await _dbContext.TestReports.CountAsync();
+        var email = string.IsNullOrWhiteSpace(settings.CarbonXEmailEncrypted) ? null : _secretProtector.Unprotect(settings.CarbonXEmailEncrypted);
+        return SettingsMapper.ToEditModel(settings, reportCount, email);
     }
 
     public async Task UpdateAsync(SettingsViewModel model) {
+        var errors = SettingsValidationHelper.Validate(model);
+        if (errors.Count > 0) { throw new ArgumentException(errors.First().Value, nameof(model)); }
         var settings = await GetSettingsAsync();
         LogSettingChange("Group tests by base name", settings.GroupTestsByBaseName, model.GroupTestsByBaseName);
         LogSettingChange("Show fully skipped tests", settings.ShowFullySkippedTests, model.ShowFullySkippedTests);
@@ -64,28 +45,14 @@ public class SettingsService : ISettingsService {
         LogSettingChange("Match customer notes", settings.MatchCustomerNotes, model.MatchCustomerNotes);
         LogSettingChange("PDF default layout mode", settings.PdfDefaultLayoutMode, model.PdfDefaultLayoutMode);
         LogSettingChange("PDF injectors per page", settings.PdfMaxInjectorsPerPage, model.PdfMaxInjectorsPerPage);
-        if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) {
-            throw new ArgumentException("SettingsSelectionWindowInvalid", nameof(model));
-        }
         var selectionWindowMinutes = (int)TestSelectionWindow.ToMinutes(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit);
         LogSettingChange("Same part number selection window (minutes)", settings.SamePartNumberGroupGapMinutes, selectionWindowMinutes);
 
-        settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
-        settings.ShowFullySkippedTests = model.ShowFullySkippedTests;
-        settings.ShowTestDescriptions = model.ShowTestDescriptions;
-        settings.AnalysisValidationEnabled = model.AnalysisValidationEnabled;
-        settings.AnalysisValidationDisplayMode = model.AnalysisValidationDisplayMode;
-        settings.AnalysisResultIndicatorMode = model.AnalysisResultIndicatorMode;
-        settings.MatchCustomerName = model.MatchCustomerName;
-        settings.MatchCustomerPhone = model.MatchCustomerPhone;
-        settings.MatchCustomerMail = model.MatchCustomerMail;
-        settings.MatchCustomerNotes = model.MatchCustomerNotes;
-        settings.PdfDefaultLayoutMode = model.PdfDefaultLayoutMode;
-        settings.PdfMaxInjectorsPerPage = model.PdfMaxInjectorsPerPage;
-        settings.SamePartNumberGroupGapMinutes = selectionWindowMinutes;
+        var previousOverview = InjectorOverviewSettings.FromJson(settings.InjectorOverviewSettingsJson);
+        LogSettingChange("Injector action mode", previousOverview.ActionMode, model.InjectorOverview.ActionMode);
+        if (!previousOverview.GetVisibleColumns().SequenceEqual(model.InjectorOverview.GetVisibleColumns())) { _logger.LogInformation("Visible injector columns changed"); }
+        SettingsMapper.ApplyGeneralSettings(settings, model, selectionWindowMinutes);
 
-        var resultLimitSettingsError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
-        if (resultLimitSettingsError != null) { throw new ArgumentException(resultLimitSettingsError, nameof(model)); }
         var updatedResultLimitSettingsJson = ResultLimitSettings.ToJson(model.ResultLimitSettings);
         if (settings.ResultLimitSettingsJson != updatedResultLimitSettingsJson) {
             _logger.LogInformation("Result limit settings changed");
@@ -193,32 +160,6 @@ public class SettingsService : ISettingsService {
         return settings;
     }
 
-    private static Dictionary<string, PageNavigationSettings> GetNavigationPages(ApplicationSettings settings) {
-        var defaults = PageNavigationDefaults.Create();
-        if (string.IsNullOrWhiteSpace(settings.PageNavigationSettingsJson)) {
-            return defaults;
-        }
-
-        try {
-            var stored = JsonSerializer.Deserialize<Dictionary<string, PageNavigationSettings>>(settings.PageNavigationSettingsJson, NavigationJsonOptions);
-            if (stored == null) {
-                return defaults;
-            }
-
-            var result = new Dictionary<string, PageNavigationSettings>(stored, StringComparer.OrdinalIgnoreCase);
-            foreach (var page in defaults) {
-                if (!result.ContainsKey(page.Key)) {
-                    result[page.Key] = page.Value;
-                }
-            }
-
-            return result;
-        }
-        catch (JsonException) {
-            return defaults;
-        }
-    }
-
     private void LogSettingChange<T>(string setting, T oldValue, T newValue) {
         if (EqualityComparer<T>.Default.Equals(oldValue, newValue)) return;
         _logger.LogInformation("Setting '{Setting}' changed from {OldValue} to {NewValue}", setting, GetReadableValue(oldValue), GetReadableValue(newValue));
@@ -240,11 +181,4 @@ public class SettingsService : ISettingsService {
         return value;
     }
 
-    private static PageNavigationSettings CopyNavigationSettings(PageNavigationSettings settings) {
-        return new PageNavigationSettings { ShowBackToLeft = settings.ShowBackToLeft, ShowBackToTop = settings.ShowBackToTop, ShowBackToStart = settings.ShowBackToStart };
-    }
-
-    private static string SerializeNavigationPages(Dictionary<string, PageNavigationSettings> navigationPages) {
-        return JsonSerializer.Serialize(navigationPages, NavigationJsonOptions);
-    }
 }

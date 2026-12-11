@@ -1,11 +1,11 @@
+using TestFusion.Data.Repositories;
+using TestFusion.Services.Services;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
-using TestFusion.Core.Models.WebModels;
-using TestFusion.Services.Services;
 using TestFusion.Tests.Helpers;
 using TestFusion.Web.Controllers;
-using TestFusion.Web.Models;
+using TestFusion.Core.Models.ViewModels;
 
 namespace TestFusion.Tests.Web;
 
@@ -345,11 +345,15 @@ public class DebugControllerTests
         FakePlaywright playwright,
         string contentRootPath)
     {
+        var repository = new TestReportRepository(db, new TimeZoneService());
+        var settings = new TestSettingsService();
+        var json = new ReportJsonService(playwright, new JSONService(new TimeZoneService()), repository, NullLogger<ReportJsonService>.Instance);
+        var overview = new DebugOverviewService(repository, settings, json, new TestStringLocalizer(), NullLogger<DebugOverviewService>.Instance);
         return new DebugController(
-            db,
-            playwright,
-            new JSONService(new TimeZoneService()),
-            new TestSettingsService(),
+            new TestReportService(repository),
+            json,
+            overview,
+            settings,
             new TestStringLocalizer(),
             new TestWebHostEnvironment
             {
