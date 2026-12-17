@@ -1,12 +1,10 @@
 using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using TestFusion.Core;
 using TestFusion.Core.Enums;
 using TestFusion.Core.Interfaces;
-using TestFusion.Services.Models;
 
 namespace TestFusion.Web.Controllers;
 
@@ -15,14 +13,14 @@ public class AnalysisController : Controller {
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ITimeZoneService _timeZoneService;
     private readonly ILogger<AnalysisController> _logger;
-    private readonly LoggingSettings _loggingSettings;
+    private readonly IRuntimeSettingsReader _runtimeSettings;
 
-    public AnalysisController(AnalysisWorkflowService analysis, IStringLocalizer<SharedResource> localizer, ITimeZoneService timeZoneService, ILogger<AnalysisController> logger, IOptions<LoggingSettings> loggingSettings) {
+    public AnalysisController(AnalysisWorkflowService analysis, IStringLocalizer<SharedResource> localizer, ITimeZoneService timeZoneService, ILogger<AnalysisController> logger, IRuntimeSettingsReader runtimeSettings) {
         _analysis = analysis;
         _localizer = localizer;
         _timeZoneService = timeZoneService;
         _logger = logger;
-        _loggingSettings = loggingSettings.Value;
+        _runtimeSettings = runtimeSettings;
     }
 
     [HttpPost]
@@ -62,9 +60,10 @@ public class AnalysisController : Controller {
             return RedirectToAction("Index", "Home");
         }
 
+        var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
         using var scope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = stopwatch.ElapsedMilliseconds });
 
-        if (stopwatch.ElapsedMilliseconds >= _loggingSettings.SlowOperationThresholds.AnalysisMs) {
+        if (stopwatch.ElapsedMilliseconds >= diagnostics.AnalysisMs) {
             _logger.LogWarning("Analysis completed successfully for {Count} injectors and {TestCount} tests, but took longer than expected", model.Injectors.Count, model.AllTests.Count);
         }
         else {
@@ -112,9 +111,10 @@ public class AnalysisController : Controller {
 
         stopwatch.Stop();
 
+        var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
         using var scope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = stopwatch.ElapsedMilliseconds });
 
-        if (stopwatch.ElapsedMilliseconds >= _loggingSettings.SlowOperationThresholds.PdfGenerationMs) {
+        if (stopwatch.ElapsedMilliseconds >= diagnostics.PdfGenerationMs) {
             _logger.LogWarning(
                 "PDF generated successfully for {InjectorCount} injectors and {TestCount} selected tests, but took longer than expected. File: {FileName}, size: {ByteCount} bytes",
                 model.Injectors.Count, selectedTests.Count, fileName, pdf.Length);

@@ -112,6 +112,10 @@
                         @Localizer["SettingsSectionNavigation"]
                     </a>
 
+                    <a href="#settings-worker" class="settings-navigation-main">
+                        @Localizer["SettingsSectionWorker"]
+                    </a>
+
                     <a href="#settings-carbonx"
                        class="settings-navigation-main">
                         @Localizer["SettingsSectionCarbonX"]
@@ -566,6 +570,27 @@
                                 </div>
                             }
                         </div>
+                    </div>
+                </section>
+
+                <section id="settings-worker" class="settings-section">
+                    <div class="settings-section-header">
+                        <h2>@Localizer["SettingsSectionWorker"]</h2>
+                        <p>@Localizer["SettingsWorkerDescription"]</p>
+                    </div>
+
+                    <div class="settings-section-content">
+                        <label class="settings-checkbox">
+                            <input asp-for="Worker.Enabled" aria-controls="worker-options" />
+                            <span>
+                                <strong>@Localizer["SettingsWorkerEnabled"]</strong>
+                                <small>@Localizer["SettingsWorkerEnabledDescription"]</small>
+                            </span>
+                        </label>
+
+                        <fieldset id="worker-options" class="settings-worker-options" disabled="@(!Model.Worker.Enabled)">
+                            <partial name="_DurationField" model='@(new DurationFieldModel("Worker.IntervalMinutes", "SettingsWorkerInterval", Model.Worker.IntervalMinutes, DurationUnit.Minutes, WorkerSettings.MaximumIntervalMinutes, "SettingsWorkerIntervalInvalid"))' />
+                        </fieldset>
                     </div>
                 </section>
 

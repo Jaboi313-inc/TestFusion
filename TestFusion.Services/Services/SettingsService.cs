@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using TestFusion.Core.Helpers;
 using static TestFusion.Core.Helpers.NavigationSettingsHelper;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,8 @@ public class SettingsService : ISettingsService {
         var errors = SettingsValidationHelper.Validate(model);
         if (errors.Count > 0) { throw new ArgumentException(errors.First().Value, nameof(model)); }
         var settings = await GetSettingsAsync();
+        LogSettingChange("Automatic synchronization", settings.WorkerEnabled, model.Worker.Enabled);
+        if (model.Worker.Enabled) { LogSettingChange("Data fetching interval (minutes)", settings.DataFetchingIntervalMinutes, model.Worker.IntervalMinutes); }
         LogSettingChange("Group tests by base name", settings.GroupTestsByBaseName, model.GroupTestsByBaseName);
         LogSettingChange("Show fully skipped tests", settings.ShowFullySkippedTests, model.ShowFullySkippedTests);
         LogSettingChange("Show test descriptions", settings.ShowTestDescriptions, model.ShowTestDescriptions);
@@ -88,10 +91,13 @@ public class SettingsService : ISettingsService {
         _logger.LogInformation("Application settings saved");
     }
 
-    public async Task UpdateDebugAsync(bool showDebugInformation, Dictionary<string, PageNavigationSettings> navigationPages) {
+    public async Task UpdateDebugAsync(bool showDebugInformation, Dictionary<string, PageNavigationSettings> navigationPages, DiagnosticsSettings? diagnostics = null) {
+        if (diagnostics != null) { Validator.ValidateObject(diagnostics, new ValidationContext(diagnostics), true); }
         var settings = await GetSettingsAsync();
         LogSettingChange("Show debug information", settings.ShowDebugInformation, showDebugInformation);
         settings.ShowDebugInformation = showDebugInformation;
+
+        if (diagnostics != null) { ApplyDiagnosticsSettings(settings, diagnostics); }
 
         var currentNavigationPages = GetNavigationPages(settings);
         foreach (var navigationPage in navigationPages) {
@@ -129,7 +135,7 @@ public class SettingsService : ISettingsService {
 
         settings.PageNavigationSettingsJson = SerializeNavigationPages(defaultNavigationPages);
         await _dbContext.SaveChangesAsync();
-        _logger.LogInformation("Application settings reset to defaults. Debug settings were preserved");
+        _logger.LogInformation("Application settings reset to defaults. Worker and debug settings were preserved");
     }
 
     public async Task<CarbonXCredentials> GetCarbonXCredentialsAsync() {
@@ -158,6 +164,23 @@ public class SettingsService : ISettingsService {
         await _dbContext.SaveChangesAsync();
         _logger.LogInformation("Application settings record created with default values");
         return settings;
+    }
+
+    private void ApplyDiagnosticsSettings(ApplicationSettings settings, DiagnosticsSettings diagnostics) {
+        LogSettingChange("Worker heartbeat (seconds)", settings.WorkerHeartbeatSeconds, diagnostics.HeartbeatSeconds);
+        settings.WorkerHeartbeatSeconds = diagnostics.HeartbeatSeconds;
+        LogSettingChange("Log retention (days)", settings.LogRetentionDays, diagnostics.RetentionDays);
+        settings.LogRetentionDays = diagnostics.RetentionDays;
+        LogSettingChange("Slow request (ms)", settings.SlowRequestMs, diagnostics.RequestMs);
+        settings.SlowRequestMs = diagnostics.RequestMs;
+        LogSettingChange("Slow analysis (ms)", settings.SlowAnalysisMs, diagnostics.AnalysisMs);
+        settings.SlowAnalysisMs = diagnostics.AnalysisMs;
+        LogSettingChange("Slow PDF generation (ms)", settings.SlowPdfGenerationMs, diagnostics.PdfGenerationMs);
+        settings.SlowPdfGenerationMs = diagnostics.PdfGenerationMs;
+        LogSettingChange("Slow CarbonX operation (ms)", settings.SlowCarbonXMs, diagnostics.CarbonXMs);
+        settings.SlowCarbonXMs = diagnostics.CarbonXMs;
+        LogSettingChange("Slow synchronization (ms)", settings.SlowSynchronizationMs, diagnostics.SynchronizationMs);
+        settings.SlowSynchronizationMs = diagnostics.SynchronizationMs;
     }
 
     private void LogSettingChange<T>(string setting, T oldValue, T newValue) {

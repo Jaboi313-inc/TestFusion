@@ -1,4 +1,25 @@
 ﻿document.addEventListener("DOMContentLoaded", function () {
+    const runtimeForm = document.querySelector(".debug-settings-form");
+    if (runtimeForm) {
+        const saveButton = runtimeForm.querySelector('button[type="submit"]');
+        const getFormState = () => new URLSearchParams(new FormData(runtimeForm)).toString();
+        const initialState = getFormState();
+
+        function updateSaveButton() {
+            const valid = validateRuntimeRanges(runtimeForm);
+            const hasChanges = getFormState() !== initialState;
+            if (saveButton) { saveButton.disabled = !valid || !hasChanges; }
+            return valid && hasChanges;
+        }
+
+        runtimeForm.addEventListener("input", updateSaveButton);
+        runtimeForm.addEventListener("change", updateSaveButton);
+        runtimeForm.addEventListener("submit", function (event) {
+            if (!updateSaveButton()) { event.preventDefault(); }
+        });
+        updateSaveButton();
+    }
+
     const rowCheckboxes = document.querySelectorAll(".row-checkbox");
     const selectAllRows = document.getElementById("select-all-rows");
     const deleteSelectedButton = document.getElementById("delete-selected");

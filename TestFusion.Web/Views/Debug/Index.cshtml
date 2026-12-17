@@ -151,7 +151,47 @@
                 </div>
             </div>
 
-            <button type="submit" class="btn">
+            <div class="debug-settings-block">
+                <div class="debug-settings-block-header">
+                    <h4>@Localizer["DebugRuntimeSettings"]</h4>
+                    <p>@Localizer["DebugRuntimeSettingsDescription"]</p>
+                </div>
+
+                <div asp-validation-summary="All" class="debug-runtime-error"></div>
+
+                <div class="debug-runtime-grid">
+                    <div class="debug-runtime-group">
+                        <h5>@Localizer["DebugRuntimeGeneral"]</h5>
+
+                        <div class="debug-duration-heading" aria-hidden="true">
+                            <span></span>
+                            <span>@Localizer["SettingsSelectionWindowValue"]</span>
+                            <span>@Localizer["SettingsSelectionWindowUnit"]</span>
+                        </div>
+
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.HeartbeatSeconds", "DebugHeartbeat", Model.Diagnostics.HeartbeatSeconds, DurationUnit.Seconds, DiagnosticsSettings.MaximumHeartbeatSeconds, "DebugHeartbeatInvalid", true))' />
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.RetentionDays", "DebugRetention", Model.Diagnostics.RetentionDays, DurationUnit.Days, DiagnosticsSettings.MaximumRetentionDays, "DebugRetentionInvalid", true))' />
+                    </div>
+
+                    <div class="debug-runtime-group">
+                        <h5>@Localizer["DebugRuntimeThresholds"]</h5>
+
+                        <div class="debug-duration-heading" aria-hidden="true">
+                            <span></span>
+                            <span>@Localizer["SettingsSelectionWindowValue"]</span>
+                            <span>@Localizer["SettingsSelectionWindowUnit"]</span>
+                        </div>
+
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.RequestMs", "DebugSlowRequest", Model.Diagnostics.RequestMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, "DebugThresholdInvalid", true))' />
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.AnalysisMs", "DebugSlowAnalysis", Model.Diagnostics.AnalysisMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, "DebugThresholdInvalid", true))' />
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.PdfGenerationMs", "DebugSlowPdf", Model.Diagnostics.PdfGenerationMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, "DebugThresholdInvalid", true))' />
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.CarbonXMs", "DebugSlowCarbonX", Model.Diagnostics.CarbonXMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, "DebugThresholdInvalid", true))' />
+                        <partial name="_DurationField" model='@(new DurationFieldModel("Diagnostics.SynchronizationMs", "DebugSlowSync", Model.Diagnostics.SynchronizationMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, "DebugThresholdInvalid", true))' />
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" disabled>
                 @Localizer["ButtonSave"]
             </button>
         </form>

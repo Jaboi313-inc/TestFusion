@@ -1,10 +1,8 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Data;
-using TestFusion.Services.Models;
 
 namespace TestFusion.Services.Services;
 
@@ -12,13 +10,13 @@ public class SyncService : ISyncService {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SyncService> _logger;
     private readonly JSONService _jsonService;
-    private readonly LoggingSettings _loggingSettings;
+    private readonly IRuntimeSettingsReader _runtimeSettings;
 
-    public SyncService(IServiceScopeFactory scopeFactory, ILogger<SyncService> logger, JSONService jsonService, IOptions<LoggingSettings> loggingSettings) {
+    public SyncService(IServiceScopeFactory scopeFactory, ILogger<SyncService> logger, JSONService jsonService, IRuntimeSettingsReader runtimeSettings) {
         _scopeFactory = scopeFactory;
         _logger = logger;
         _jsonService = jsonService;
-        _loggingSettings = loggingSettings.Value;
+        _runtimeSettings = runtimeSettings;
     }
 
     public async Task RunSync(CancellationToken ct = default) {
@@ -40,7 +38,7 @@ public class SyncService : ISyncService {
 
             if (limitedIds.Count == 0) {
                 stopwatch.Stop();
-                LogCompletion(0, stopwatch.ElapsedMilliseconds);
+                await LogCompletionAsync(0, stopwatch.ElapsedMilliseconds);
                 return;
             }
 
@@ -58,7 +56,7 @@ public class SyncService : ISyncService {
             db.TestReports.AddRange(testReports);
             await db.SaveChangesAsync(ct);
             stopwatch.Stop();
-            LogCompletion(testReports.Count, stopwatch.ElapsedMilliseconds);
+            await LogCompletionAsync(testReports.Count, stopwatch.ElapsedMilliseconds);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) {
             stopwatch.Stop();
@@ -74,9 +72,10 @@ public class SyncService : ISyncService {
         }
     }
 
-    private void LogCompletion(int storedCount, long durationMs) {
+    private async Task LogCompletionAsync(int storedCount, long durationMs) {
+        var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
         using var scope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = durationMs });
-        if (durationMs >= _loggingSettings.SlowOperationThresholds.SynchronizationMs) _logger.LogWarning("Synchronization completed with {Count} reports stored, but took longer than expected", storedCount);
+        if (durationMs >= diagnostics.SynchronizationMs) _logger.LogWarning("Synchronization completed with {Count} reports stored, but took longer than expected", storedCount);
         else _logger.LogInformation("Synchronization completed with {Count} reports stored", storedCount);
     }
 }

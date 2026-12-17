@@ -4,6 +4,8 @@ using TestFusion.Core.Enums;
 namespace TestFusion.Core.Models;
 
 public class SettingsViewModel {
+    public WorkerSettings Worker { get; set; } = new();
+    public DiagnosticsSettings Diagnostics { get; set; } = new();
     public bool ShowDebugInformation { get; set; }
     public bool GroupTestsByBaseName { get; set; }
     public bool ShowFullySkippedTests { get; set; }

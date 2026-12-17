@@ -1,18 +1,17 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Options;
-using TestFusion.Services.Models;
+using TestFusion.Core.Interfaces;
 
 namespace TestFusion.Web.Middleware;
 
 public class RequestLoggingMiddleware {
     private readonly RequestDelegate _next;
     private readonly ILogger<RequestLoggingMiddleware> _logger;
-    private readonly LoggingSettings _loggingSettings;
+    private readonly IRuntimeSettingsReader _runtimeSettings;
 
-    public RequestLoggingMiddleware(RequestDelegate next, ILogger<RequestLoggingMiddleware> logger, IOptions<LoggingSettings> loggingSettings) {
+    public RequestLoggingMiddleware(RequestDelegate next, ILogger<RequestLoggingMiddleware> logger, IRuntimeSettingsReader runtimeSettings) {
         _next = next;
         _logger = logger;
-        _loggingSettings = loggingSettings.Value;
+        _runtimeSettings = runtimeSettings;
     }
 
     public async Task InvokeAsync(HttpContext context) {
@@ -30,7 +29,8 @@ public class RequestLoggingMiddleware {
             await _next(context);
             stopwatch.Stop();
             var durationMs = stopwatch.ElapsedMilliseconds;
-            var isSlow = durationMs >= _loggingSettings.SlowOperationThresholds.RequestMs;
+            var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
+            var isSlow = durationMs >= diagnostics.RequestMs;
             using var scope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = durationMs });
 
             if (HttpMethods.IsGet(context.Request.Method) && action.Equals("Index", StringComparison.OrdinalIgnoreCase)) {
