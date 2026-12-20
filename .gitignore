@@ -365,9 +365,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-/TestFusion.SyncService/playwright-session
-/TestFusion.Web/playwright-session
-/TestFusion.Services/playwright-session
+**/playwright-session/
+/logs/
+*.jsonl
 /DataProtectionKeys
 /TestFusion.Web/wwwroot/images/test-results
 /TestFusion.Web/wwwroot/images/icons

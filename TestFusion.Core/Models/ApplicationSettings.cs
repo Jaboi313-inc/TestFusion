@@ -27,6 +27,8 @@ public class ApplicationSettings {
     public int Id { get; set; }
     public bool WorkerEnabled { get; set; } = true;
     public int DataFetchingIntervalMinutes { get; set; } = WorkerSettings.DefaultIntervalMinutes;
+    public int ManualMaxReportsPerSync { get; set; } = WorkerSettings.DefaultMaxReportsPerSync;
+    public int AutomaticMaxReportsPerSync { get; set; } = WorkerSettings.DefaultMaxReportsPerSync;
     public int WorkerHeartbeatSeconds { get; set; } = 1;
     public int LogRetentionDays { get; set; } = 30;
     public int SlowRequestMs { get; set; } = 2000;

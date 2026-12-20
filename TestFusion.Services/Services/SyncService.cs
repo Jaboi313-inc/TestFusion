@@ -7,6 +7,7 @@ using TestFusion.Data;
 namespace TestFusion.Services.Services;
 
 public class SyncService : ISyncService {
+    private const int FetchBatchSize = 5;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SyncService> _logger;
     private readonly JSONService _jsonService;
@@ -19,7 +20,7 @@ public class SyncService : ISyncService {
         _runtimeSettings = runtimeSettings;
     }
 
-    public async Task RunSync(CancellationToken ct = default) {
+    public async Task RunSync(CancellationToken ct = default, bool automatic = false) {
         var stopwatch = Stopwatch.StartNew();
 
         try {
@@ -28,11 +29,15 @@ public class SyncService : ISyncService {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var playwright = scope.ServiceProvider.GetRequiredService<IPlaywright>();
 
+            var workerSettings = (await _runtimeSettings.GetAsync(ct)).Worker;
+            var maxReports = automatic ? workerSettings.AutomaticMaxReportsPerSync : workerSettings.ManualMaxReportsPerSync;
+            if (maxReports < 0) { throw new InvalidOperationException("The synchronization report limit cannot be negative."); }
+
             var allIds = await playwright.GetAllIDs();
             var existingIds = await db.TestReports.Select(x => x.Id).ToListAsync(ct);
             var existingIdSet = existingIds.ToHashSet();
             var newIds = allIds.Where(id => !existingIdSet.Contains(id)).ToList();
-            var limitedIds = newIds.Take(5).ToList();
+            var limitedIds = maxReports == 0 ? newIds : newIds.Take(maxReports).ToList();
 
             _logger.LogInformation("Synchronization found {SourceCount} reports at the source, {ExistingCount} already stored and {NewCount} new reports", allIds.Count, existingIds.Count, newIds.Count);
 
@@ -42,15 +47,20 @@ public class SyncService : ISyncService {
                 return;
             }
 
-            _logger.LogDebug("Fetching {FetchCount} reports: {ReportIds}", limitedIds.Count, string.Join(", ", limitedIds));
-            var jsonResults = await Task.WhenAll(limitedIds.Select(id => playwright.GetDataForId(id)));
+            _logger.LogInformation("Fetching {FetchCount} of {NewCount} new reports (configured limit: {MaxReports}, 0 means unlimited)", limitedIds.Count, newIds.Count, maxReports);
             var testReports = new List<TestReportModel>();
 
-            foreach (var json in jsonResults) {
-                var testResultModel = _jsonService.ConvertToTestResultModel(json);
-                var testReport = _jsonService.ConvertToTestReportModel(testResultModel);
-                testReports.Add(testReport);
-                _logger.LogDebug("Processed report {ReportId} with part number {PartNumber}", testReport.Id, testReport.PartNumber);
+            foreach (var batch in limitedIds.Chunk(FetchBatchSize)) {
+                ct.ThrowIfCancellationRequested();
+                _logger.LogDebug("Fetching report batch: {ReportIds}", string.Join(", ", batch));
+                var jsonResults = await Task.WhenAll(batch.Select(id => playwright.GetDataForId(id)));
+
+                foreach (var json in jsonResults) {
+                    var testResultModel = _jsonService.ConvertToTestResultModel(json);
+                    var testReport = _jsonService.ConvertToTestReportModel(testResultModel);
+                    testReports.Add(testReport);
+                    _logger.LogDebug("Processed report {ReportId} with part number {PartNumber}", testReport.Id, testReport.PartNumber);
+                }
             }
 
             db.TestReports.AddRange(testReports);

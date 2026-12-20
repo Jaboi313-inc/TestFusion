@@ -580,17 +580,42 @@
                     </div>
 
                     <div class="settings-section-content">
-                        <label class="settings-checkbox">
-                            <input asp-for="Worker.Enabled" aria-controls="worker-options" />
-                            <span>
-                                <strong>@Localizer["SettingsWorkerEnabled"]</strong>
-                                <small>@Localizer["SettingsWorkerEnabledDescription"]</small>
-                            </span>
-                        </label>
+                        <div class="settings-field">
+                            <label asp-for="Worker.ManualMaxReportsPerSync">@Localizer["SettingsManualMaxReportsPerSync"]</label>
+                            <input asp-for="Worker.ManualMaxReportsPerSync" type="number" min="0" max="@(int.MaxValue)" step="1" required
+                                   data-runtime-range data-invalid-message="@Localizer["SettingsMaxReportsPerSyncInvalid"]" />
+                            <span asp-validation-for="Worker.ManualMaxReportsPerSync" class="settings-field-error" data-runtime-error aria-live="polite"></span>
+                            <small>@Localizer["SettingsMaxReportsPerSyncDescription"]</small>
+                        </div>
 
-                        <fieldset id="worker-options" class="settings-worker-options" disabled="@(!Model.Worker.Enabled)">
-                            <partial name="_DurationField" model='@(new DurationFieldModel("Worker.IntervalMinutes", "SettingsWorkerInterval", Model.Worker.IntervalMinutes, DurationUnit.Minutes, WorkerSettings.MaximumIntervalMinutes, "SettingsWorkerIntervalInvalid"))' />
-                        </fieldset>
+                        <div class="settings-subsection">
+                            <div class="settings-subsection-header">
+                                <h3>@Localizer["SettingsAutomaticSynchronization"]</h3>
+                                <p>@Localizer["SettingsAutomaticSynchronizationDescription"]</p>
+                            </div>
+
+                            <div class="settings-subsection-content">
+                                <label class="settings-checkbox">
+                                    <input asp-for="Worker.Enabled" aria-controls="worker-options" />
+                                    <span>
+                                        <strong>@Localizer["SettingsWorkerEnabled"]</strong>
+                                        <small>@Localizer["SettingsWorkerEnabledDescription"]</small>
+                                    </span>
+                                </label>
+
+                                <fieldset id="worker-options" class="settings-worker-options" disabled="@(!Model.Worker.Enabled)">
+                                    <partial name="_DurationField" model='@(new DurationFieldModel("Worker.IntervalMinutes", "SettingsWorkerInterval", Model.Worker.IntervalMinutes, DurationUnit.Minutes, WorkerSettings.MaximumIntervalMinutes, "SettingsWorkerIntervalInvalid"))' />
+
+                                    <div class="settings-field">
+                                        <label asp-for="Worker.AutomaticMaxReportsPerSync">@Localizer["SettingsAutomaticMaxReportsPerSync"]</label>
+                                        <input asp-for="Worker.AutomaticMaxReportsPerSync" type="number" min="0" max="@(int.MaxValue)" step="1" required
+                                               data-runtime-range data-invalid-message="@Localizer["SettingsMaxReportsPerSyncInvalid"]" />
+                                        <span asp-validation-for="Worker.AutomaticMaxReportsPerSync" class="settings-field-error" data-runtime-error aria-live="polite"></span>
+                                        <small>@Localizer["SettingsMaxReportsPerSyncDescription"]</small>
+                                    </div>
+                                </fieldset>
+                            </div>
+                        </div>
                     </div>
                 </section>
 

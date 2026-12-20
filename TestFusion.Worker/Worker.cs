@@ -59,7 +59,7 @@ public class Worker(ILogger<Worker> logger, IRuntimeSettingsReader settingsReade
             if (settings.Worker.Enabled && (lastCompleted == null || now - lastCompleted.Value >= interval)) {
                 try {
                     await using var scope = scopeFactory.CreateAsyncScope();
-                    await scope.ServiceProvider.GetRequiredService<ISyncService>().RunSync(stoppingToken);
+                    await scope.ServiceProvider.GetRequiredService<ISyncService>().RunSync(stoppingToken, automatic: true);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 catch (Exception) { logger.LogWarning("Sync cycle failed. Worker will retry after {Interval}", interval); }

@@ -6,6 +6,10 @@ public static class SettingsValidationHelper {
     public static Dictionary<string, string> Validate(SettingsViewModel model) {
         var errors = new Dictionary<string, string>();
         if (model.Worker == null || (model.Worker.Enabled && model.Worker.IntervalMinutes is < 1 or > WorkerSettings.MaximumIntervalMinutes)) { errors["Worker.IntervalMinutes"] = "SettingsWorkerIntervalInvalid"; }
+        if (model.Worker != null) {
+            if (model.Worker.ManualMaxReportsPerSync < 0) { errors["Worker.ManualMaxReportsPerSync"] = "SettingsMaxReportsPerSyncInvalid"; }
+            if (model.Worker.Enabled && model.Worker.AutomaticMaxReportsPerSync < 0) { errors["Worker.AutomaticMaxReportsPerSync"] = "SettingsMaxReportsPerSyncInvalid"; }
+        }
         if (!TestSelectionWindow.IsValid(model.SamePartNumberGroupGapValue, model.SamePartNumberGroupGapUnit)) { errors[nameof(model.SamePartNumberGroupGapValue)] = "SettingsSelectionWindowInvalid"; }
         var resultLimitError = ResultLimitSettings.GetValidationErrorKey(model.ResultLimitSettings);
         if (resultLimitError != null) { errors[nameof(model.ResultLimitSettings)] = resultLimitError; }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using TestFusion.Core.Interfaces;
+using TestFusion.Core.Models;
 using TestFusion.Data;
 using TestFusion.Tests.Helpers;
 
@@ -35,8 +36,16 @@ public class SyncServiceTests
         Assert.Single(assertDb.TestReports);
     }
 
-    [Fact]
-    public async Task RunSync_OnlyFetchesFirstFiveNewReports()
+    [Theory]
+    [InlineData(false, 5, 5)]
+    [InlineData(false, 2, 2)]
+    [InlineData(false, 7, 7)]
+    [InlineData(false, 20, 8)]
+    [InlineData(false, 0, 8)]
+    [InlineData(true, 3, 3)]
+    [InlineData(true, 7, 7)]
+    [InlineData(true, 0, 8)]
+    public async Task RunSync_UsesConfiguredReportLimit(bool automatic, int limit, int expectedCount)
     {
         var ids = Enumerable.Range(1, 8).Select(x => $"new-{x}").ToList();
         var fakePlaywright = new FakePlaywright { Ids = ids };
@@ -45,15 +54,18 @@ public class SyncServiceTests
             fakePlaywright.JsonById[id] = TestData.CreateSourceJson(id);
 
         using var root = BuildProvider(fakePlaywright);
-        var service = CreateService(root);
+        var reader = new TestRuntimeSettingsReader {
+            Settings = new(new WorkerSettings { Enabled = automatic, ManualMaxReportsPerSync = automatic ? 1 : limit, AutomaticMaxReportsPerSync = automatic ? limit : 1 }, new DiagnosticsSettings())
+        };
+        var service = CreateService(root, reader);
 
-        await service.RunSync();
+        await service.RunSync(automatic: automatic);
 
-        Assert.Equal(ids.Take(5), fakePlaywright.RequestedIds);
+        Assert.Equal(ids.Take(expectedCount), fakePlaywright.RequestedIds);
 
         await using var scope = root.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Equal(5, db.TestReports.Count());
+        Assert.Equal(expectedCount, db.TestReports.Count());
         Assert.All(db.TestReports, report => Assert.StartsWith("new-", report.Id));
     }
 
@@ -127,12 +139,12 @@ public class SyncServiceTests
         return provider;
     }
 
-    private static SyncService CreateService(ServiceProvider provider)
+    private static SyncService CreateService(ServiceProvider provider, TestRuntimeSettingsReader? reader = null)
     {
         return new SyncService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<SyncService>.Instance,
             new JSONService(new TimeZoneService()),
-            new TestRuntimeSettingsReader());
+            reader ?? new TestRuntimeSettingsReader());
     }
 }

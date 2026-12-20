@@ -7,7 +7,7 @@ public static class SettingsMapper {
     public static SettingsViewModel ToEditModel(ApplicationSettings settings, int currentTestReportCount, string? carbonXEmail) {
         var selectionWindow = TestSelectionWindow.ToDisplay(settings.SamePartNumberGroupGapMinutes);
         return new SettingsViewModel {
-            Worker = new WorkerSettings { Enabled = settings.WorkerEnabled, IntervalMinutes = settings.DataFetchingIntervalMinutes },
+            Worker = new WorkerSettings { Enabled = settings.WorkerEnabled, IntervalMinutes = settings.DataFetchingIntervalMinutes, ManualMaxReportsPerSync = settings.ManualMaxReportsPerSync, AutomaticMaxReportsPerSync = settings.AutomaticMaxReportsPerSync },
             Diagnostics = ToDiagnosticsSettings(settings),
             ShowDebugInformation = settings.ShowDebugInformation,
             GroupTestsByBaseName = settings.GroupTestsByBaseName,
@@ -47,7 +47,11 @@ public static class SettingsMapper {
 
     public static void ApplyGeneralSettings(ApplicationSettings settings, SettingsViewModel model, int selectionWindowMinutes) {
         settings.WorkerEnabled = model.Worker.Enabled;
-        if (model.Worker.Enabled) { settings.DataFetchingIntervalMinutes = model.Worker.IntervalMinutes; }
+        if (model.Worker.Enabled) {
+            settings.DataFetchingIntervalMinutes = model.Worker.IntervalMinutes;
+            settings.AutomaticMaxReportsPerSync = model.Worker.AutomaticMaxReportsPerSync;
+        }
+        settings.ManualMaxReportsPerSync = model.Worker.ManualMaxReportsPerSync;
         settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
         settings.ShowFullySkippedTests = model.ShowFullySkippedTests;
         settings.ShowTestDescriptions = model.ShowTestDescriptions;

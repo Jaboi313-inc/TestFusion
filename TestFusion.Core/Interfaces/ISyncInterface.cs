@@ -6,6 +6,6 @@ namespace TestFusion.Core.Interfaces
 {
     public interface ISyncService
     {
-        Task RunSync(CancellationToken ct = default);
+        Task RunSync(CancellationToken ct = default, bool automatic = false);
     }
 }

@@ -5,11 +5,18 @@ namespace TestFusion.Core.Models;
 public sealed class WorkerSettings {
     public const int DefaultIntervalMinutes = 720;
     public const int MaximumIntervalMinutes = 10080;
+    public const int DefaultMaxReportsPerSync = 5;
 
     public bool Enabled { get; set; } = true;
 
     [Range(1, MaximumIntervalMinutes, ErrorMessage = "SettingsWorkerIntervalInvalid")]
     public int IntervalMinutes { get; set; } = DefaultIntervalMinutes;
+
+    [Range(0, int.MaxValue, ErrorMessage = "SettingsMaxReportsPerSyncInvalid")]
+    public int ManualMaxReportsPerSync { get; set; } = DefaultMaxReportsPerSync;
+
+    [Range(0, int.MaxValue, ErrorMessage = "SettingsMaxReportsPerSyncInvalid")]
+    public int AutomaticMaxReportsPerSync { get; set; } = DefaultMaxReportsPerSync;
 }
 
 public sealed class DiagnosticsSettings {

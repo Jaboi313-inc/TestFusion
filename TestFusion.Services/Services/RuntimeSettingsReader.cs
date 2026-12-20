@@ -26,7 +26,7 @@ public sealed class RuntimeSettingsReader(IServiceScopeFactory scopeFactory, ILo
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var settings = await db.ApplicationSettings.AsNoTracking().Where(x => x.Id == 1)
                 .Select(x => new RuntimeSettings(
-                    new WorkerSettings { Enabled = x.WorkerEnabled, IntervalMinutes = x.DataFetchingIntervalMinutes },
+                    new WorkerSettings { Enabled = x.WorkerEnabled, IntervalMinutes = x.DataFetchingIntervalMinutes, ManualMaxReportsPerSync = x.ManualMaxReportsPerSync, AutomaticMaxReportsPerSync = x.AutomaticMaxReportsPerSync },
                     new DiagnosticsSettings {
                         HeartbeatSeconds = x.WorkerHeartbeatSeconds,
                         RetentionDays = x.LogRetentionDays,
