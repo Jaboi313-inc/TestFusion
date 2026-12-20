@@ -25,6 +25,7 @@ public class PlaywrightServiceTests
         Assert.Null(exception);
     }
 
+    [Trait("Category", "Integration")]
     [Fact(Skip = "Integration test: requires Microsoft Edge, network access and valid credentials.")]
     public async Task GetAllIDs_Live_ReturnsIds()
     {
@@ -36,6 +37,7 @@ public class PlaywrightServiceTests
         Assert.All(ids, id => Assert.False(string.IsNullOrWhiteSpace(id)));
     }
 
+    [Trait("Category", "Integration")]
     [Fact(Skip = "Integration test: requires Microsoft Edge, network access and valid credentials.")]
     public async Task GetDataForId_Live_ReturnsJsonForRequestedReport()
     {
@@ -52,6 +54,7 @@ public class PlaywrightServiceTests
         Assert.Equal(id, document.RootElement.GetProperty("_id").GetString());
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task InitializeBrowser_ThenDisposeAsync_ClosesEdgeProcesses()
     {

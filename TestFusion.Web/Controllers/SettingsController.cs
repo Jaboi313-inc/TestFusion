@@ -34,7 +34,10 @@ public class SettingsController : Controller {
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(SettingsViewModel model) {
-        if (model.Worker is { Enabled: false }) { ModelState.Remove("Worker.IntervalMinutes"); }
+        if (model.Worker is { Enabled: false }) {
+            ModelState.Remove("Worker.IntervalMinutes");
+            ModelState.Remove("Worker.AutomaticMaxReportsPerSync");
+        }
 
         foreach (var error in SettingsValidationHelper.Validate(model)) {
             if (ModelState.GetFieldValidationState(error.Key) != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid) {
@@ -46,7 +49,10 @@ public class SettingsController : Controller {
             var currentSettings = await _settingsService.GetForEditAsync();
             model.HasCarbonXPassword = currentSettings.HasCarbonXPassword;
             model.CurrentTestReportCount = currentSettings.CurrentTestReportCount;
-            if (model.Worker is { Enabled: false }) { model.Worker.IntervalMinutes = currentSettings.Worker.IntervalMinutes; }
+            if (model.Worker is { Enabled: false }) {
+                model.Worker.IntervalMinutes = currentSettings.Worker.IntervalMinutes;
+                model.Worker.AutomaticMaxReportsPerSync = currentSettings.Worker.AutomaticMaxReportsPerSync;
+            }
 
             model.NavigationPages = model.NavigationPages
                 .Where(page => !page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase))

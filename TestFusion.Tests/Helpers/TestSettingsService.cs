@@ -15,7 +15,7 @@ public class TestSettingsService : ISettingsService {
 
     public Task<SettingsViewModel> GetForEditAsync() {
         return Task.FromResult(new SettingsViewModel {
-            Worker = new WorkerSettings { Enabled = Settings.WorkerEnabled, IntervalMinutes = Settings.DataFetchingIntervalMinutes },
+            Worker = new WorkerSettings { Enabled = Settings.WorkerEnabled, IntervalMinutes = Settings.DataFetchingIntervalMinutes, ManualMaxReportsPerSync = Settings.ManualMaxReportsPerSync, AutomaticMaxReportsPerSync = Settings.AutomaticMaxReportsPerSync },
             Diagnostics = SettingsMapper.ToDiagnosticsSettings(Settings),
             ShowDebugInformation = Settings.ShowDebugInformation,
             GroupTestsByBaseName = Settings.GroupTestsByBaseName,
@@ -30,7 +30,11 @@ public class TestSettingsService : ISettingsService {
 
     public Task UpdateAsync(SettingsViewModel model) {
         Settings.WorkerEnabled = model.Worker.Enabled;
-        if (model.Worker.Enabled) { Settings.DataFetchingIntervalMinutes = model.Worker.IntervalMinutes; }
+        if (model.Worker.Enabled) {
+            Settings.DataFetchingIntervalMinutes = model.Worker.IntervalMinutes;
+            Settings.AutomaticMaxReportsPerSync = model.Worker.AutomaticMaxReportsPerSync;
+        }
+        Settings.ManualMaxReportsPerSync = model.Worker.ManualMaxReportsPerSync;
         Settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
         Settings.MatchCustomerName = model.MatchCustomerName;
         Settings.MatchCustomerPhone = model.MatchCustomerPhone;

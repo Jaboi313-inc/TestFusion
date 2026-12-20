@@ -35,7 +35,11 @@ public class SettingsService : ISettingsService {
         if (errors.Count > 0) { throw new ArgumentException(errors.First().Value, nameof(model)); }
         var settings = await GetSettingsAsync();
         LogSettingChange("Automatic synchronization", settings.WorkerEnabled, model.Worker.Enabled);
-        if (model.Worker.Enabled) { LogSettingChange("Data fetching interval (minutes)", settings.DataFetchingIntervalMinutes, model.Worker.IntervalMinutes); }
+        if (model.Worker.Enabled) {
+            LogSettingChange("Data fetching interval (minutes)", settings.DataFetchingIntervalMinutes, model.Worker.IntervalMinutes);
+            LogSettingChange("Maximum reports per automatic synchronization", settings.AutomaticMaxReportsPerSync, model.Worker.AutomaticMaxReportsPerSync);
+        }
+        LogSettingChange("Maximum reports per manual synchronization", settings.ManualMaxReportsPerSync, model.Worker.ManualMaxReportsPerSync);
         LogSettingChange("Group tests by base name", settings.GroupTestsByBaseName, model.GroupTestsByBaseName);
         LogSettingChange("Show fully skipped tests", settings.ShowFullySkippedTests, model.ShowFullySkippedTests);
         LogSettingChange("Show test descriptions", settings.ShowTestDescriptions, model.ShowTestDescriptions);

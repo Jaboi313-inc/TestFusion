@@ -166,6 +166,7 @@ public class HomeControllerTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(HomeController.Index), redirect.ActionName);
         Assert.Equal(1, sync.CallCount);
+        Assert.False(sync.LastAutomatic);
     }
 
     private static HomeController CreateController(

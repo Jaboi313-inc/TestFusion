@@ -1216,13 +1216,19 @@
     <value>⠿</value>
   </data>
   <data name="SettingsSectionWorker" xml:space="preserve">
-    <value>Automatic synchronization</value>
+    <value>Synchronization</value>
   </data>
   <data name="SettingsWorkerDescription" xml:space="preserve">
-    <value>Manage how often the Worker fetches new reports. The Worker must be started separately.</value>
+    <value>Configure how reports are fetched.</value>
+  </data>
+  <data name="SettingsAutomaticSynchronization" xml:space="preserve">
+    <value>Automatic synchronization</value>
+  </data>
+  <data name="SettingsAutomaticSynchronizationDescription" xml:space="preserve">
+    <value>The Worker must be started separately.</value>
   </data>
   <data name="SettingsWorkerEnabled" xml:space="preserve">
-    <value>Enable Worker</value>
+    <value>Enable automatic synchronization</value>
   </data>
   <data name="SettingsWorkerEnabledDescription" xml:space="preserve">
     <value>When disabled, the current synchronization finishes and no new automatic synchronization starts. Manual fetching remains available.</value>
@@ -1232,6 +1238,18 @@
   </data>
   <data name="SettingsWorkerIntervalInvalid" xml:space="preserve">
 		<value>Enter a whole-number duration between 1 minute and 7 days.</value>
+  </data>
+  <data name="SettingsManualMaxReportsPerSync" xml:space="preserve">
+    <value>Maximum reports per manual refresh</value>
+  </data>
+  <data name="SettingsAutomaticMaxReportsPerSync" xml:space="preserve">
+    <value>Maximum reports per automatic synchronization</value>
+  </data>
+  <data name="SettingsMaxReportsPerSyncDescription" xml:space="preserve">
+    <value>Enter 0 to fetch all new reports.</value>
+  </data>
+  <data name="SettingsMaxReportsPerSyncInvalid" xml:space="preserve">
+    <value>Enter a whole number greater than or equal to 0.</value>
   </data>
   <data name="DebugRuntimeSettings" xml:space="preserve">
     <value>Worker and logging</value>

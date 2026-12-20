@@ -57,6 +57,12 @@ namespace TestFusion.Data.Migrations
                     b.Property<int>("LogRetentionDays")
                         .HasColumnType("integer");
 
+                    b.Property<int>("ManualMaxReportsPerSync")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AutomaticMaxReportsPerSync")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("MatchCustomerMail")
                         .HasColumnType("boolean");
 

@@ -17,6 +17,7 @@ public class WorkerTests {
         try {
             await sync.FirstCall.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.True(sync.CallCount >= 1);
+            Assert.True(sync.LastAutomatic);
         }
         finally { await worker.StopAsync(CancellationToken.None); }
     }
@@ -132,7 +133,7 @@ public class WorkerTests {
         public TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<bool> Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public async Task RunSync(CancellationToken ct = default) {
+        public async Task RunSync(CancellationToken ct = default, bool automatic = false) {
             Interlocked.Increment(ref _callCount);
             Started.TrySetResult(true);
             await Release.Task.WaitAsync(ct);

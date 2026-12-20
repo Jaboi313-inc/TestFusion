@@ -88,13 +88,15 @@ internal sealed class FakePlaywright : IPlaywright
 internal sealed class FakeSyncService : ISyncService
 {
     public int CallCount { get; private set; }
+    public bool LastAutomatic { get; private set; }
     public int FailuresBeforeSuccess { get; set; }
     public TaskCompletionSource<bool> FirstCall { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<bool> SecondCall { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public Task RunSync(CancellationToken ct = default)
+    public Task RunSync(CancellationToken ct = default, bool automatic = false)
     {
         ct.ThrowIfCancellationRequested();
+        LastAutomatic = automatic;
         CallCount++;
 
         if (CallCount >= 1)

@@ -1216,13 +1216,19 @@
     <value>⠿</value>
   </data>
   <data name="SettingsSectionWorker" xml:space="preserve">
-    <value>Automatische synchronisatie</value>
+    <value>Synchronisatie</value>
   </data>
   <data name="SettingsWorkerDescription" xml:space="preserve">
-    <value>Beheer hoe vaak de Worker nieuwe rapporten ophaalt. De Worker moet afzonderlijk zijn gestart.</value>
+    <value>Stel in hoe rapporten worden opgehaald.</value>
+  </data>
+  <data name="SettingsAutomaticSynchronization" xml:space="preserve">
+    <value>Automatische synchronisatie</value>
+  </data>
+  <data name="SettingsAutomaticSynchronizationDescription" xml:space="preserve">
+    <value>De Worker moet afzonderlijk worden gestart.</value>
   </data>
   <data name="SettingsWorkerEnabled" xml:space="preserve">
-    <value>Worker inschakelen</value>
+    <value>Automatische synchronisatie inschakelen</value>
   </data>
   <data name="SettingsWorkerEnabledDescription" xml:space="preserve">
     <value>Uitgeschakeld: een actieve synchronisatie wordt afgerond; er starten geen nieuwe automatische synchronisaties. Handmatig ophalen blijft mogelijk.</value>
@@ -1232,6 +1238,18 @@
   </data>
   <data name="SettingsWorkerIntervalInvalid" xml:space="preserve">
 		<value>Voer een gehele duur in tussen 1 minuut en 7 dagen.</value>
+  </data>
+  <data name="SettingsManualMaxReportsPerSync" xml:space="preserve">
+    <value>Maximaal aantal rapporten per handmatige verversing</value>
+  </data>
+  <data name="SettingsAutomaticMaxReportsPerSync" xml:space="preserve">
+    <value>Maximaal aantal rapporten per automatische synchronisatie</value>
+  </data>
+  <data name="SettingsMaxReportsPerSyncDescription" xml:space="preserve">
+    <value>Vul 0 in om alle nieuwe rapporten op te halen.</value>
+  </data>
+  <data name="SettingsMaxReportsPerSyncInvalid" xml:space="preserve">
+    <value>Voer een geheel getal van 0 of hoger in.</value>
   </data>
   <data name="DebugRuntimeSettings" xml:space="preserve">
     <value>Worker en logging</value>

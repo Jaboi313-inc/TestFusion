@@ -17,6 +17,8 @@ public class RuntimeSettingsTests {
         var service = new SettingsService(db, new TestSecretProtector(), NullLogger<SettingsService>.Instance);
         var normal = await service.GetForEditAsync();
         normal.Worker.IntervalMinutes = 90;
+        normal.Worker.ManualMaxReportsPerSync = 12;
+        normal.Worker.AutomaticMaxReportsPerSync = 25;
         await service.UpdateAsync(normal);
         normal.Worker.Enabled = false;
         await service.UpdateAsync(normal);
@@ -29,11 +31,15 @@ public class RuntimeSettingsTests {
         var updated = await service.GetForEditAsync();
         Assert.False(updated.Worker.Enabled);
         Assert.Equal(90, updated.Worker.IntervalMinutes);
+        Assert.Equal(12, updated.Worker.ManualMaxReportsPerSync);
+        Assert.Equal(25, updated.Worker.AutomaticMaxReportsPerSync);
         Assert.Equal(15, updated.Diagnostics.HeartbeatSeconds);
         Assert.Equal(7, updated.Diagnostics.RetentionDays);
         Assert.Equal(9000, updated.Diagnostics.CarbonXMs);
 
         updated.Worker.IntervalMinutes = 120;
+        updated.Worker.ManualMaxReportsPerSync = 0;
+        updated.Worker.AutomaticMaxReportsPerSync = -1;
         updated.Diagnostics.RetentionDays = 99;
         await service.UpdateAsync(updated);
         await service.ResetToDefaultsAsync();
@@ -42,6 +48,8 @@ public class RuntimeSettingsTests {
         var restored = await service.GetForEditAsync();
         Assert.False(restored.Worker.Enabled);
         Assert.Equal(90, restored.Worker.IntervalMinutes);
+        Assert.Equal(0, restored.Worker.ManualMaxReportsPerSync);
+        Assert.Equal(25, restored.Worker.AutomaticMaxReportsPerSync);
         Assert.Equal(7, restored.Diagnostics.RetentionDays);
         Assert.Equal(9000, restored.Diagnostics.CarbonXMs);
         Assert.True(restored.ShowDebugInformation);
@@ -89,6 +97,29 @@ public class RuntimeSettingsTests {
     }
 
     [Fact]
+    public async Task SettingsService_RejectsNegativeReportLimitEvenWhenWorkerIsDisabled() {
+        await using var db = TestData.CreateInMemoryContext();
+        var service = new SettingsService(db, new TestSecretProtector(), NullLogger<SettingsService>.Instance);
+        var normal = await service.GetForEditAsync();
+        normal.Worker.Enabled = false;
+        normal.Worker.ManualMaxReportsPerSync = -1;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UpdateAsync(normal));
+        Assert.Equal(WorkerSettings.DefaultMaxReportsPerSync, (await service.GetAsync()).ManualMaxReportsPerSync);
+    }
+
+    [Fact]
+    public async Task SettingsService_RejectsNegativeAutomaticReportLimitWhenWorkerIsEnabled() {
+        await using var db = TestData.CreateInMemoryContext();
+        var service = new SettingsService(db, new TestSecretProtector(), NullLogger<SettingsService>.Instance);
+        var normal = await service.GetForEditAsync();
+        normal.Worker.AutomaticMaxReportsPerSync = -1;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UpdateAsync(normal));
+        Assert.Equal(WorkerSettings.DefaultMaxReportsPerSync, (await service.GetAsync()).AutomaticMaxReportsPerSync);
+    }
+
+    [Fact]
     public async Task RuntimeReader_UsesDatabaseAndDoesNotCreateSettingsRow() {
         var services = new ServiceCollection();
         var name = Guid.NewGuid().ToString();
@@ -99,6 +130,8 @@ public class RuntimeSettingsTests {
             var defaults = await initialReader.GetAsync();
             Assert.True(defaults.Worker.Enabled);
             Assert.Equal(720, defaults.Worker.IntervalMinutes);
+            Assert.Equal(5, defaults.Worker.ManualMaxReportsPerSync);
+            Assert.Equal(5, defaults.Worker.AutomaticMaxReportsPerSync);
             Assert.Equal(6000, defaults.Diagnostics.CarbonXMs);
         }
 
@@ -106,7 +139,7 @@ public class RuntimeSettingsTests {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             Assert.Empty(db.ApplicationSettings);
             db.ApplicationSettings.Add(new ApplicationSettings {
-                Id = 1, WorkerEnabled = false, DataFetchingIntervalMinutes = 60,
+                Id = 1, WorkerEnabled = false, DataFetchingIntervalMinutes = 60, ManualMaxReportsPerSync = 25, AutomaticMaxReportsPerSync = 50,
                 WorkerHeartbeatSeconds = 15, LogRetentionDays = 14, SlowRequestMs = 5000
             });
             await db.SaveChangesAsync();
@@ -116,6 +149,8 @@ public class RuntimeSettingsTests {
         var settings = await reader.GetAsync();
         Assert.False(settings.Worker.Enabled);
         Assert.Equal(60, settings.Worker.IntervalMinutes);
+        Assert.Equal(25, settings.Worker.ManualMaxReportsPerSync);
+        Assert.Equal(50, settings.Worker.AutomaticMaxReportsPerSync);
         Assert.Equal(15, settings.Diagnostics.HeartbeatSeconds);
         Assert.Equal(14, settings.Diagnostics.RetentionDays);
         Assert.Equal(5000, settings.Diagnostics.RequestMs);
