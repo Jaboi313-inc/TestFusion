@@ -9,7 +9,7 @@ using Serilog;
 using Serilog.Formatting.Compact;
 using System.Globalization;
 using TestFusion.Core;
-using TestFusion.Services.Models;
+using TestFusion.Core.Interfaces;
 using TestFusion.Web.Data;
 using TestFusion.Web.Middleware;
 
@@ -32,17 +32,14 @@ var logDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRoot
 
 Directory.CreateDirectory(logDirectory);
 
-var loggingSettings = builder.Configuration.GetSection("LoggingSettings").Get<LoggingSettings>() ?? new LoggingSettings();
-var removedLogFiles = LogFileMaintenance.Cleanup(logDirectory, loggingSettings.RetentionDays);
-
 var fileLogger = new LoggerConfiguration()
-    .MinimumLevel.Information()
+    .MinimumLevel.Debug()
     .Enrich.FromLogContext()
     .WriteTo.File(
         new CompactJsonFormatter(),
         Path.Combine(logDirectory, "web-.jsonl"),
         rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: Math.Max(loggingSettings.RetentionDays, 1),
+        retainedFileCountLimit: null,
         flushToDiskInterval: TimeSpan.FromSeconds(1))
     .CreateLogger();
 
@@ -60,6 +57,8 @@ builder.Services.AddTestFusionData(postgresConnection);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
 builder.Services.AddTestFusionSynchronization(builder.Configuration);
+builder.Services.AddHostedService<LogRetentionService>(services => new LogRetentionService(
+    services.GetRequiredService<IRuntimeSettingsReader>(), services.GetRequiredService<ILogger<LogRetentionService>>(), logDirectory, "web-"));
 
 builder.Services.AddDefaultIdentity<IdentityUser>(options => {
     options.SignIn.RequireConfirmedAccount = true;
@@ -75,10 +74,6 @@ builder.Services
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
-
-if (removedLogFiles > 0) {
-    app.Logger.LogInformation("Log retention cleanup removed {RemovedCount} files older than {RetentionDays} days", removedLogFiles, loggingSettings.RetentionDays);
-}
 
 if (app.Environment.IsDevelopment()) {
     app.UseMigrationsEndPoint();

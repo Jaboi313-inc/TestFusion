@@ -82,3 +82,71 @@ body {
 .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+.duration-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.duration-title {
+    font-weight: 600;
+}
+
+.duration-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 132px) minmax(0, 150px);
+    gap: 16px;
+    max-width: 298px;
+}
+
+.duration-control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.duration-control label {
+    font-weight: 600;
+}
+
+.duration-control input,
+.duration-control select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 35px;
+    padding: 6px 10px;
+    font: inherit;
+    color: #222;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.duration-control input:focus,
+.duration-control select:focus {
+    outline: none;
+    border-color: #28a745;
+    box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.15);
+}
+
+.duration-control input:disabled,
+.duration-control select:disabled {
+    color: #777;
+    background: #eee;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.duration-error {
+    color: #b42318;
+    font-size: .875rem;
+}
+
+.duration-error:empty,
+.duration-error.field-validation-valid {
+    display: none;
+}

@@ -1,12 +1,10 @@
 using TestFusion.Data.Repositories;
 using Microsoft.Extensions.Logging.Abstractions;
 using TestFusion.Services.Services;
-using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Mvc;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.TestResult;
 using TestFusion.Core.Models;
-using TestFusion.Services.Models;
 using TestFusion.Tests.Helpers;
 using TestFusion.Web.Controllers;
 
@@ -236,7 +234,7 @@ public class AnalysisControllerTests {
             new TestStringLocalizer(),
             new TimeZoneService(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<AnalysisController>.Instance,
-            Options.Create(new LoggingSettings()));
+            new TestRuntimeSettingsReader());
 
     private static TestFusion.Core.Models.TestReportModel ToReport(TestResultModel result) {
         var service = new JSONService(new TimeZoneService());

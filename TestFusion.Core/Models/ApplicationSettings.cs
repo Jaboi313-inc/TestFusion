@@ -25,6 +25,15 @@ public class ApplicationSettings {
     public ApplicationSettings() { ResetToDefaults(); }
 
     public int Id { get; set; }
+    public bool WorkerEnabled { get; set; } = true;
+    public int DataFetchingIntervalMinutes { get; set; } = WorkerSettings.DefaultIntervalMinutes;
+    public int WorkerHeartbeatSeconds { get; set; } = 1;
+    public int LogRetentionDays { get; set; } = 30;
+    public int SlowRequestMs { get; set; } = 2000;
+    public int SlowAnalysisMs { get; set; } = 2000;
+    public int SlowPdfGenerationMs { get; set; } = 3000;
+    public int SlowCarbonXMs { get; set; } = 6000;
+    public int SlowSynchronizationMs { get; set; } = 10000;
     public bool ShowDebugInformation { get; set; }
     public bool GroupTestsByBaseName { get; set; }
     public bool ShowFullySkippedTests { get; set; }
@@ -53,6 +62,7 @@ public class ApplicationSettings {
     public string? CarbonXPasswordEncrypted { get; set; }
 
     public void ResetToDefaults() {
+        // Preserve operational settings, including a paused Worker, during a general reset.
         ShowDebugInformation = DefaultShowDebugInformation;
         GroupTestsByBaseName = DefaultGroupTestsByBaseName;
         ShowFullySkippedTests = DefaultShowFullySkippedTests;

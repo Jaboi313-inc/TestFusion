@@ -4,7 +4,7 @@ using TestFusion.Services.Services;
 using Microsoft.Extensions.Logging.Console;
 using Serilog;
 using Serilog.Formatting.Compact;
-using TestFusion.Services.Models;
+using TestFusion.Core.Interfaces;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -28,17 +28,14 @@ var logDirectory = Path.GetFullPath(
 
 Directory.CreateDirectory(logDirectory);
 
-var loggingSettings = builder.Configuration.GetSection("LoggingSettings").Get<LoggingSettings>() ?? new LoggingSettings();
-var removedLogFiles = LogFileMaintenance.Cleanup(logDirectory, loggingSettings.RetentionDays);
-
 var fileLogger = new LoggerConfiguration()
-    .MinimumLevel.Information()
+    .MinimumLevel.Debug()
     .Enrich.FromLogContext()
     .WriteTo.File(
         new CompactJsonFormatter(),
         Path.Combine(logDirectory, "worker-.jsonl"),
         rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: Math.Max(loggingSettings.RetentionDays, 1),
+        retainedFileCountLimit: null,
         flushToDiskInterval: TimeSpan.FromSeconds(1))
     .CreateLogger();
 
@@ -46,13 +43,11 @@ builder.Logging.AddSerilog(fileLogger, dispose: true);
 
 builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
 builder.Services.AddTestFusionSynchronization(builder.Configuration);
+builder.Services.AddHostedService<LogRetentionService>(services => new LogRetentionService(
+    services.GetRequiredService<IRuntimeSettingsReader>(), services.GetRequiredService<ILogger<LogRetentionService>>(), logDirectory, "worker-"));
 builder.Services.AddHostedService<Worker>();
 builder.Services.AddTestFusionData(builder.Configuration.GetConnectionString("PostGresConnection") ?? throw new InvalidOperationException("Connection string 'PostGresConnection' not found."));
 
 var host = builder.Build();
-
-if (removedLogFiles > 0) {
-    host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("LogRetention").LogInformation("Log retention cleanup removed {RemovedCount} files older than {RetentionDays} days", removedLogFiles, loggingSettings.RetentionDays);
-}
 
 host.Run();

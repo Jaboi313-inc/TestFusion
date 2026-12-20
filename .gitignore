@@ -18,6 +18,8 @@ mono_crash.*
 
 # Build results
 [Dd]ebug/
+!TestFusion.Web/Views/Debug/
+!TestFusion.Web/Views/Debug/**
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
@@ -43,6 +45,8 @@ Generated\ Files/
 
 # MSTest test Results
 [Tt]est[Rr]esult*/
+!TestFusion.Core/Models/TestResult/
+!TestFusion.Core/Models/TestResult/**
 [Bb]uild[Ll]og.*
 
 # NUnit

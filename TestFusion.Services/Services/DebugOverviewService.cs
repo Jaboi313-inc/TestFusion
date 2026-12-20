@@ -16,6 +16,7 @@ public class DebugOverviewService(ITestReportRepository repository, ISettingsSer
         var settings = await settingsService.GetForEditAsync();
 
         var viewModel = new DebugViewModel {
+            Diagnostics = settings.Diagnostics,
             TestReports = testReports,
             UniqueTests = BuildUniqueTestOverview(reports),
             DescriptionResources = BuildDescriptionResourceOverview(reports),

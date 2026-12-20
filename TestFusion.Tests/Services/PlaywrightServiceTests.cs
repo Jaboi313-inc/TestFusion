@@ -61,7 +61,7 @@ public class PlaywrightServiceTests
             NullLogger<PlaywrightService>.Instance,
             Options.Create(new SiteSettings()),
             CreateScopeFactory(new TestSettingsService()),
-            Options.Create(new LoggingSettings()));
+            new TestRuntimeSettingsReader());
 
         var initializeBrowser = typeof(PlaywrightService).GetMethod(
             "InitializeBrowser",
@@ -117,7 +117,7 @@ public class PlaywrightServiceTests
             NullLogger<PlaywrightService>.Instance,
             Options.Create(new SiteSettings()),
             CreateScopeFactory(new TestSettingsService()),
-            Options.Create(new LoggingSettings()));
+            new TestRuntimeSettingsReader());
     }
 
     private static PlaywrightService CreateLiveService()
@@ -131,8 +131,8 @@ public class PlaywrightServiceTests
         var siteSettings = configuration.GetSection("SiteSettings").Get<SiteSettings>()
             ?? throw new InvalidOperationException("SiteSettings could not be loaded.");
 
-        var authSettings = configuration.GetSection("AuthSettings").Get<AuthSettings>()
-            ?? new AuthSettings();
+        var email = configuration["AuthSettings:Email"];
+        var password = configuration["AuthSettings:Password"];
 
         if (string.IsNullOrWhiteSpace(siteSettings.BaseUrl))
             throw new InvalidOperationException("SiteSettings:BaseUrl is empty.");
@@ -140,18 +140,18 @@ public class PlaywrightServiceTests
         if (string.IsNullOrWhiteSpace(siteSettings.ReportUrl))
             throw new InvalidOperationException("SiteSettings:ReportUrl is empty.");
 
-        if (string.IsNullOrWhiteSpace(authSettings.Email))
+        if (string.IsNullOrWhiteSpace(email))
             throw new InvalidOperationException("AuthSettings:Email environment variable is empty.");
 
-        if (string.IsNullOrWhiteSpace(authSettings.Password))
+        if (string.IsNullOrWhiteSpace(password))
             throw new InvalidOperationException("AuthSettings:Password environment variable is empty.");
 
         var settingsService = new TestSettingsService
         {
             Credentials = new CarbonXCredentials
             {
-                Email = authSettings.Email,
-                Password = authSettings.Password
+                Email = email,
+                Password = password
             }
         };
 
@@ -159,7 +159,7 @@ public class PlaywrightServiceTests
             NullLogger<PlaywrightService>.Instance,
             Options.Create(siteSettings),
             CreateScopeFactory(settingsService),
-            Options.Create(new LoggingSettings()));
+            new TestRuntimeSettingsReader());
     }
 
     private static IServiceScopeFactory CreateScopeFactory(TestSettingsService settingsService)

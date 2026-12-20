@@ -1,3 +1,4 @@
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 
@@ -14,6 +15,8 @@ public class TestSettingsService : ISettingsService {
 
     public Task<SettingsViewModel> GetForEditAsync() {
         return Task.FromResult(new SettingsViewModel {
+            Worker = new WorkerSettings { Enabled = Settings.WorkerEnabled, IntervalMinutes = Settings.DataFetchingIntervalMinutes },
+            Diagnostics = SettingsMapper.ToDiagnosticsSettings(Settings),
             ShowDebugInformation = Settings.ShowDebugInformation,
             GroupTestsByBaseName = Settings.GroupTestsByBaseName,
             MatchCustomerName = Settings.MatchCustomerName,
@@ -26,6 +29,8 @@ public class TestSettingsService : ISettingsService {
     }
 
     public Task UpdateAsync(SettingsViewModel model) {
+        Settings.WorkerEnabled = model.Worker.Enabled;
+        if (model.Worker.Enabled) { Settings.DataFetchingIntervalMinutes = model.Worker.IntervalMinutes; }
         Settings.GroupTestsByBaseName = model.GroupTestsByBaseName;
         Settings.MatchCustomerName = model.MatchCustomerName;
         Settings.MatchCustomerPhone = model.MatchCustomerPhone;
@@ -44,8 +49,17 @@ public class TestSettingsService : ISettingsService {
         return Task.CompletedTask;
     }
 
-    public Task UpdateDebugAsync(bool showDebugInformation, Dictionary<string, PageNavigationSettings> navigationPages) {
+    public Task UpdateDebugAsync(bool showDebugInformation, Dictionary<string, PageNavigationSettings> navigationPages, DiagnosticsSettings? diagnostics = null) {
         Settings.ShowDebugInformation = showDebugInformation;
+        if (diagnostics != null) {
+            Settings.WorkerHeartbeatSeconds = diagnostics.HeartbeatSeconds;
+            Settings.LogRetentionDays = diagnostics.RetentionDays;
+            Settings.SlowRequestMs = diagnostics.RequestMs;
+            Settings.SlowAnalysisMs = diagnostics.AnalysisMs;
+            Settings.SlowPdfGenerationMs = diagnostics.PdfGenerationMs;
+            Settings.SlowCarbonXMs = diagnostics.CarbonXMs;
+            Settings.SlowSynchronizationMs = diagnostics.SynchronizationMs;
+        }
 
         foreach (var navigationPage in navigationPages) {
             if (!navigationPage.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase)) {

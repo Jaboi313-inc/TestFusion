@@ -10,6 +10,14 @@ document.addEventListener("DOMContentLoaded", function () {
     let clickedSectionId = null;
 
     if (form && saveButton) {
+        const workerEnabled = document.getElementById("Worker_Enabled");
+        const workerOptions = document.getElementById("worker-options");
+
+        function updateWorkerOptions() {
+            if (workerEnabled && workerOptions) { workerOptions.disabled = !workerEnabled.checked; }
+        }
+
+        updateWorkerOptions();
         const getFormState = () => new URLSearchParams(new FormData(form)).toString();
         const initialState = getFormState();
 
@@ -31,15 +39,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function updateSaveButton() {
-            const isValid = validateInjectorColumns();
-            saveButton.disabled = !isValid || getFormState() === initialState;
+            updateWorkerOptions();
+            const columnsValid = validateInjectorColumns();
+            const runtimeValid = validateRuntimeRanges(form);
+            saveButton.disabled = !columnsValid || !runtimeValid || getFormState() === initialState;
         }
 
         form.addEventListener("input", updateSaveButton);
         form.addEventListener("change", updateSaveButton);
         form.addEventListener("submit", function (event) {
             if (event.submitter?.formNoValidate) { return; }
-            if (!validateInjectorColumns()) { event.preventDefault(); updateSaveButton(); }
+            if (!validateInjectorColumns() || !validateRuntimeRanges(form)) { event.preventDefault(); updateSaveButton(); }
         });
 
         updateSaveButton();

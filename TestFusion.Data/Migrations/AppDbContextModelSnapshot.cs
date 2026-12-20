@@ -17,13 +17,16 @@ namespace TestFusion.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("TestFusion.Core.Models.ApplicationSettings", b =>
                 {
+                    b.Property<int>("DataFetchingIntervalMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -50,6 +53,9 @@ namespace TestFusion.Data.Migrations
 
                     b.Property<string>("InjectorOverviewSettingsJson")
                         .HasColumnType("jsonb");
+
+                    b.Property<int>("LogRetentionDays")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("MatchCustomerMail")
                         .HasColumnType("boolean");
@@ -86,6 +92,27 @@ namespace TestFusion.Data.Migrations
 
                     b.Property<bool>("ShowTestDescriptions")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("SlowAnalysisMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SlowCarbonXMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SlowPdfGenerationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SlowRequestMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SlowSynchronizationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("WorkerEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("WorkerHeartbeatSeconds")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

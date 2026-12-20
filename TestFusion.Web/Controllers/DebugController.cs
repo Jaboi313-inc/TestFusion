@@ -116,9 +116,17 @@ public class DebugController : Controller {
             .Where(page => page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(page => page.Key, page => page.Value, StringComparer.OrdinalIgnoreCase);
 
+        if (!ModelState.IsValid) {
+            var viewModel = await _overview.GetOverviewAsync(logDirectory: GetLogDirectory());
+            viewModel.ShowDebugInformation = model.ShowDebugInformation;
+            viewModel.NavigationPages = navigationPages;
+            viewModel.Diagnostics = model.Diagnostics;
+            return View(nameof(Index), viewModel);
+        }
+
         _logger.LogInformation("Debug settings update requested");
 
-        await _settingsService.UpdateDebugAsync(model.ShowDebugInformation, navigationPages);
+        await _settingsService.UpdateDebugAsync(model.ShowDebugInformation, navigationPages, model.Diagnostics);
 
         TempData["DebugMessage"] = _localizer["DebugSettingsSaved"].Value + _localizer["SymbolDot"].Value;
 

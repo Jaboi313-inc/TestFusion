@@ -752,3 +752,103 @@
 #unique-tests .debug-actions + .debug-table-wrapper {
     margin-top: 16px;
 }
+
+
+.debug-runtime-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+    align-items: start;
+    gap: 24px 32px;
+    max-width: 1120px;
+}
+
+.debug-runtime-group {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+}
+
+.debug-runtime-group h5 {
+    margin: 0 0 4px;
+    font-size: .95rem;
+    font-weight: 600;
+}
+
+.debug-duration-heading,
+.duration-field-compact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px 136px;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.debug-duration-heading {
+    font-size: .85rem;
+    font-weight: 600;
+    color: #666;
+}
+
+.duration-field-compact .duration-title {
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.duration-field-compact .duration-controls {
+    grid-column: 2 / 4;
+    grid-template-columns: 100px 136px;
+    gap: 12px;
+    max-width: none;
+}
+
+.duration-field-compact .duration-control label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.duration-field-compact .duration-error {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 600px) {
+    .debug-duration-heading {
+        display: none;
+    }
+
+    .duration-field-compact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .duration-field-compact .duration-title {
+        font-weight: 600;
+    }
+
+    .duration-field-compact .duration-controls {
+        grid-column: 1;
+        grid-template-columns: minmax(0, 132px) minmax(0, 150px);
+    }
+
+    .duration-field-compact .duration-control label {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+    }
+}
+
+.debug-runtime-error {
+    color: #b42318;
+    font-size: .875rem;
+}
+
+.debug-runtime-error:empty,
+.debug-runtime-error.validation-summary-valid {
+    display: none;
+}

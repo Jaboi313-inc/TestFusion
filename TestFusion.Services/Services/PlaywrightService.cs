@@ -11,7 +11,7 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
     private readonly ILogger<PlaywrightService> _logger;
     private readonly SiteSettings _siteSettings;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly LoggingSettings _loggingSettings;
+    private readonly IRuntimeSettingsReader _runtimeSettings;
 
     private Microsoft.Playwright.IPlaywright? _playwright;
     private IBrowserContext? _context;
@@ -24,12 +24,12 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
         ILogger<PlaywrightService> logger,
         IOptions<SiteSettings> siteSettings,
         IServiceScopeFactory scopeFactory,
-        IOptions<LoggingSettings> loggingSettings)
+        IRuntimeSettingsReader runtimeSettings)
     {
         _logger = logger;
         _siteSettings = siteSettings.Value;
         _scopeFactory = scopeFactory;
-        _loggingSettings = loggingSettings.Value;
+        _runtimeSettings = runtimeSettings;
     }
 
     public async Task<List<string>> GetAllIDs()
@@ -123,7 +123,7 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
             if (responseCount != ids.Count) {
                 _logger.LogWarning("Retrieved {ValidIdCount} valid report IDs from {ReturnedCount} returned records. Total: {TotalCount}, filtered: {FilteredCount}", ids.Count, responseCount, recordsTotal, recordsFiltered);
             }
-            else if (stopwatch.ElapsedMilliseconds >= _loggingSettings.SlowOperationThresholds.CarbonXMs) {
+            else if (stopwatch.ElapsedMilliseconds >= (await _runtimeSettings.GetDiagnosticsAsync()).CarbonXMs) {
                 _logger.LogWarning("Retrieved {Count} report IDs from CarbonX, but the operation was slower than expected", ids.Count);
             }
             else {
@@ -197,7 +197,7 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
             stopwatch.Stop();
 
             using var durationScope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = stopwatch.ElapsedMilliseconds });
-            if (stopwatch.ElapsedMilliseconds >= _loggingSettings.SlowOperationThresholds.CarbonXMs) _logger.LogWarning("Retrieved report {ReportId} from CarbonX, but the operation was slower than expected", id);
+            if (stopwatch.ElapsedMilliseconds >= (await _runtimeSettings.GetDiagnosticsAsync()).CarbonXMs) _logger.LogWarning("Retrieved report {ReportId} from CarbonX, but the operation was slower than expected", id);
             else _logger.LogInformation("Retrieved report {ReportId} from CarbonX", id);
 
             return json;
@@ -263,7 +263,7 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
 
             stopwatch.Stop();
             using var durationScope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = stopwatch.ElapsedMilliseconds });
-            if (stopwatch.ElapsedMilliseconds >= _loggingSettings.SlowOperationThresholds.CarbonXMs) _logger.LogWarning("Browser started, but initialization was slower than expected");
+            if (stopwatch.ElapsedMilliseconds >= (await _runtimeSettings.GetDiagnosticsAsync()).CarbonXMs) _logger.LogWarning("Browser started, but initialization was slower than expected");
             else _logger.LogInformation("Browser started");
         }
         catch (Exception ex)
@@ -380,7 +380,7 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
         stopwatch.Stop();
 
         using var durationScope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = stopwatch.ElapsedMilliseconds });
-        if (stopwatch.ElapsedMilliseconds >= _loggingSettings.SlowOperationThresholds.CarbonXMs) _logger.LogWarning("CarbonX login completed, but took longer than expected");
+        if (stopwatch.ElapsedMilliseconds >= (await _runtimeSettings.GetDiagnosticsAsync()).CarbonXMs) _logger.LogWarning("CarbonX login completed, but took longer than expected");
         else _logger.LogInformation("CarbonX login completed");
     }
 

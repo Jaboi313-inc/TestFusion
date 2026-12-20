@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions {
         services.AddDataProtection().SetApplicationName("TestFusion").PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.AddMemoryCache();
-        services.Configure<LoggingSettings>(configuration.GetSection("LoggingSettings"));
+        services.AddSingleton<IRuntimeSettingsReader, RuntimeSettingsReader>();
         services.AddScoped<ISecretProtector, SecretProtector>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddSingleton<ITimeZoneService, TimeZoneService>();
@@ -27,7 +27,6 @@ public static class ServiceCollectionExtensions {
 
     public static IServiceCollection AddTestFusionSynchronization(this IServiceCollection services, IConfiguration configuration) {
         services.Configure<SiteSettings>(configuration.GetSection("SiteSettings"));
-        services.Configure<Intervals>(configuration.GetSection("Intervals"));
         services.AddSingleton<IPlaywright, PlaywrightService>();
         services.AddScoped<ISyncService, SyncService>();
         services.AddScoped<ReportJsonService>();
