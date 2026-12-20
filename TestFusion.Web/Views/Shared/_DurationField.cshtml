@@ -1,0 +1,41 @@
+@using Microsoft.Extensions.Localization
+@using TestFusion.Core
+@using TestFusion.Core.Models
+@model DurationFieldModel
+@inject IStringLocalizer<SharedResource> Localizer
+
+@{
+    var options = DurationSelection.GetOptions(Model.BaseUnit, Model.MaximumBaseValue);
+    var selection = DurationSelection.ToDisplay(Model.BaseValue, Model.BaseUnit, Model.MaximumBaseValue);
+    var factor = options.First(option => option.Unit == selection.Unit).Factor;
+    var id = Model.FieldName.Replace(".", "_");
+    var titleId = id + "_Title";
+    var valueId = id + "_Duration";
+    var unitId = id + "_Unit";
+    var errorId = id + "_Error";
+    var error = ViewData.ModelState.TryGetValue(Model.FieldName, out var state) ? state.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+
+<div class="duration-field @(Model.Compact ? "duration-field-compact" : "")" data-duration-field data-maximum="@Model.MaximumBaseValue" data-invalid-message="@Localizer[Model.ErrorKey]">
+    <strong class="duration-title" id="@titleId">@Localizer[Model.LabelKey]</strong>
+
+    <div class="duration-controls">
+        <div class="duration-control">
+            <label id="@(valueId + "_Label")" for="@valueId">@Localizer["SettingsSelectionWindowValue"]</label>
+            <input id="@valueId" type="number" min="1" max="@(Model.MaximumBaseValue / factor)" step="1" required value="@selection.Value"
+                   aria-labelledby="@titleId @(valueId + "_Label")" aria-describedby="@errorId" data-duration-value />
+        </div>
+
+        <div class="duration-control">
+            <label id="@(unitId + "_Label")" for="@unitId">@Localizer["SettingsSelectionWindowUnit"]</label>
+            <select id="@unitId" aria-labelledby="@titleId @(unitId + "_Label")" data-duration-unit>
+                @foreach (var option in options) {
+                    <option value="@option.Factor" selected="@(option.Unit == selection.Unit)">@Localizer[$"Time{option.Unit}"]</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <input type="hidden" name="@Model.FieldName" value="@Model.BaseValue" data-duration-storage />
+    <span id="@errorId" class="duration-error" data-runtime-error aria-live="polite">@error</span>
+</div>

@@ -1,0 +1,30 @@
+name: .NET
+
+on:
+  pull_request:
+    branches: [ "dev", "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore dependencies
+        run: dotnet restore TestFusion.slnx
+      - name: Build
+        run: dotnet build TestFusion.slnx --configuration Release --no-restore
+      - name: Unit tests
+        run: dotnet test TestFusion.slnx --configuration Release --no-build --filter "Category!=Integration" --verbosity normal
+      - name: Browser integration tests
+        run: dotnet test TestFusion.slnx --configuration Release --no-build --filter "Category=Integration" --verbosity normal
