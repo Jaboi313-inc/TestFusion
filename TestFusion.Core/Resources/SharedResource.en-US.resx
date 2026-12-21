@@ -1293,4 +1293,10 @@
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Enter a whole-number duration between 1 millisecond and 1 hour.</value>
   </data>
+  <data name="InjectorOverviewLoadFailed" xml:space="preserve">
+    <value>Unable to load reports. Check the database connection and try again.</value>
+  </data>
+  <data name="InjectorOverviewInvalidDateRange" xml:space="preserve">
+    <value>The start date must be on or before the end date.</value>
+  </data>
 </root>

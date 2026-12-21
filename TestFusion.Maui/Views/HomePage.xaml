@@ -1,10 +1,150 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:TestFusion.Maui.Controls"
+             xmlns:viewModels="clr-namespace:TestFusion.Maui.ViewModels"
              x:Class="TestFusion.Maui.Views.HomePage"
+             x:DataType="viewModels:HomeViewModel"
              Shell.NavBarIsVisible="False">
-    <Grid Padding="28">
-        <Label x:Name="Heading"
-               Style="{StaticResource PageHeading}" />
+    <Grid Padding="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <FlexLayout Wrap="Wrap" AlignItems="Center" Direction="Row">
+            <Label Text="{Binding Title}"
+                   Style="{StaticResource PageHeading}"
+                   Margin="0,0,12,4" />
+
+            <Button Text="{Binding ReloadText}"
+                    Command="{Binding ReloadCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Margin="0,0,12,4" />
+
+            <HorizontalStackLayout Spacing="8" Margin="0,0,12,4" IsVisible="{Binding ShowResultLimit}">
+                <Label Text="{Binding ShowText}" VerticalOptions="Center" />
+                <Picker x:Name="LimitPicker"
+                        ItemsSource="{Binding Limits}"
+                        SelectedItem="{Binding SelectedLimit, Mode=OneWay}"
+                        SelectedIndexChanged="OnLimitChanged"
+                        IsEnabled="{Binding IsNotBusy}"
+                        WidthRequest="140" />
+            </HorizontalStackLayout>
+
+            <Button Text="{Binding FilterText}"
+                    Command="{Binding ToggleFiltersCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Margin="0,0,12,4" />
+
+            <Button Text="{Binding ResetSortText}"
+                    Command="{Binding ResetSortCommand}"
+                    IsEnabled="{Binding CanResetSort}"
+                    Margin="0,0,0,4" />
+        </FlexLayout>
+
+        <Border Grid.Row="1"
+                IsVisible="{Binding FiltersVisible}"
+                IsEnabled="{Binding IsNotBusy}"
+                Stroke="{AppThemeBinding Light=#D8D8D8, Dark=#505050}"
+                StrokeShape="RoundRectangle 6"
+                Padding="14">
+            <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
+                <ScrollView MaximumHeightRequest="280">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{Binding PartSectionText}" FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.PartNumber.Label}" />
+                                <Entry Text="{Binding Filter.PartNumber.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.PartNumber.Label}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.Brand.Label}" />
+                                <Entry Text="{Binding Filter.Brand.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.Brand.Label}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.Type.Label}" />
+                                <Entry Text="{Binding Filter.Type.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.Type.Label}" />
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Label Text="{Binding CustomerSectionText}" FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.CustomerName.Label}" />
+                                <Entry Text="{Binding Filter.CustomerName.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.CustomerName.Label}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.CustomerPhone.Label}" />
+                                <Entry Text="{Binding Filter.CustomerPhone.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.CustomerPhone.Label}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.CustomerMail.Label}" />
+                                <Entry Text="{Binding Filter.CustomerMail.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.CustomerMail.Label}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="0" Grid.Row="1" Spacing="4">
+                                <Label Text="{Binding Filter.CustomerNotes.Label}" />
+                                <Entry Text="{Binding Filter.CustomerNotes.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.CustomerNotes.Label}" />
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Label Text="{Binding TestSectionText}" FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.InjectorSerialNumber.Label}" />
+                                <Entry Text="{Binding Filter.InjectorSerialNumber.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.InjectorSerialNumber.Label}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Grid.Row="0" Spacing="4">
+                                <Label Text="{Binding Filter.TestNotes.Label}" />
+                                <Entry Text="{Binding Filter.TestNotes.Value, Mode=TwoWay}"
+                                       SemanticProperties.Description="{Binding Filter.TestNotes.Label}" />
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Label Text="{Binding DateSectionText}" FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                <Label Text="{Binding Filter.DateFromLabel}" />
+                                <DatePicker Date="{Binding Filter.DateFrom, Mode=TwoWay}"
+                                            Format="dd-MM-yyyy" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="{Binding Filter.DateToLabel}" />
+                                <DatePicker Date="{Binding Filter.DateTo, Mode=TwoWay}"
+                                            Format="dd-MM-yyyy" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </ScrollView>
+
+                <HorizontalStackLayout Grid.Row="1" Spacing="8">
+                    <Button Text="{Binding ApplyFiltersText}" Command="{Binding ApplyFiltersCommand}" />
+                    <Button Text="{Binding ClearFiltersText}" Command="{Binding ClearFiltersCommand}" />
+                </HorizontalStackLayout>
+            </Grid>
+        </Border>
+
+        <Label Grid.Row="2"
+               Text="{Binding ErrorMessage}"
+               IsVisible="{Binding HasError}"
+               TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}"
+               LineBreakMode="WordWrap" />
+
+        <Grid Grid.Row="3">
+            <controls:InjectorTableView Columns="{Binding Columns}"
+                                        Rows="{Binding Rows}"
+                                        SortCommand="{Binding SortCommand}"
+                                        EmptyText="{Binding EmptyText}"
+                                        IsVisible="{Binding HasLoaded}"
+                                        IsEnabled="{Binding IsNotBusy}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+        </Grid>
     </Grid>
 </ContentPage>

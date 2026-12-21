@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TestFusion.Data.Extensions;
 using TestFusion.Maui.Configuration;
+using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Views;
 using TestFusion.Services.Extensions;
 
@@ -24,6 +25,7 @@ public static class MauiProgram {
         builder.Services.AddTestFusionSynchronization(builder.Configuration);
 
         builder.Services.AddTransient<AppShell>();
+        builder.Services.AddTransient<HomeViewModel>();
         builder.Services.AddTransient<HomePage>();
         builder.Services.AddTransient<AnalysisPage>();
         builder.Services.AddTransient<SettingsPage>();

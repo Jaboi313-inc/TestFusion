@@ -1293,4 +1293,10 @@
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Voer een gehele duur in tussen 1 milliseconde en 1 uur.</value>
   </data>
+  <data name="InjectorOverviewLoadFailed" xml:space="preserve">
+    <value>Rapporten konden niet worden geladen. Controleer de databaseverbinding en probeer het opnieuw.</value>
+  </data>
+  <data name="InjectorOverviewInvalidDateRange" xml:space="preserve">
+    <value>De begindatum moet op of voor de einddatum liggen.</value>
+  </data>
 </root>
