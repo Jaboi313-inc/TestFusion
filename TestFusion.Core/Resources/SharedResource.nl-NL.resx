@@ -1299,4 +1299,7 @@
   <data name="InjectorOverviewInvalidDateRange" xml:space="preserve">
     <value>De begindatum moet op of voor de einddatum liggen.</value>
   </data>
+  <data name="AnalysisLoadFailed" xml:space="preserve">
+    <value>De vergelijking van verstuivers kon niet worden geladen.</value>
+  </data>
 </root>

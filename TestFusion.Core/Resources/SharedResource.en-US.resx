@@ -1299,4 +1299,7 @@
   <data name="InjectorOverviewInvalidDateRange" xml:space="preserve">
     <value>The start date must be on or before the end date.</value>
   </data>
+  <data name="AnalysisLoadFailed" xml:space="preserve">
+    <value>The injector comparison could not be loaded.</value>
+  </data>
 </root>

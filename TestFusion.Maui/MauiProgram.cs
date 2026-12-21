@@ -21,11 +21,12 @@ public static class MauiProgram {
         var dataProtectionKeysPath = DesktopConfiguration.GetDataProtectionKeysPath(builder.Configuration);
 
         builder.Services.AddTestFusionData(connectionString);
-        builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
+        builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath, useStandaloneDataProtection: true);
         builder.Services.AddTestFusionSynchronization(builder.Configuration);
 
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<HomeViewModel>();
+        builder.Services.AddTransient<AnalysisViewModel>();
         builder.Services.AddTransient<HomePage>();
         builder.Services.AddTransient<AnalysisPage>();
         builder.Services.AddTransient<SettingsPage>();

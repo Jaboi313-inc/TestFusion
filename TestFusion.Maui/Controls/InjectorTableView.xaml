@@ -12,6 +12,7 @@
             <CollectionView x:Name="ReportList"
                             Grid.Row="1"
                             SelectionMode="None"
+                            ItemSizingStrategy="MeasureAllItems"
                             ItemsSource="{Binding Rows, Source={x:Reference Table}}">
                 <CollectionView.EmptyView>
                     <Grid Padding="16">

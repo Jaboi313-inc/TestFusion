@@ -9,8 +9,16 @@ using TestFusion.Services.Services;
 namespace TestFusion.Services.Extensions;
 
 public static class ServiceCollectionExtensions {
-    public static IServiceCollection AddTestFusionServices(this IServiceCollection services, IConfiguration configuration, string dataProtectionKeysPath) {
-        services.AddDataProtection().SetApplicationName("TestFusion").PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+    public static IServiceCollection AddTestFusionServices(this IServiceCollection services, IConfiguration configuration, string dataProtectionKeysPath, bool useStandaloneDataProtection = false) {
+        const string applicationName = "TestFusion";
+        var keysDirectory = new DirectoryInfo(dataProtectionKeysPath);
+
+        if (useStandaloneDataProtection) {
+            services.AddSingleton<IDataProtectionProvider>(_ => DataProtectionProvider.Create(keysDirectory, builder => builder.SetApplicationName(applicationName)));
+        } else {
+            services.AddDataProtection().SetApplicationName(applicationName).PersistKeysToFileSystem(keysDirectory);
+        }
+
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.AddMemoryCache();
         services.AddSingleton<IRuntimeSettingsReader, RuntimeSettingsReader>();

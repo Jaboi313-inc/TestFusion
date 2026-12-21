@@ -19,6 +19,8 @@ public sealed class HomeViewModel : ViewModelBase {
     private readonly ILogger<HomeViewModel> _logger;
     private TestReportFilter _appliedFilter = new();
     private List<TestReportModel> _reports = [];
+    private readonly HashSet<string> _selectedIds = new(StringComparer.Ordinal);
+    private int _samePartNumberGapMinutes = TestSelectionWindow.DefaultMinutes;
     private IReadOnlyList<InjectorOverviewColumn> _visibleColumns = [];
     private string? _sortColumn;
     private bool _sortDescending;
@@ -49,6 +51,8 @@ public sealed class HomeViewModel : ViewModelBase {
         ClearFiltersCommand = new Command(async () => await ClearFiltersAsync());
         SortCommand = new Command<string>(Sort);
         ResetSortCommand = new Command(ResetSort);
+        ClearSelectionCommand = new Command(ClearSelection);
+        GenerateAnalysisCommand = new Command(async () => await GenerateAnalysisAsync());
     }
 
     public Command ReloadCommand { get; }
@@ -57,12 +61,16 @@ public sealed class HomeViewModel : ViewModelBase {
     public Command ClearFiltersCommand { get; }
     public Command<string> SortCommand { get; }
     public Command ResetSortCommand { get; }
+    public Command ClearSelectionCommand { get; }
+    public Command GenerateAnalysisCommand { get; }
 
     public string Title => _localizer["TestResultsOverview"];
     public string ReloadText => _localizer["ButtonRefresh"];
     public string FilterText => $"{_localizer["ButtonFilter"]} {_localizer[FiltersVisible ? "SymbolTriangleUp" : "SymbolTriangleDown"]}";
     public string ApplyFiltersText => _localizer["ButtonApplyFilters"];
     public string ClearFiltersText => _localizer["ButtonClearFilters"];
+    public string ClearSelectionText => _localizer["ButtonClearSelected"];
+    public string GenerateAnalysisText => _localizer["ButtonGenerateAnalysis"];
     public string ResetSortText => _localizer["ButtonResetSorting"];
     public string ShowText => $"{_localizer["Show"]}:";
     public string PartSectionText => _localizer["FilterSectionPart"];
@@ -105,6 +113,8 @@ public sealed class HomeViewModel : ViewModelBase {
             if (SetProperty(ref _isBusy, value)) {
                 OnPropertyChanged(nameof(IsNotBusy));
                 OnPropertyChanged(nameof(CanResetSort));
+                OnPropertyChanged(nameof(CanClearSelection));
+                OnPropertyChanged(nameof(CanGenerateAnalysis));
             }
         }
     }
@@ -118,6 +128,8 @@ public sealed class HomeViewModel : ViewModelBase {
 
     public bool ShowResultLimit => HasLoaded && !_appliedFilter.HasActiveFilters;
     public bool CanResetSort => IsNotBusy && _sortColumn != null;
+    public bool CanClearSelection => IsNotBusy && _selectedIds.Count > 0;
+    public bool CanGenerateAnalysis => CanClearSelection && InjectorSelectionHelper.CanCompare(_reports.Where(report => _selectedIds.Contains(report.Id)));
 
     public bool FiltersVisible {
         get => _filtersVisible;
@@ -184,6 +196,8 @@ public sealed class HomeViewModel : ViewModelBase {
 
             _appliedFilter = filter;
             _reports = result.Reports;
+            _selectedIds.IntersectWith(_reports.Select(report => report.Id));
+            _samePartNumberGapMinutes = result.SamePartNumberGroupGapMinutes;
             _visibleColumns = result.InjectorOverview.GetVisibleColumns();
             _currentLimit = result.SelectedLimit;
 
@@ -247,7 +261,7 @@ public sealed class HomeViewModel : ViewModelBase {
         }).ToList();
 
         var rows = sorted.Select(report => new InjectorTableRow(report,
-            _visibleColumns.Select(column => column.GetDisplayValue(report, date => _timeZoneService.FormatForUser(date))).ToArray())).ToList();
+            _visibleColumns.Select(column => column.GetDisplayValue(report, date => _timeZoneService.FormatForUser(date))).ToArray(), ChangeSelection, SelectGroup)).ToList();
 
         if (!Columns.Select(column => column.Key).SequenceEqual(columns.Select(column => column.Key))) {
             Rows = [];
@@ -258,8 +272,84 @@ public sealed class HomeViewModel : ViewModelBase {
         }
 
         Rows = rows;
-
+        UpdateSelectionState();
         OnPropertyChanged(nameof(CanResetSort));
+    }
+
+    private void ChangeSelection(InjectorTableRow row, bool selected) {
+        if (IsBusy || !Rows.Contains(row)) {
+            return;
+        }
+
+        if (selected) {
+            var selection = _reports.Where(report => _selectedIds.Contains(report.Id)).Append(row.Report);
+            if (!InjectorSelectionHelper.CanCompare(selection)) {
+                ErrorMessage = _localizer["ErrorDiffirentInjectorPartNumber"].Value + _localizer["SymbolDot"].Value;
+                return;
+            }
+
+            _selectedIds.Add(row.Report.Id);
+        } else {
+            _selectedIds.Remove(row.Report.Id);
+        }
+
+        UpdateSelectionState();
+    }
+
+    private void SelectGroup(InjectorTableRow row, bool timeOnly) {
+        if (IsBusy || !Rows.Contains(row) || !_selectedIds.Contains(row.Report.Id)) {
+            return;
+        }
+
+        var options = InjectorSelectionHelper.GetOptions(Rows.Select(item => item.Report), _selectedIds, _samePartNumberGapMinutes);
+        if (timeOnly ? !options.CanSelectTimeGroup : !options.CanSelectAll) {
+            return;
+        }
+
+        _selectedIds.UnionWith((timeOnly ? options.SameTimeGroup : options.SamePartNumber).Select(report => report.Id));
+        UpdateSelectionState();
+    }
+
+    private void ClearSelection() {
+        if (IsBusy) {
+            return;
+        }
+
+        _selectedIds.Clear();
+        UpdateSelectionState();
+    }
+
+    private void UpdateSelectionState() {
+        var options = InjectorSelectionHelper.GetOptions(Rows.Select(row => row.Report), _selectedIds, _samePartNumberGapMinutes);
+        var first = options.Selected.FirstOrDefault();
+        var selectAllText = options.CanSelectAll ? $"{_localizer["ButtonSelectAllSamePartNumber"]}\n{_localizer["Total"]}: {options.SamePartNumber.Count}" : string.Empty;
+        var selectTimeText = options.CanSelectTimeGroup ? $"{_localizer["ButtonSelectSamePartNumberWithTimeRestraint"]} {TimeWindowDisplayHelper.FormatTimeWindow(_samePartNumberGapMinutes, _localizer)}\n{_localizer["Total"]}: {options.SameTimeGroup.Count}" : string.Empty;
+
+        foreach (var row in Rows) {
+            var isFirst = row.Report.Id == first?.Id;
+            row.UpdateSelection(_selectedIds.Contains(row.Report.Id), first == null || row.Report.PartNumber == first.PartNumber,
+                isFirst ? selectAllText : string.Empty, isFirst ? selectTimeText : string.Empty);
+        }
+
+        OnPropertyChanged(nameof(CanClearSelection));
+        OnPropertyChanged(nameof(CanGenerateAnalysis));
+    }
+
+    private async Task GenerateAnalysisAsync() {
+        if (!CanGenerateAnalysis) {
+            return;
+        }
+
+        var ids = Rows.Where(row => _selectedIds.Contains(row.Report.Id)).Select(row => row.Report.Id).ToList();
+        IsBusy = true;
+        try {
+            await Shell.Current.GoToAsync("//analysis/comparison", new ShellNavigationQueryParameters { ["SelectedIds"] = ids });
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Failed to open injector comparison");
+            ErrorMessage = _localizer["AnalysisLoadFailed"];
+        } finally {
+            IsBusy = false;
+        }
     }
 
     private int? ReadSavedLimit() {

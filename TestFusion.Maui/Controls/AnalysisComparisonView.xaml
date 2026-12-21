@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="TestFusion.Maui.Controls.AnalysisComparisonView">
+    <Grid RowDefinitions="Auto,*" RowSpacing="10">
+        <Border x:Name="ValidationPanel" IsVisible="False"
+                StrokeShape="RoundRectangle 6" Padding="12">
+            <ScrollView MaximumHeightRequest="220">
+                <VerticalStackLayout x:Name="ValidationContent" Spacing="6" />
+            </ScrollView>
+        </Border>
+
+        <ScrollView x:Name="TableScroll" Grid.Row="1" Orientation="Both">
+            <Grid x:Name="Matrix" HorizontalOptions="Start" VerticalOptions="Start" />
+        </ScrollView>
+    </Grid>
+</ContentView>
