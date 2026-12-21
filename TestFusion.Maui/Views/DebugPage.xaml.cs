@@ -13,11 +13,8 @@ public partial class DebugPage : ContentPage {
     }
 
     private async void OnBackClicked(object? sender, EventArgs e) {
-        BackButton.IsEnabled = false;
-        try {
-            await Shell.Current.GoToAsync("..");
-        } finally {
-            BackButton.IsEnabled = true;
+        if (Shell.Current is AppShell shell) {
+            await shell.GoBackAsync(this);
         }
     }
 }

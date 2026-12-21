@@ -9,5 +9,12 @@ public partial class SettingsPage : ContentPage {
 
         Title = localizer["PageTitleSettings"];
         Heading.Text = Title;
+        BackButton.Text = localizer["ButtonBack"];
+    }
+
+    private async void OnBackClicked(object? sender, EventArgs e) {
+        if (Shell.Current is AppShell shell) {
+            await shell.GoBackAsync(this);
+        }
     }
 }

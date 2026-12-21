@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TestFusion.Maui.Views.DebugPage"
+             ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False"
              Shell.PresentationMode="ModalNotAnimated">
     <Grid Padding="28" RowDefinitions="Auto,*" ColumnDefinitions="*,Auto" ColumnSpacing="16">

@@ -2,9 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TestFusion.Maui.Views.SettingsPage"
+             ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False">
-    <Grid Padding="28">
+    <Grid Padding="24" RowDefinitions="Auto,*" ColumnDefinitions="*,Auto" ColumnSpacing="16">
         <Label x:Name="Heading"
                Style="{StaticResource PageHeading}" />
+        <Button x:Name="BackButton"
+                Grid.Column="1"
+                Clicked="OnBackClicked"
+                HorizontalOptions="End"
+                VerticalOptions="Center" />
     </Grid>
 </ContentPage>

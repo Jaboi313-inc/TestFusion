@@ -343,7 +343,9 @@ public sealed class HomeViewModel : ViewModelBase {
         var ids = Rows.Where(row => _selectedIds.Contains(row.Report.Id)).Select(row => row.Report.Id).ToList();
         IsBusy = true;
         try {
-            await Shell.Current.GoToAsync("//analysis/comparison", new ShellNavigationQueryParameters { ["SelectedIds"] = ids });
+            if (Shell.Current is AppShell shell) {
+                await shell.OpenAnalysisAsync(ids);
+            }
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to open injector comparison");
             ErrorMessage = _localizer["AnalysisLoadFailed"];
