@@ -23,7 +23,11 @@ public static class MauiProgram {
         builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
         builder.Services.AddTestFusionSynchronization(builder.Configuration);
 
-        builder.Services.AddTransient<MainPage>();
+        builder.Services.AddTransient<AppShell>();
+        builder.Services.AddTransient<HomePage>();
+        builder.Services.AddTransient<AnalysisPage>();
+        builder.Services.AddTransient<SettingsPage>();
+        builder.Services.AddTransient<DebugPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

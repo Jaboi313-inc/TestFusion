@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:TestFusion.Maui.Views"
+       x:Class="TestFusion.Maui.AppShell"
+       FlyoutBehavior="Locked"
+       FlyoutWidth="232"
+       FlyoutBackgroundColor="{AppThemeBinding Light={StaticResource NavigationBackground}, Dark={StaticResource NavigationBackgroundDark}}"
+       Shell.BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}"
+       Shell.ForegroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"
+       Shell.TitleColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}">
+
+    <Shell.FlyoutHeader>
+        <Grid Padding="20,24,16,16">
+            <Button x:Name="AppNameButton"
+                    Clicked="OnAppNameClicked"
+                    FontSize="24"
+                    FontAttributes="Bold"
+                    BackgroundColor="Transparent"
+                    BorderWidth="0"
+                    Padding="0"
+                    HorizontalOptions="Start"
+                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
+        </Grid>
+    </Shell.FlyoutHeader>
+
+    <FlyoutItem x:Name="HomeItem" Route="home">
+        <ShellContent x:Name="HomeContent" Route="overview" ContentTemplate="{DataTemplate views:HomePage}" />
+    </FlyoutItem>
+
+    <FlyoutItem x:Name="AnalysisItem" Route="analysis">
+        <ShellContent x:Name="AnalysisContent" Route="comparison" ContentTemplate="{DataTemplate views:AnalysisPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem x:Name="SettingsItem" Route="settings">
+        <ShellContent x:Name="SettingsContent" Route="general" ContentTemplate="{DataTemplate views:SettingsPage}" />
+    </FlyoutItem>
+</Shell>

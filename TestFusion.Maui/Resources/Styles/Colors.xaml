@@ -3,4 +3,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
     <Color x:Key="Primary">#087C3D</Color>
     <Color x:Key="PrimaryLight">#00AB4F</Color>
+    <Color x:Key="PageBackground">#FAFAFA</Color>
+    <Color x:Key="PageBackgroundDark">#202020</Color>
+    <Color x:Key="NavigationBackground">#F0F0F0</Color>
+    <Color x:Key="NavigationBackgroundDark">#292929</Color>
+    <Color x:Key="TextPrimary">#202020</Color>
+    <Color x:Key="TextPrimaryDark">#F5F5F5</Color>
 </ResourceDictionary>
