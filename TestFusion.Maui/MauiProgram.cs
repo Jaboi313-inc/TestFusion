@@ -1,0 +1,34 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using TestFusion.Data.Extensions;
+using TestFusion.Maui.Configuration;
+using TestFusion.Maui.Views;
+using TestFusion.Services.Extensions;
+
+namespace TestFusion.Maui;
+
+public static class MauiProgram {
+    public static MauiApp CreateMauiApp() {
+        var builder = MauiApp.CreateBuilder();
+        builder.UseMauiApp<App>();
+
+        DesktopConfiguration.Load(builder.Configuration);
+
+        var connectionString = builder.Configuration.GetConnectionString("PostGresConnection")
+            ?? throw new InvalidOperationException("Connection string 'PostGresConnection' not found.");
+        var dataProtectionKeysPath = DesktopConfiguration.GetDataProtectionKeysPath(builder.Configuration);
+
+        builder.Services.AddTestFusionData(connectionString);
+        builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath);
+        builder.Services.AddTestFusionSynchronization(builder.Configuration);
+
+        builder.Services.AddTransient<MainPage>();
+
+#if DEBUG
+        builder.Logging.AddDebug();
+#endif
+
+        return builder.Build();
+    }
+}
