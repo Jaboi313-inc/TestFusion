@@ -26,6 +26,22 @@ public class PDFServiceTests
     }
 
     [Fact]
+    public void GetAnalysisFileName_MatchesWebExportName() {
+        Assert.Equal("Analyse-2026-12-21-1530.pdf", PDFService.GetAnalysisFileName(new DateTime(2026, 12, 21, 15, 30, 0)));
+    }
+
+    [Theory]
+    [InlineData(PdfLayoutModeEnum.Compact)]
+    [InlineData(PdfLayoutModeEnum.KeepTestTogether)]
+    [InlineData(PdfLayoutModeEnum.OneTestPerPage)]
+    public void Generate_SelectedDisplayTests_ReturnsPdf(PdfLayoutModeEnum mode) {
+        var model = TestData.CreateGeneratedModel();
+        var tests = AnalysisPdfSelectionService.Create(model, AnalysisDisplayService.Create(model), _localizer);
+        var bytes = PDFService.Generate(model, mode, tests.Select(test => test.Key).ToList(), _localizer, _timeZoneService);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+    }
+
+    [Fact]
     public void Generate_UnknownLayout_FallsBackToDefaultAndReturnsPdf()
     {
         var bytes = PDFService.Generate(

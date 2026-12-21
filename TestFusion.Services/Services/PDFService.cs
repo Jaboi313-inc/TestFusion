@@ -13,6 +13,8 @@ using TestFusion.Core.Models.ViewModels;
 namespace TestFusion.Services.Services;
 
 public static class PDFService {
+    public static string GetAnalysisFileName(DateTime dateTime) => $"Analyse-{dateTime:yyyy-MM-dd-HHmm}.pdf";
+
     public static byte[] Generate(
         GeneratedModel model,
         PdfLayoutModeEnum layoutMode,

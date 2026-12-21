@@ -1302,4 +1302,7 @@
   <data name="AnalysisLoadFailed" xml:space="preserve">
     <value>De vergelijking van verstuivers kon niet worden geladen.</value>
   </data>
+  <data name="PDFExportFailed" xml:space="preserve">
+    <value>De PDF kon niet worden geëxporteerd.</value>
+  </data>
 </root>

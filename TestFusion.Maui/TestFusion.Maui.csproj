@@ -26,6 +26,7 @@
         <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#087C3D" />
         <MauiSplashScreen Include="Resources\Splash\splash.png" Color="#087C3D" BaseSize="128,128" />
         <EmbeddedResource Include="appsettings.json" LogicalName="TestFusion.Maui.appsettings.json" />
+        <EmbeddedResource Include="..\TestFusion.Core\Resources\Images\Test-results\*.png" LogicalName="TestFusion.Maui.ResultImages.%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

@@ -42,6 +42,10 @@ public partial class AnalysisComparisonView : ContentView {
         set => SetValue(DescriptionInfoTextProperty, value);
     }
 
+    public Task ScrollToTargetAsync(string targetId) {
+        return _targets.TryGetValue(targetId, out var target) ? TableScroll.ScrollToAsync(target, ScrollToPosition.Start, false) : Task.CompletedTask;
+    }
+
     private void BuildTable() {
         Matrix.Children.Clear();
         Matrix.RowDefinitions.Clear();
@@ -152,10 +156,10 @@ public partial class AnalysisComparisonView : ContentView {
             foreach (var difference in validation.Details) {
                 var line = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Star }, new ColumnDefinition { Width = GridLength.Auto } } };
                 line.Children.Add(CreateLabel(difference.Message));
-                if (_targets.TryGetValue(difference.TargetId, out var target)) {
+                if (_targets.ContainsKey(difference.TargetId)) {
                     var show = new Button { Padding = new Thickness(10, 4), VerticalOptions = LayoutOptions.Center };
                     show.SetBinding(Button.TextProperty, new Binding(nameof(ShowDifferenceText), source: this));
-                    show.Clicked += async (_, _) => await TableScroll.ScrollToAsync(target, ScrollToPosition.Start, false);
+                    show.Clicked += async (_, _) => await ScrollToTargetAsync(difference.TargetId);
                     Grid.SetColumn(show, 1);
                     line.Children.Add(show);
                 }

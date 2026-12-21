@@ -1,4 +1,5 @@
 using TestFusion.Maui.ViewModels;
+using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Views;
 
@@ -8,6 +9,8 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
     public AnalysisPage(AnalysisViewModel viewModel) {
         InitializeComponent();
         _viewModel = viewModel;
+        PdfLayoutPicker.ItemDisplayBinding = Binding.Create(static (PdfLayoutOption option) => option.Label);
+        PdfSelectionList.TargetRequested += OnPdfTargetRequested;
         BindingContext = viewModel;
         Title = viewModel.Title;
     }
@@ -21,5 +24,17 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
     protected override async void OnAppearing() {
         base.OnAppearing();
         await _viewModel.LoadAsync();
+    }
+
+    private async void OnDownloadPdfClicked(object? sender, EventArgs e) {
+        await _viewModel.ExportPdfAsync(async (pdf, fileName) => {
+            if (Window is not { } window || Shell.Current?.CurrentPage != this) { return false; }
+            return await PdfFileSaver.SaveAsync(window, fileName, pdf);
+        });
+    }
+
+    private async void OnPdfTargetRequested(string targetId) {
+        _viewModel.ClosePdfSelector();
+        await ComparisonView.ScrollToTargetAsync(targetId);
     }
 }

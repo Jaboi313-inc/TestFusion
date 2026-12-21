@@ -1302,4 +1302,7 @@
   <data name="AnalysisLoadFailed" xml:space="preserve">
     <value>The injector comparison could not be loaded.</value>
   </data>
+  <data name="PDFExportFailed" xml:space="preserve">
+    <value>The PDF could not be exported.</value>
+  </data>
 </root>

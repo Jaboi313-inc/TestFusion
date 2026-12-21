@@ -107,7 +107,7 @@ public class AnalysisController : Controller {
         }
 
         var pdf = PDFService.Generate(model, layoutMode, selectedTests, _localizer, _timeZoneService);
-        var fileName = $"Analyse-{DateTime.Now:yyyy-MM-dd-HHmm}.pdf";
+        var fileName = PDFService.GetAnalysisFileName(DateTime.Now);
 
         stopwatch.Stop();
 

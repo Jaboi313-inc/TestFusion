@@ -7,16 +7,60 @@
              x:DataType="viewModels:AnalysisViewModel"
              ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False">
-    <Grid Padding="24" RowDefinitions="Auto,Auto,*" RowSpacing="12">
-        <Label Text="{Binding Title}" Style="{StaticResource PageHeading}" />
+    <Grid Padding="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <FlexLayout Wrap="Wrap" AlignItems="Center" Direction="Row">
+            <Label Text="{Binding Title}" Style="{StaticResource PageHeading}"
+                   FlexLayout.Grow="1" Margin="0,0,12,4" />
 
-        <Label Grid.Row="1" Text="{Binding ErrorMessage}"
+            <Picker x:Name="PdfLayoutPicker"
+                    ItemsSource="{Binding PdfLayouts}"
+                    SelectedItem="{Binding SelectedPdfLayout, Mode=TwoWay}"
+                    SemanticProperties.Description="{Binding PdfLayoutLabel}"
+                    IsEnabled="{Binding CanEditPdfOptions}"
+                    WidthRequest="315" Margin="0,0,8,4" />
+
+            <Button Text="{Binding PdfSelectorText}"
+                    Command="{Binding TogglePdfSelectorCommand}"
+                    IsEnabled="{Binding CanEditPdfOptions}"
+                    Margin="0,0,8,4" />
+
+            <Button Text="{Binding DownloadPdfText}"
+                    Clicked="OnDownloadPdfClicked"
+                    IsEnabled="{Binding CanExportPdf}"
+                    Margin="0,0,0,4" />
+
+            <ActivityIndicator IsVisible="{Binding IsExporting}" IsRunning="{Binding IsExporting}"
+                               WidthRequest="24" HeightRequest="24" Margin="8,0,0,4" />
+        </FlexLayout>
+
+        <Border Grid.Row="1" IsVisible="{Binding PdfSelectorVisible}" IsEnabled="{Binding CanEditPdfOptions}"
+                Stroke="{AppThemeBinding Light=#D8D8D8, Dark=#505050}" StrokeShape="RoundRectangle 6"
+                HorizontalOptions="End" Padding="12">
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                <FlexLayout Wrap="Wrap" AlignItems="Center" Direction="Row">
+                    <Button Text="{Binding SelectAllPdfTestsText}" Command="{Binding SelectAllPdfTestsCommand}" Margin="0,0,8,4" />
+                    <Button Text="{Binding SelectNoPdfTestsText}" Command="{Binding SelectNoPdfTestsCommand}" Margin="0,0,8,4" />
+                    <Button Text="{Binding SelectRedPdfTestsText}" Command="{Binding SelectRedPdfTestsCommand}" Margin="0,0,8,4" />
+                    <Button Text="{Binding SelectGreenOrWorsePdfTestsText}" Command="{Binding SelectGreenOrWorsePdfTestsCommand}" Margin="0,0,0,4" />
+                </FlexLayout>
+
+                <controls:PdfTestSelectionListView x:Name="PdfSelectionList" Grid.Row="1"
+                                                   Rows="{Binding PdfSelectorRows}" UseStatusIcons="{Binding UseStatusIcons}"
+                                                   MaximumHeightRequest="250" />
+
+                <Label Grid.Row="2" Text="{Binding SelectAtLeastOneTestText}"
+                       IsVisible="{Binding ShowPdfSelectionWarning}"
+                       TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}" />
+            </Grid>
+        </Border>
+
+        <Label Grid.Row="2" Text="{Binding ErrorMessage}"
                IsVisible="{Binding HasError}"
                TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}"
                LineBreakMode="WordWrap" />
 
-        <Grid Grid.Row="2">
-            <controls:AnalysisComparisonView Table="{Binding Table}"
+        <Grid Grid.Row="3">
+            <controls:AnalysisComparisonView x:Name="ComparisonView" Table="{Binding Table}"
                                              DetailsText="{Binding DetailsText}"
                                              ExactDifferencesText="{Binding ExactDifferencesText}"
                                              ShowDifferenceText="{Binding ShowDifferenceText}"

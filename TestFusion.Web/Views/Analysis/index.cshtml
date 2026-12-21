@@ -32,6 +32,7 @@
     var orderedInjectors = display.OrderedInjectors;
     var customerSegmentStartIndexes = display.CustomerSegmentStartIndexes;
     var displayTests = display.DisplayTests;
+    var pdfTests = AnalysisPdfSelectionService.Create(Model, display, Localizer);
 
     ComparisonValidationService.ComparisonValidationResult? comparisonValidation = null;
 
@@ -183,129 +184,64 @@
                                         </div>
                                     }
 
-                                    @foreach (var test in displayTests)
+                                    @foreach (var test in pdfTests)
                                     {
-                                        var testKey = AnalysisHelper.NormalizeTestName(test.TestName, groupTestsByBaseName);
                                         var testCheckboxId = $"pdf-test-{test.TestId}";
-
-                                        var selectorTanks = AnalysisHelper.GetTankDefinitions(orderedInjectors, testKey, groupTestsByBaseName)
-                                            .OrderBy(subTest => subTest.TankPosition)
-                                            .ThenBy(subTest => subTest.TankName)
-                                            .ToList();
 
                                         <div class="analysis-pdf-test-selector-item">
                                             <input type="checkbox"
                                                    id="@testCheckboxId"
                                                    class="analysis-pdf-test-checkbox"
                                                    name="selectedTests"
-                                                   value="@testKey"
+                                                   value="@test.Key"
                                                    checked />
 
                                             <label class="analysis-pdf-test-name"
                                                    for="@testCheckboxId">
-                                                @testKey
+                                                @test.Key
                                             </label>
 
                                             <span class="analysis-pdf-test-colors">
-                                                @foreach (var customerGroup in customerGroups)
+                                                @foreach (var customerGroup in test.CustomerGroups)
                                                 {
                                                     <span class="analysis-pdf-test-customer-colors">
                                                         @foreach (var injector in customerGroup.Injectors)
                                                         {
-                                                            var injectorTestsForSelection = AnalysisHelper.GetMatchingTests(injector, testKey, groupTestsByBaseName).ToList();
-
-                                                            var injectorTestIsSkipped = injectorTestsForSelection.Count > 0 &&
-                                                                injectorTestsForSelection.All(injectorTest => injectorTest.TestStatus == 1);
-
-                                                            var injectorTitle = ComparisonValidationService.GetInjectorComparisonName(injector);
-                                                            var scrollTarget = ComparisonValidationService.GetValidationTargetId(test.TestId, injector);
-
                                                             <span class="analysis-pdf-test-injector-colors"
-                                                                  title="@injectorTitle">
-                                                                @if (selectorTanks.Count == 0)
+                                                                  title="@injector.Title">
+                                                                @foreach (var indicator in injector.Indicators)
                                                                 {
-                                                                    var blockTitle = injectorTestIsSkipped
-                                                                        ? $"{testKey} - {injectorTitle} - {Localizer["TestSkipped"]}{Localizer["SymbolDot"]}"
-                                                                        : $"{testKey} - {injectorTitle} - {Localizer["TestNoResults"]}{Localizer["SymbolDot"]}";
-
-                                                                    <button type="button"
-                                                                            class="analysis-pdf-test-color analysis-pdf-test-color-link @(injectorTestIsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty") @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
-                                                                            data-scroll-target="@scrollTarget"
-                                                                            title="@blockTitle"
-                                                                            aria-label="@blockTitle">
-                                                                        @if (useStatusIcons)
-                                                                        {
-                                                                            <img src="@Url.Content(GetStatusIconPath(injectorTestIsSkipped))"
-                                                                                 class="analysis-pdf-test-result-icon"
-                                                                                 alt="" />
-                                                                        }
-                                                                    </button>
-                                                                }
-                                                                else
-                                                                {
-                                                                    @foreach (var selectorTank in selectorTanks)
+                                                                    if (indicator.ResultColor is int resultColor)
                                                                     {
-                                                                        if (injectorTestIsSkipped)
-                                                                        {
-                                                                            var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestSkipped"]}{Localizer["SymbolDot"]}";
-
-                                                                            <button type="button"
-                                                                                    class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-skipped @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
-                                                                                    data-scroll-target="@scrollTarget"
-                                                                                    title="@blockTitle"
-                                                                                    aria-label="@blockTitle">
-                                                                                @if (useStatusIcons)
-                                                                                {
-                                                                                    <img src="@Url.Content("~/images/test-results/result-skipped.png")"
-                                                                                         class="analysis-pdf-test-result-icon"
-                                                                                         alt="" />
-                                                                                }
-                                                                            </button>
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            var tankResult = injectorTestsForSelection
-                                                                                .Where(injectorTest => injectorTest.TestStatus != 1)
-                                                                                .SelectMany(injectorTest => injectorTest.SubTests)
-                                                                                .FirstOrDefault(subTest => subTest.TankName == selectorTank.TankName);
-
-                                                                            if (tankResult == null || tankResult.Results == null || tankResult.Results.Count == 0)
+                                                                        <button type="button"
+                                                                                class="analysis-pdf-test-color analysis-pdf-test-color-link result-@resultColor @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                                data-red-result="@(indicator.IsRedResult ? "true" : "false")"
+                                                                                data-green-or-worse="@(indicator.IsGreenOrWorse ? "true" : "false")"
+                                                                                data-scroll-target="@indicator.TargetId"
+                                                                                title="@indicator.Title"
+                                                                                aria-label="@indicator.Title">
+                                                                            @if (useStatusIcons)
                                                                             {
-                                                                                var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName} - {Localizer["TestNoResults"]}{Localizer["SymbolDot"]}";
-
-                                                                                <button type="button"
-                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link analysis-pdf-test-color-empty @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
-                                                                                        data-scroll-target="@scrollTarget"
-                                                                                        title="@blockTitle"
-                                                                                        aria-label="@blockTitle">
-                                                                                    @if (useStatusIcons)
-                                                                                    {
-                                                                                        <img src="@Url.Content("~/images/test-results/result-empty.png")"
-                                                                                             class="analysis-pdf-test-result-icon"
-                                                                                             alt="" />
-                                                                                    }
-                                                                                </button>
+                                                                                <img src="@Url.Content(GetResultIconPath(resultColor))"
+                                                                                     class="analysis-pdf-test-result-icon"
+                                                                                     alt="" />
                                                                             }
-                                                                            else
+                                                                        </button>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="analysis-pdf-test-color analysis-pdf-test-color-link @(indicator.IsSkipped ? "analysis-pdf-test-color-skipped" : "analysis-pdf-test-color-empty") @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
+                                                                                data-scroll-target="@indicator.TargetId"
+                                                                                title="@indicator.Title"
+                                                                                aria-label="@indicator.Title">
+                                                                            @if (useStatusIcons)
                                                                             {
-                                                                                var blockTitle = $"{testKey} - {injectorTitle} - {selectorTank.TankName}";
-
-                                                                                <button type="button"
-                                                                                        class="analysis-pdf-test-color analysis-pdf-test-color-link result-@tankResult.ResultColor @(useStatusIcons ? "analysis-pdf-test-icon-mode" : "")"
-                                                                                        data-red-result="@(TestResultStatusHelper.IsRedSelection(tankResult.ResultColor) ? "true" : "false")"
-                                                                                        data-green-or-worse="@(TestResultStatusHelper.IsGreenOrWorseSelection(tankResult.ResultColor) ? "true" : "false")"
-                                                                                        data-scroll-target="@scrollTarget"
-                                                                                        title="@blockTitle"
-                                                                                        aria-label="@blockTitle">
-                                                                                    @if (useStatusIcons)
-                                                                                    {
-                                                                                        <img src="@Url.Content(GetResultIconPath(tankResult.ResultColor))"
-                                                                                             class="analysis-pdf-test-result-icon"
-                                                                                             alt="" />
-                                                                                    }
-                                                                                </button>
+                                                                                <img src="@Url.Content(GetStatusIconPath(indicator.IsSkipped))"
+                                                                                     class="analysis-pdf-test-result-icon"
+                                                                                     alt="" />
                                                                             }
-                                                                        }
+                                                                        </button>
                                                                     }
                                                                 }
                                                             </span>
