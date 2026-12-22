@@ -55,7 +55,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
     public string SelectRedPdfTestsText => _localizer["PDFSelectRedTests"];
     public string SelectGreenOrWorsePdfTestsText => _localizer["PDFSelectGreenOrWorseTests"];
     public string PdfLayoutLabel => _localizer["SettingsPdfDefaultLayout"];
-    public string PdfSelectorText => $"{_localizer["PDFSelectedTests"]}: {PdfTests.Count(row => row.IsSelected)}/{PdfTests.Count}";
+    public string PdfSelectorText => $"{_localizer["PDFSelectedTests"]}: {PdfTests.Count(row => row.IsSelected)}/{PdfTests.Count}  {_localizer[PdfSelectorVisible ? "SymbolTriangleUp" : "SymbolTriangleDown"]}";
     public string SelectAtLeastOneTestText => _localizer["PDFSelectAtLeastOneTest"].Value + _localizer["SymbolDot"].Value;
 
     public IReadOnlyList<PdfLayoutOption> PdfLayouts { get; }
@@ -92,7 +92,10 @@ public sealed class AnalysisViewModel : ViewModelBase {
     public bool PdfSelectorVisible {
         get => _pdfSelectorVisible;
         private set {
-            if (SetProperty(ref _pdfSelectorVisible, value)) { OnPropertyChanged(nameof(PdfSelectorRows)); }
+            if (SetProperty(ref _pdfSelectorVisible, value)) {
+                OnPropertyChanged(nameof(PdfSelectorRows));
+                OnPropertyChanged(nameof(PdfSelectorText));
+            }
         }
     }
 

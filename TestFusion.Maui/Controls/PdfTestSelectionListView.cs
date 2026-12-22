@@ -19,7 +19,7 @@ public sealed class PdfTestSelectionListView : ContentView {
     public event Action<string>? TargetRequested;
 
     public PdfTestSelectionListView() {
-        Content = new ScrollView { Orientation = ScrollOrientation.Both, MaximumHeightRequest = 250, Content = _list };
+        Content = new ScrollView { Orientation = ScrollOrientation.Both, Content = _list };
     }
 
     public IReadOnlyList<PdfTestSelectionRow> Rows {

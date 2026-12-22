@@ -8,6 +8,7 @@ using TestFusion.Services.Services;
 namespace TestFusion.Maui.Views;
 
 public partial class DebugPage {
+    private const double LogRowHeight = 72;
     private string? _logApplication;
     private string? _logCategory;
     private string? _logLevel;
@@ -22,9 +23,9 @@ public partial class DebugPage {
             _model.Logs = await Task.Run(() => overview.LoadLogs(_logDirectory, 500));
             BuildLogs();
         }));
-        refresh.HorizontalOptions = LayoutOptions.End;
+        refresh.HorizontalOptions = LayoutOptions.Start;
         refresh.VerticalOptions = LayoutOptions.Center;
-        LogsSection.Children.Add(new AdaptiveColumns(300, 2, heading, refresh));
+        LogsSection.Children.Add(new AdaptiveColumns(300, 2, 420, heading, refresh));
 
         var logs = _model.Logs;
         var applications = logs.Select(log => log.Application).Concat(["Web", "Worker", "MAUI"]).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();
@@ -44,17 +45,16 @@ public partial class DebugPage {
         searchField.Children.Add(TextLabel(T("Search"), true));
         searchField.Children.Add(search);
         search.TextChanged += (_, e) => { _logSearch = e.NewTextValue; Render(); };
-        LogsSection.Children.Add(new AdaptiveColumns(215, 4, application, category, level, searchField));
+        LogsSection.Children.Add(new AdaptiveColumns(215, 4, 240, application, category, level, searchField));
         var exports = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center };
-        var actions = Actions(exports, ButtonFor("DebugLogExportTxt", () => ExportLogsAsync(false)), ButtonFor("DebugLogExportJson", () => ExportLogsAsync(true)));
-        actions.JustifyContent = Microsoft.Maui.Layouts.FlexJustify.End;
-        LogsSection.Children.Add(new AdaptiveColumns(300, 2, count, exports));
+        Actions(exports, ButtonFor("DebugLogExportTxt", () => ExportLogsAsync(false)), ButtonFor("DebugLogExportJson", () => ExportLogsAsync(true)));
+        LogsSection.Children.Add(new AdaptiveColumns(300, 2, 340, count, exports));
         LogsSection.Children.Add(rows);
 
         void Render() {
             var filtered = DebugLogService.FilterLogs(logs, _logApplication, _logCategory, _logLevel, _logSearch);
             count.Text = $"{T("DebugLogShowing")} {filtered.Count} {T("DebugLogOf")} {logs.Count} {T("DebugLogEntries")}";
-            PagedRows(rows, filtered, RenderLog, pageSize: 20, emptyKey: "DebugLogNoEntries");
+            PagedRows(rows, filtered, RenderLog, emptyKey: "DebugLogNoEntries", fitSection: LogsSection, rowHeight: LogRowHeight);
         }
         Render();
     }
@@ -71,25 +71,14 @@ public partial class DebugPage {
     private View RenderLog(DebugLogEntry log) {
         var accent = Color.FromArgb(log.Level.ToLowerInvariant() switch { "warning" => "#FFC107", "error" or "fatal" => "#DC3545", "debug" or "verbose" => "#17A2B8", _ => "#6C757D" });
         var content = new VerticalStackLayout { Spacing = 0, BackgroundColor = Colors.White };
-        var category = new VerticalStackLayout { Spacing = 3 };
-        category.Children.Add(TextLabel(LogDisplayHelper.GetLogCategoryLabel(log.Category, _localizer), true));
-        category.Children.Add(TextLabel(log.Application, color: Color.FromArgb("#666666")));
-        var main = new Grid {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(1.1, GridUnitType.Star)), new ColumnDefinition(new GridLength(1.0, GridUnitType.Star)), new ColumnDefinition(new GridLength(.8, GridUnitType.Star)), new ColumnDefinition(new GridLength(3, GridUnitType.Star)) },
-            ColumnSpacing = 14, Padding = new Thickness(12, 10)
-        };
-        View[] fields = [TextLabel($"{log.Timestamp.ToLocalTime():dd-MM-yyyy HH:mm:ss}"), category,
-            TextLabel(LogDisplayHelper.GetLogLevelLabel(log.Level, _localizer), true), TextLabel(log.Message)];
-        for (var index = 0; index < fields.Length; index++) {
-            fields[index].VerticalOptions = LayoutOptions.Start;
-            Grid.SetColumn(fields[index], index);
-            main.Children.Add(fields[index]);
-        }
-        content.Children.Add(main);
+        var category = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        category.Children.Add(CompactText(LogDisplayHelper.GetLogCategoryLabel(log.Category, _localizer), bold: true));
+        category.Children.Add(CompactText(log.Application, color: Color.FromArgb("#666666")));
         var details = new VerticalStackLayout { Spacing = 5, IsVisible = false, Padding = 12 };
-        var button = new Button { Text = $"{T("SymbolTriangleRight")} {T("DebugLogDetails")}", HorizontalOptions = LayoutOptions.Start, FontAttributes = FontAttributes.Bold, BackgroundColor = Colors.Transparent, BorderWidth = 0, Padding = new Thickness(12, 6) };
+        var button = new Button { Text = $"{T("SymbolTriangleRight")} {T("DebugLogDetails")}", FontAttributes = FontAttributes.Bold, BackgroundColor = Colors.Transparent, BorderWidth = 0, Padding = new Thickness(6), VerticalOptions = LayoutOptions.Center };
         button.Clicked += (_, _) => {
             if (details.Children.Count == 0) {
+                details.Children.Add(TextLabel(log.Message, true));
                 if (log.DurationMs.HasValue) { details.Children.Add(TextLabel($"{T("DebugLogDuration")}: {log.DurationMs} ms")); }
                 details.Children.Add(TextLabel($"{T("DebugLogApplication")}: {log.Application}"));
                 details.Children.Add(TextLabel($"{T("Source")}: {log.SourceContext}"));
@@ -103,10 +92,30 @@ public partial class DebugPage {
             details.IsVisible = !details.IsVisible;
             button.Text = $"{T(details.IsVisible ? "SymbolTriangleDown" : "SymbolTriangleRight")} {T("DebugLogDetails")}";
         };
-        content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#E1E1E1") });
-        var summary = new Grid { BackgroundColor = Color.FromArgb("#F4F4F4") };
-        summary.Children.Add(button);
-        content.Children.Add(summary);
+
+        var main = new Grid { ColumnSpacing = 12, Padding = new Thickness(12, 6), HeightRequest = LogRowHeight - 2 };
+        View[] fields = [CompactText($"{log.Timestamp.ToLocalTime():dd-MM-yyyy HH:mm:ss}", 2), category,
+            CompactText(LogDisplayHelper.GetLogLevelLabel(log.Level, _localizer), bold: true), CompactText(log.Message, 2), button];
+        for (var index = 0; index < fields.Length; index++) {
+            fields[index].VerticalOptions = LayoutOptions.Center;
+            Grid.SetColumn((BindableObject)fields[index], index);
+            main.Children.Add(fields[index]);
+        }
+        bool? wide = null;
+        void LayoutLog() {
+            var next = main.Width >= 780;
+            if (next == wide) { return; }
+            wide = next;
+            main.ColumnDefinitions.Clear();
+            foreach (var (width, weight) in new[] { (155, 1.3), (150, 1.1), (105, .8) }) {
+                main.ColumnDefinitions.Add(new ColumnDefinition(next ? new GridLength(width) : new GridLength(weight, GridUnitType.Star)));
+            }
+            main.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(3, GridUnitType.Star)));
+            main.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        }
+        main.SizeChanged += (_, _) => LayoutLog();
+        LayoutLog();
+        content.Children.Add(main);
         content.Children.Add(details);
 
         var entry = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(5)), new ColumnDefinition(GridLength.Star) } };

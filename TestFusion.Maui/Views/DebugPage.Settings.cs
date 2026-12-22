@@ -43,7 +43,7 @@ public partial class DebugPage {
         DurationField(thresholds, "DebugSlowPdf", settings.PdfGenerationMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, value => settings.PdfGenerationMs = value);
         DurationField(thresholds, "DebugSlowCarbonX", settings.CarbonXMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, value => settings.CarbonXMs = value);
         DurationField(thresholds, "DebugSlowSync", settings.SynchronizationMs, DurationUnit.Milliseconds, DiagnosticsSettings.MaximumThresholdMs, value => settings.SynchronizationMs = value);
-        diagnostics.Children.Add(new AdaptiveColumns(400, 2, general, thresholds) { ColumnSpacing = 24, RowSpacing = 20 });
+        diagnostics.Children.Add(new AdaptiveColumns(400, 2, 420, general, thresholds) { ColumnSpacing = 24, RowSpacing = 20 });
         _settingsValidation = TextLabel(string.Empty, color: Error);
         _settingsValidation.IsVisible = false;
         SettingsSection.Children.Add(_settingsValidation);

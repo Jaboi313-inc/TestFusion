@@ -22,6 +22,9 @@ public partial class DebugPage : ContentPage {
     private bool _busy;
     private bool _loaded;
     private readonly Button _retryLoad;
+    private readonly Dictionary<VerticalStackLayout, Action> _resizePagedSections = [];
+    private readonly Dictionary<VerticalStackLayout, int> _pagedSectionSizes = [];
+    private bool _resizePagesQueued;
     private static readonly Color Success = Color.FromArgb("#087C3D");
     private static readonly Color Error = Color.FromArgb("#B42318");
     private static readonly Color Warning = Color.FromArgb("#8A5800");
@@ -32,6 +35,9 @@ public partial class DebugPage : ContentPage {
         _logger = logger;
         _logDirectory = DesktopConfiguration.GetLogDirectory(configuration);
         InitializeComponent();
+        DebugScroll.SizeChanged += (_, _) => QueueResizePagedSections();
+        DatabaseSection.SizeChanged += (_, _) => QueueResizePagedSections();
+        LogsSection.SizeChanged += (_, _) => QueueResizePagedSections();
 
         Title = T("PageTitleDebug");
         Heading.Text = Title;
@@ -115,6 +121,14 @@ public partial class DebugPage : ContentPage {
         return label;
     }
 
+    private static Label CompactText(string text, int maxLines = 1, bool bold = false, Color? color = null) {
+        var label = TextLabel(text, bold, color);
+        label.MaxLines = maxLines;
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        ToolTipProperties.SetText(label, text);
+        return label;
+    }
+
     private void HeadingFor(VerticalStackLayout parent, string key, string? descriptionKey = null, int size = 20) {
         parent.Children.Add(new Label { Text = T(key), FontAttributes = FontAttributes.Bold, FontSize = size });
         if (descriptionKey != null) { parent.Children.Add(TextLabel(Sentence(descriptionKey), color: Color.FromArgb("#666666"))); }
@@ -182,7 +196,8 @@ public partial class DebugPage : ContentPage {
         };
     }
 
-    private void PagedRows<TItem>(VerticalStackLayout parent, IReadOnlyList<TItem> rows, Func<TItem, View> render, int pageSize = 15, View? header = null, string emptyKey = "DebugTestsNoMatching", Action? pageChanging = null) {
+    private void PagedRows<TItem>(VerticalStackLayout parent, IReadOnlyList<TItem> rows, Func<TItem, View> render, int pageSize = 15, View? header = null, string emptyKey = "DebugTestsNoMatching", Action? pageChanging = null, VerticalStackLayout? fitSection = null, double rowHeight = 0) {
+        if (fitSection != null) { _resizePagedSections.Remove(fitSection); }
         parent.Children.Clear();
         if (rows.Count == 0) {
             parent.Children.Add(TextLabel(Sentence(emptyKey)));
@@ -190,8 +205,10 @@ public partial class DebugPage : ContentPage {
         }
 
         var page = 0;
+        var visiblePageSize = fitSection == null ? pageSize : Math.Min(rows.Count, _pagedSectionSizes.GetValueOrDefault(fitSection, 1));
         var table = header != null;
         var list = new VerticalStackLayout { Spacing = table ? 1 : 8, BackgroundColor = table ? Color.FromArgb("#DDDDDD") : Colors.Transparent };
+        if (fitSection != null && rowHeight > 0) { list.MinimumHeightRequest = visiblePageSize * rowHeight + (visiblePageSize - 1) * list.Spacing; }
         var previous = new Button { Text = T("SymbolArrowLeft"), WidthRequest = 44 };
         var next = new Button { Text = "→", WidthRequest = 44 };
         var count = TextLabel(string.Empty);
@@ -213,9 +230,9 @@ public partial class DebugPage : ContentPage {
         void Render() {
             pageChanging?.Invoke();
             list.Children.Clear();
-            var start = page * pageSize;
+            var start = page * visiblePageSize;
             var rowIndex = 0;
-            foreach (var item in rows.Skip(start).Take(pageSize)) {
+            foreach (var item in rows.Skip(start).Take(visiblePageSize)) {
                 var view = render(item);
                 if (table) {
                     var color = Color.FromArgb(rowIndex++ % 2 == 0 ? "#FFFFFF" : "#F8F8F8");
@@ -224,14 +241,42 @@ public partial class DebugPage : ContentPage {
                 }
                 list.Children.Add(view);
             }
-            count.Text = $"{start + 1}–{Math.Min(start + pageSize, rows.Count)} / {rows.Count}";
+            count.Text = $"{start + 1}–{Math.Min(start + visiblePageSize, rows.Count)} / {rows.Count}";
             previous.IsEnabled = page > 0;
-            next.IsEnabled = start + pageSize < rows.Count;
+            next.IsEnabled = start + visiblePageSize < rows.Count;
         }
 
         previous.Clicked += (_, _) => { if (page > 0) { page--; Render(); } };
-        next.Clicked += (_, _) => { if ((page + 1) * pageSize < rows.Count) { page++; Render(); } };
+        next.Clicked += (_, _) => { if ((page + 1) * visiblePageSize < rows.Count) { page++; Render(); } };
         Render();
+
+        if (fitSection != null && rowHeight > 0) {
+            _resizePagedSections[fitSection] = () => {
+                if (fitSection.Parent is not VisualElement card || DebugScroll.Height <= 0 || card.Height <= 0 || list.Height <= 0) { return; }
+                var overhead = card.Height - list.Height;
+                if (!double.IsFinite(overhead) || overhead < 0) { return; }
+                var availableHeight = DebugScroll.Height - overhead - 12;
+                var capacity = Math.Max(1, (int)Math.Floor((availableHeight + list.Spacing) / (rowHeight + list.Spacing)));
+                _pagedSectionSizes[fitSection] = capacity;
+                var size = Math.Min(capacity, rows.Count);
+                if (size == visiblePageSize) { return; }
+                var start = page * visiblePageSize;
+                visiblePageSize = size;
+                page = start / size;
+                list.MinimumHeightRequest = size * rowHeight + (size - 1) * list.Spacing;
+                Render();
+            };
+            QueueResizePagedSections();
+        }
+    }
+
+    private void QueueResizePagedSections() {
+        if (_resizePagesQueued || _resizePagedSections.Count == 0) { return; }
+        _resizePagesQueued = true;
+        Dispatcher.Dispatch(() => {
+            _resizePagesQueued = false;
+            foreach (var resize in _resizePagedSections.Values.ToArray()) { resize(); }
+        });
     }
 
     private static Editor JsonEditor(string text, double height = 420) => new() {

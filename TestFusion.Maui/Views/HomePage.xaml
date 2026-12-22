@@ -54,7 +54,7 @@
                 <ScrollView MaximumHeightRequest="280">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="{Binding PartSectionText}" FontAttributes="Bold" />
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10" MaximumWidthRequest="744" HorizontalOptions="Start">
                             <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <Label Text="{Binding Filter.PartNumber.Label}" />
                                 <Entry Text="{Binding Filter.PartNumber.Value, Mode=TwoWay}"
@@ -73,7 +73,7 @@
                         </Grid>
 
                         <Label Text="{Binding CustomerSectionText}" FontAttributes="Bold" />
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10" MaximumWidthRequest="744" HorizontalOptions="Start">
                             <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <Label Text="{Binding Filter.CustomerName.Label}" />
                                 <Entry Text="{Binding Filter.CustomerName.Value, Mode=TwoWay}"
@@ -97,7 +97,7 @@
                         </Grid>
 
                         <Label Text="{Binding TestSectionText}" FontAttributes="Bold" />
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10" MaximumWidthRequest="492" HorizontalOptions="Start">
                             <VerticalStackLayout Grid.Column="0" Grid.Row="0" Spacing="4">
                                 <Label Text="{Binding Filter.InjectorSerialNumber.Label}" />
                                 <Entry Text="{Binding Filter.InjectorSerialNumber.Value, Mode=TwoWay}"
@@ -111,7 +111,7 @@
                         </Grid>
 
                         <Label Text="{Binding DateSectionText}" FontAttributes="Bold" />
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10">
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto" ColumnSpacing="12" RowSpacing="10" MaximumWidthRequest="492" HorizontalOptions="Start">
                             <VerticalStackLayout Grid.Column="0" Spacing="4">
                                 <Label Text="{Binding Filter.DateFromLabel}" />
                                 <DatePicker Date="{Binding Filter.DateFrom, Mode=TwoWay}"

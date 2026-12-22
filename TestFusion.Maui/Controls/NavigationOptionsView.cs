@@ -30,13 +30,12 @@ public sealed class NavigationOptionsView : Border {
             wide = next;
             grid.ColumnDefinitions.Clear();
             grid.RowDefinitions.Clear();
-            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            grid.ColumnDefinitions.Add(new ColumnDefinition(next ? new GridLength(180) : GridLength.Star));
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            if (next) { grid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(3, GridUnitType.Star))); }
+            if (next) { grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star)); }
             else { grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto)); }
             Grid.SetColumn(options, next ? 1 : 0);
             Grid.SetRow(options, next ? 0 : 1);
-            options.JustifyContent = next ? FlexJustify.End : FlexJustify.Start;
         }
         grid.SizeChanged += (_, _) => Layout();
         Layout();

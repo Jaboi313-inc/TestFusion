@@ -11,6 +11,7 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
         _viewModel = viewModel;
         PdfLayoutPicker.ItemDisplayBinding = Binding.Create(static (PdfLayoutOption option) => option.Label);
         PdfSelectionList.TargetRequested += OnPdfTargetRequested;
+        AnalysisBody.SizeChanged += (_, _) => ResizePdfSelectionPanel();
         BindingContext = viewModel;
         Title = viewModel.Title;
     }
@@ -26,6 +27,14 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
         await _viewModel.LoadAsync();
         await ComparisonView.LoadNavigationAsync();
     }
+
+    private void ResizePdfSelectionPanel() {
+        if (AnalysisBody.Width <= 0 || AnalysisBody.Height <= 0) { return; }
+        PdfSelectionPanel.WidthRequest = Math.Min(800, AnalysisBody.Width);
+        PdfSelectionPanel.HeightRequest = Math.Max(0, Math.Min(700, AnalysisBody.Height - 8));
+    }
+
+    private void OnPdfSelectorOutsideTapped(object? sender, TappedEventArgs e) => _viewModel.ClosePdfSelector();
 
     private async void OnDownloadPdfClicked(object? sender, EventArgs e) {
         await _viewModel.ExportPdfAsync(async (pdf, fileName) => {

@@ -10,6 +10,7 @@ using TestFusion.Services.Services;
 namespace TestFusion.Maui.Views;
 
 public partial class DebugPage {
+    private const double DatabaseRowHeight = 98;
     private readonly HashSet<string> _selectedIds = new(StringComparer.Ordinal);
     private Button? _deleteSelected;
     private CheckBox? _selectAll;
@@ -20,7 +21,7 @@ public partial class DebugPage {
     private void BuildJsonViewer() {
         JsonSection.Children.Clear();
         HeadingFor(JsonSection, "DebugJsonViewer", "DebugJsonViewerDescription");
-        var entry = new Entry { Text = _model.JsonId, Placeholder = T("DebugTestId") };
+        var entry = new Entry { Text = _model.JsonId, Placeholder = T("DebugTestId"), WidthRequest = 400 };
         var results = new VerticalStackLayout { Spacing = 8 };
         var load = ButtonFor("DebugViewJson", () => RunAsync(async services => {
             var id = entry.Text?.Trim() ?? string.Empty;
@@ -32,9 +33,10 @@ public partial class DebugPage {
         }));
         load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text);
         entry.TextChanged += (_, _) => load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text);
-        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(1, GridUnitType.Star)), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 10, MaximumWidthRequest = 750, HorizontalOptions = LayoutOptions.Fill };
+        var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center };
+        entry.Margin = new Thickness(0, 0, 10, 4);
+        load.Margin = new Thickness(0, 0, 0, 4);
         row.Children.Add(entry);
-        Grid.SetColumn(load, 1);
         row.Children.Add(load);
         JsonSection.Children.Add(TextLabel(T("DebugTestId"), true));
         JsonSection.Children.Add(row);
@@ -105,9 +107,8 @@ public partial class DebugPage {
         var deleteAll = ButtonFor("DebugDeleteAll", () => DeleteReportsAsync(true), "DangerButton");
         deleteAll.IsEnabled = _model.TestReports.Count > 0;
         var headerActions = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center };
-        var actions = Actions(headerActions, _deleteSelected, deleteAll);
-        actions.JustifyContent = Microsoft.Maui.Layouts.FlexJustify.End;
-        DatabaseSection.Children.Add(new AdaptiveColumns(320, 2, heading, headerActions));
+        Actions(headerActions, _deleteSelected, deleteAll);
+        DatabaseSection.Children.Add(new AdaptiveColumns(320, 2, 360, heading, headerActions));
         _selectAll = new TestFusion.Maui.Controls.CompactCheckBox();
         SemanticProperties.SetDescription(_selectAll, T("DebugSelectAllRows"));
         _selectAll.IsEnabled = _model.TestReports.Count > 0;
@@ -125,11 +126,11 @@ public partial class DebugPage {
 
         var rows = new VerticalStackLayout { Spacing = 4 };
         DatabaseSection.Children.Add(rows);
-        PagedRows(rows, _model.TestReports, RenderDatabaseRow, 12,
+        PagedRows(rows, _model.TestReports, RenderDatabaseRow,
             header: TableRow(DatabaseWidths, TextLabel(string.Empty), TextLabel(T("DebugId"), true),
                 TextLabel(T("InjectorDateTime"), true), TextLabel(T("Injector"), true),
                 TextLabel(T("Customer"), true), TextLabel(T("FilterSectionTest"), true), TextLabel(T("DebugJson"), true)),
-            emptyKey: "DebugNoTestReports", pageChanging: _databaseChecks.Clear);
+            emptyKey: "DebugNoTestReports", pageChanging: _databaseChecks.Clear, fitSection: DatabaseSection, rowHeight: DatabaseRowHeight);
         UpdateDatabaseSelection();
     }
 
@@ -157,8 +158,8 @@ public partial class DebugPage {
                 heading.Children.Add(TextLabel(T("DebugJson"), true));
                 heading.Children.Add(TextLabel(report.Id, color: Color.FromArgb("#666666")));
                 var download = ButtonFor("DebugDownloadJson", () => ExportAsync(SafeJsonFileName("stored_" + report.Id), () => Encoding.UTF8.GetBytes(report.Json)));
-                download.HorizontalOptions = LayoutOptions.End;
-                details.Children.Add(new AdaptiveColumns(240, 2, heading, download));
+                download.HorizontalOptions = LayoutOptions.Start;
+                details.Children.Add(new AdaptiveColumns(240, 2, 300, heading, download));
                 details.Children.Add(JsonEditor(JsonHelper.FormatJson(report.Json)));
             }
             details.IsVisible = !details.IsVisible;
@@ -169,23 +170,23 @@ public partial class DebugPage {
         var customer = ReportFields((T("CustomerName"), report.CustomerName), (T("CustomerPhoneNumber"), report.CustomerPhone),
             (T("CustomerMail"), report.CustomerMail), (T("CustomerNote"), report.CustomerNotes));
         var test = ReportFields((T("InjectorSerialNumber"), report.InjectorSerialNumber), (T("TestNote"), report.TestNotes));
-        var id = TextLabel(report.Id);
+        var id = CompactText(report.Id, 3);
         id.LineBreakMode = LineBreakMode.CharacterWrap;
-        content.Children.Add(TableRow(DatabaseWidths, checkbox, id, TextLabel($"{report.TimeOffTesting:dd-MM-yyyy HH:mm:ss zzz}"), injector, customer, test, show));
+        var date = CompactText($"{report.TimeOffTesting:dd-MM-yyyy HH:mm:ss zzz}", 2);
+        var row = TableRow(DatabaseWidths, checkbox, id, date, injector, customer, test, show);
+        row.HeightRequest = DatabaseRowHeight;
+        content.Children.Add(row);
         content.Children.Add(details);
         return content;
     }
 
     private static VerticalStackLayout ReportFields(params (string Label, string? Value)[] fields) {
-        var content = new VerticalStackLayout { Spacing = 5 };
+        var content = new VerticalStackLayout { Spacing = 2 };
         foreach (var (label, value) in fields) {
             if (string.IsNullOrWhiteSpace(value)) { continue; }
-            var name = TextLabel(label, color: Color.FromArgb("#666666"));
-            name.FontSize = 11;
-            content.Children.Add(name);
-            var text = TextLabel(value);
+            var text = CompactText($"{label}: {value}");
             text.FontSize = 13;
-            text.LineBreakMode = LineBreakMode.CharacterWrap;
+            text.HeightRequest = 18;
             content.Children.Add(text);
         }
         if (content.Children.Count == 0) { content.Children.Add(TextLabel("—")); }

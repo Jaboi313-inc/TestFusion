@@ -125,7 +125,7 @@ public partial class SettingsPage : ContentPage {
         var pdf = AddSubsection(AnalysisSection, "SettingsSectionPdfExport", Sentence("SettingsPdfDescription"));
         AddNavigation("SettingsSectionPdfExport", pdf, true);
         AddPicker(pdf, "SettingsPdfDefaultLayout", Enum.GetValues<PdfLayoutModeEnum>(), model.PdfDefaultLayoutMode,
-            option => "PDFOption" + option, value => model.PdfDefaultLayoutMode = value, "SettingsPdfDefaultLayoutDescription");
+            option => "PDFOption" + option, value => model.PdfDefaultLayoutMode = value, "SettingsPdfDefaultLayoutDescription", width: 400);
         AddNumber(pdf, "SettingsPdfMaxInjectorsPerPage", model.PdfMaxInjectorsPerPage, value => model.PdfMaxInjectorsPerPage = value, nameof(model.PdfMaxInjectorsPerPage));
         pdf.Children.Add(DescriptionLabel(_localizer["SettingsPdfMaxInjectorsPerPageDescription", ApplicationSettings.MinPdfInjectorsPerPage, ApplicationSettings.MaxPdfInjectorsPerPage].Value + _localizer["SymbolDot"].Value));
     }
@@ -135,9 +135,8 @@ public partial class SettingsPage : ContentPage {
         AddNavigation("SettingsInjectorOverview", OverviewSection);
         AddHeading(OverviewSection, "SettingsInjectorColumns", _localizer["SettingsInjectorColumnsDescription"], 16);
         var overview = model.InjectorOverview;
-        var columns = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 20, RowSpacing = 6 };
-        for (var i = 0; i < 5; i++) { columns.RowDefinitions.Add(new RowDefinition(GridLength.Auto)); }
-        OverviewSection.Children.Add(columns);
+        VerticalStackLayout[] columns = [new() { Spacing = 6 }, new() { Spacing = 6 }];
+        OverviewSection.Children.Add(new AdaptiveColumns(200, 2, 220, columns) { ColumnSpacing = 20 });
 
         AddColumn(0, "InjectorPartNumber", overview.ShowPartNumber, value => overview.ShowPartNumber = value);
         AddColumn(1, "InjectorBrand", overview.ShowBrand, value => overview.ShowBrand = value);
@@ -152,9 +151,7 @@ public partial class SettingsPage : ContentPage {
         AddValidation(OverviewSection, nameof(model.InjectorOverview));
 
         void AddColumn(int index, string key, bool current, Action<bool> update) {
-            var field = new VerticalStackLayout();
-            AddCheck(field, key, current, update);
-            Place(columns, field, index / 5, index % 5);
+            AddCheck(columns[index / 5], key, current, update);
         }
     }
 
@@ -387,11 +384,11 @@ public partial class SettingsPage : ContentPage {
 
     private static int ParseNumber(string? value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) ? parsed : -1;
 
-    private void AddPicker<T>(VerticalStackLayout parent, string key, T[] options, T current, Func<T, string> optionKey, Action<T> update, string descriptionKey) where T : struct, Enum {
+    private void AddPicker<T>(VerticalStackLayout parent, string key, T[] options, T current, Func<T, string> optionKey, Action<T> update, string descriptionKey, double width = 300) where T : struct, Enum {
         var field = new VerticalStackLayout { Spacing = 6 };
         field.Children.Add(FieldLabel(key));
         var picker = CreatePicker(key, options, current, optionKey);
-        picker.WidthRequest = 300;
+        picker.WidthRequest = width;
         picker.HorizontalOptions = LayoutOptions.Start;
         picker.SelectedIndexChanged += (_, _) => {
             if (picker.SelectedIndex < 0 || picker.SelectedIndex >= options.Length) { return; }
@@ -571,7 +568,7 @@ public partial class SettingsPage : ContentPage {
     }
 
     private static Grid RuleGrid() => new() {
-        ColumnDefinitions = { new ColumnDefinition(new GridLength(2, GridUnitType.Star)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(46)), new ColumnDefinition(new GridLength(46)) },
+        ColumnDefinitions = { new ColumnDefinition(new GridLength(180)), new ColumnDefinition(new GridLength(120)), new ColumnDefinition(new GridLength(46)), new ColumnDefinition(new GridLength(46)) },
         ColumnSpacing = 8
     };
 
