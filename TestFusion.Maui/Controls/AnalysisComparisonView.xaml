@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:TestFusion.Maui.Controls"
              x:Class="TestFusion.Maui.Controls.AnalysisComparisonView">
     <Grid RowDefinitions="Auto,*" RowSpacing="10">
         <Border x:Name="ValidationPanel" IsVisible="False"
@@ -13,5 +14,6 @@
         <ScrollView x:Name="TableScroll" Grid.Row="1" Orientation="Both">
             <Grid x:Name="Matrix" HorizontalOptions="Start" VerticalOptions="Start" />
         </ScrollView>
+        <controls:FloatingNavigationView x:Name="NavigationArrows" Grid.Row="1" />
     </Grid>
 </ContentView>

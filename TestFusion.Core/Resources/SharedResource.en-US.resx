@@ -442,7 +442,7 @@
     <value>Logs</value>
   </data>
   <data name="DebugLogsDescription" xml:space="preserve">
-    <value>Shows the latest 500 log entries from the web application and worker</value>
+    <value>Shows the latest 500 log entries from Web, Worker and MAUI</value>
   </data>
   <data name="Source" xml:space="preserve">
     <value>Source</value>
@@ -1255,7 +1255,7 @@
     <value>Worker and logging</value>
   </data>
   <data name="DebugRuntimeSettingsDescription" xml:space="preserve">
-    <value>Technical settings for Web and Worker. Log files are checked for retention approximately every minute.</value>
+    <value>Technical settings for Web, Worker and MAUI. Log files are checked for retention approximately every minute.</value>
   </data>
 	<data name="DebugRuntimeGeneral" xml:space="preserve">
 		<value>General</value>
@@ -1325,5 +1325,14 @@
   </data>
   <data name="ButtonCancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="DebugLoadFailed" xml:space="preserve">
+    <value>The debug overview could not be loaded.</value>
+  </data>
+  <data name="DebugActionFailed" xml:space="preserve">
+    <value>The debug operation could not be completed.</value>
+  </data>
+  <data name="DebugExportFailed" xml:space="preserve">
+    <value>The file could not be exported.</value>
   </data>
 </root>

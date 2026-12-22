@@ -442,7 +442,7 @@
     <value>Logs</value>
   </data>
   <data name="DebugLogsDescription" xml:space="preserve">
-    <value>Toont de laatste 500 logregels van de webapplicatie en worker</value>
+    <value>Toont de laatste 500 logregels van Web, Worker en MAUI</value>
   </data>
   <data name="Source" xml:space="preserve">
     <value>Bron</value>
@@ -1255,7 +1255,7 @@
     <value>Worker en logging</value>
   </data>
   <data name="DebugRuntimeSettingsDescription" xml:space="preserve">
-    <value>Technische instellingen voor Web en Worker. Logbestanden worden ongeveer iedere minuut op bewaartermijn gecontroleerd.</value>
+    <value>Technische instellingen voor Web, Worker en MAUI. Logbestanden worden ongeveer elke minuut gecontroleerd op bewaartermijn.</value>
   </data>
 	<data name="DebugRuntimeGeneral" xml:space="preserve">
 		<value>Algemeen</value>
@@ -1325,5 +1325,14 @@
   </data>
   <data name="ButtonCancel" xml:space="preserve">
     <value>Annuleren</value>
+  </data>
+  <data name="DebugLoadFailed" xml:space="preserve">
+    <value>Het debugoverzicht kon niet worden geladen.</value>
+  </data>
+  <data name="DebugActionFailed" xml:space="preserve">
+    <value>De debugbewerking kon niet worden uitgevoerd.</value>
+  </data>
+  <data name="DebugExportFailed" xml:space="preserve">
+    <value>Het bestand kon niet worden geëxporteerd.</value>
   </data>
 </root>

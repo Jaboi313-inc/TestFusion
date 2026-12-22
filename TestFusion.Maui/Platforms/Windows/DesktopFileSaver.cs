@@ -3,8 +3,8 @@ using Windows.Storage.Pickers;
 
 namespace TestFusion.Maui.Platforms.Windows;
 
-internal static class PdfFileSaver {
-    public static async Task<bool> SaveAsync(Microsoft.Maui.Controls.Window window, string fileName, byte[] pdf) {
+internal static class DesktopFileSaver {
+    public static async Task<bool> SaveAsync(Microsoft.Maui.Controls.Window window, string fileName, byte[] data) {
         if (window.Handler?.PlatformView is not Microsoft.UI.Xaml.Window platformWindow) {
             throw new InvalidOperationException("The desktop window is not available.");
         }
@@ -13,14 +13,15 @@ internal static class PdfFileSaver {
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = Path.GetFileNameWithoutExtension(fileName)
         };
-        picker.FileTypeChoices.Add("PDF", new List<string> { ".pdf" });
+        var extension = Path.GetExtension(fileName);
+        picker.FileTypeChoices.Add(extension.TrimStart('.').ToUpperInvariant(), new List<string> { extension });
 
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(platformWindow));
 
         var file = await picker.PickSaveFileAsync();
         if (file == null) { return false; }
 
-        await FileIO.WriteBytesAsync(file, pdf);
+        await FileIO.WriteBytesAsync(file, data);
         return true;
     }
 }

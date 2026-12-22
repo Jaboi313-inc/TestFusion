@@ -13,6 +13,8 @@ public partial class AnalysisComparisonView : ContentView {
 
     private readonly Dictionary<string, View> _targets = new(StringComparer.Ordinal);
 
+    public Task LoadNavigationAsync() => NavigationArrows.AttachAsync(TableScroll, "Analysis/Index");
+
     public AnalysisComparisonView() {
         InitializeComponent();
     }

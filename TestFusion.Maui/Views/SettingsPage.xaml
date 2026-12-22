@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:TestFusion.Maui.Controls"
              x:Class="TestFusion.Maui.Views.SettingsPage"
              ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False"
@@ -68,11 +69,15 @@
                     <Border Style="{StaticResource SettingsSection}">
                         <VerticalStackLayout x:Name="SynchronizationSection" Spacing="14" />
                     </Border>
+                    <Border Style="{StaticResource SettingsSection}">
+                        <VerticalStackLayout x:Name="NavigationSection" Spacing="12" />
+                    </Border>
                     <Border x:Name="CarbonXCard" Style="{StaticResource SettingsSection}">
                         <VerticalStackLayout x:Name="CarbonXSection" Spacing="12" />
                     </Border>
                 </VerticalStackLayout>
             </ScrollView>
+            <controls:FloatingNavigationView x:Name="NavigationArrows" Grid.Column="1" />
         </Grid>
     </Grid>
 </ContentPage>

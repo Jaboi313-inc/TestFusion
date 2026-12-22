@@ -146,7 +146,7 @@
         </VerticalStackLayout>
 
         <Grid Grid.Row="3">
-            <controls:InjectorTableView Columns="{Binding Columns}"
+            <controls:InjectorTableView x:Name="InjectorTable" Columns="{Binding Columns}"
                                         Rows="{Binding Rows}"
                                         SortCommand="{Binding SortCommand}"
                                         ResetSortCommand="{Binding ResetSortCommand}"

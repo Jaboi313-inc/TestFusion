@@ -98,6 +98,15 @@ public class SharedServicesTests {
     }
 
     [Fact]
+    public void ParseLogLine_RecognizesMauiDebugLogs() {
+        var entry = DebugLogService.ParseLogLine("""{"@t":"2026-10-18T12:00:00Z","@mt":"Debug opened","SourceContext":"TestFusion.Maui.Views.DebugPage"}""", "maui-test.jsonl");
+        Assert.NotNull(entry);
+        Assert.Equal("MAUI", entry.Application);
+        Assert.Equal("Debug", entry.Category);
+        Assert.Single(DebugLogService.FilterLogs([entry], "MAUI", null, null, null));
+    }
+
+    [Fact]
     public void BuildTimeGroups_SplitsOnlyWhenGapExceedsLimit() {
         var start = DateTimeOffset.UtcNow;
         var reports = new[] { TestData.CreateReport("a", "PN-1", start), TestData.CreateReport("b", "PN-1", start.AddMinutes(60)), TestData.CreateReport("c", "PN-1", start.AddMinutes(121)), TestData.CreateReport("d", "PN-2", start.AddMinutes(200)) };

@@ -22,6 +22,8 @@ public partial class InjectorTableView : ContentView {
     public static readonly BindableProperty EmptyTextProperty = BindableProperty.Create(nameof(EmptyText),
         typeof(string), typeof(InjectorTableView), string.Empty);
 
+    public Task LoadNavigationAsync() => NavigationArrows.AttachAsync(ReportList, "Home/Index");
+
     public InjectorTableView() {
         InitializeComponent();
     }

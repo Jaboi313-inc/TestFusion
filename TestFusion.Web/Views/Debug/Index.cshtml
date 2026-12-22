@@ -600,6 +600,7 @@
                     <option value="">@Localizer["All"] (@totalLogCount)</option>
                     <option value="Web">@Localizer["Web"] (@webLogCount)</option>
                     <option value="Worker">@Localizer["Worker"] (@workerLogCount)</option>
+                    <option value="MAUI">MAUI (@Model.Logs.Count(log => log.Application == "MAUI"))</option>
                 </select>
             </div>
 

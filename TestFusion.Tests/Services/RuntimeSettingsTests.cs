@@ -163,14 +163,20 @@ public class RuntimeSettingsTests {
             var oldWeb = Path.Combine(directory.FullName, "web-old.jsonl");
             var oldWorker = Path.Combine(directory.FullName, "worker-old.jsonl");
             var newWeb = Path.Combine(directory.FullName, "web-new.jsonl");
-            foreach (var file in new[] { oldWeb, oldWorker, newWeb }) { File.WriteAllText(file, "{}"); }
+            var oldMaui = Path.Combine(directory.FullName, "maui-old.jsonl");
+            foreach (var file in new[] { oldWeb, oldWorker, newWeb, oldMaui }) { File.WriteAllText(file, "{}"); }
             File.SetLastWriteTimeUtc(oldWeb, DateTime.UtcNow.AddDays(-10));
             File.SetLastWriteTimeUtc(oldWorker, DateTime.UtcNow.AddDays(-10));
+            File.SetLastWriteTimeUtc(oldMaui, DateTime.UtcNow.AddDays(-10));
 
             Assert.Equal(1, LogFileMaintenance.Cleanup(directory.FullName, 7, "web-"));
             Assert.False(File.Exists(oldWeb));
             Assert.True(File.Exists(oldWorker));
             Assert.True(File.Exists(newWeb));
+            Assert.True(File.Exists(oldMaui));
+            Assert.Equal(1, LogFileMaintenance.Cleanup(directory.FullName, 7, "maui-"));
+            Assert.False(File.Exists(oldMaui));
+            Assert.True(File.Exists(oldWorker));
         }
         finally { directory.Delete(true); }
     }

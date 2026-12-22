@@ -24,12 +24,13 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
     protected override async void OnAppearing() {
         base.OnAppearing();
         await _viewModel.LoadAsync();
+        await ComparisonView.LoadNavigationAsync();
     }
 
     private async void OnDownloadPdfClicked(object? sender, EventArgs e) {
         await _viewModel.ExportPdfAsync(async (pdf, fileName) => {
             if (Window is not { } window || Shell.Current?.CurrentPage != this) { return false; }
-            return await PdfFileSaver.SaveAsync(window, fileName, pdf);
+            return await DesktopFileSaver.SaveAsync(window, fileName, pdf);
         });
     }
 

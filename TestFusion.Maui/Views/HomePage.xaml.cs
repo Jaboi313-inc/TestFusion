@@ -17,6 +17,7 @@ public partial class HomePage : ContentPage {
     protected override async void OnAppearing() {
         base.OnAppearing();
         await _viewModel.ReloadAsync();
+        await InjectorTable.LoadNavigationAsync();
     }
 
     private async void OnLimitChanged(object? sender, EventArgs e) {

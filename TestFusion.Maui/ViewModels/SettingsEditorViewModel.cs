@@ -55,7 +55,7 @@ public sealed class SettingsEditorViewModel {
 
     private async Task LoadSessionAsync(ISettingsService service) {
         var model = await service.GetForEditAsync();
-        model.NavigationPages.Clear();
+        model.NavigationPages = model.NavigationPages.Where(page => !page.Key.StartsWith("Debug/", StringComparison.OrdinalIgnoreCase)).ToDictionary(page => page.Key, page => page.Value, StringComparer.OrdinalIgnoreCase);
         Session = new GeneralSettingsEditSession(model);
     }
 

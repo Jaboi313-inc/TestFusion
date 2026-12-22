@@ -1,17 +1,62 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:TestFusion.Maui.Controls"
              x:Class="TestFusion.Maui.Views.DebugPage"
              ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False"
              Shell.PresentationMode="ModalNotAnimated">
-    <Grid Padding="28" RowDefinitions="Auto,*" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <Label x:Name="Heading"
-               Style="{StaticResource PageHeading}" />
-        <Button x:Name="BackButton"
-                Grid.Column="1"
-                Clicked="OnBackClicked"
-                HorizontalOptions="End"
-                VerticalOptions="Center" />
+    <ContentPage.Resources>
+        <Style x:Key="DebugSection" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource SurfaceSoft}" />
+            <Setter Property="Stroke" Value="{StaticResource SurfaceBorder}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+            <Setter Property="Padding" Value="18" />
+        </Style>
+        <Style x:Key="DebugBlock" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+            <Setter Property="Stroke" Value="{StaticResource SurfaceBorder}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 6" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+    </ContentPage.Resources>
+    <Grid Padding="20,18" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <Label x:Name="Heading" Style="{StaticResource PageHeading}" />
+            <HorizontalStackLayout Grid.Column="1" Spacing="8">
+                <ActivityIndicator x:Name="BusyIndicator" IsVisible="False" />
+                <Button x:Name="BackButton" Clicked="OnBackClicked" />
+            </HorizontalStackLayout>
+        </Grid>
+        <VerticalStackLayout Grid.Row="1" Spacing="8">
+            <FlexLayout x:Name="QuickNavigation" Wrap="Wrap" AlignItems="Center" />
+            <BoxView HeightRequest="1" Color="{StaticResource SurfaceBorder}" />
+        </VerticalStackLayout>
+        <Label x:Name="Message" Grid.Row="2" IsVisible="False" LineBreakMode="WordWrap" />
+        <Grid Grid.Row="3">
+            <ScrollView x:Name="DebugScroll">
+                <VerticalStackLayout x:Name="DebugContent" Spacing="24" Padding="0,0,8,72" IsVisible="False">
+                    <Border Style="{StaticResource DebugSection}">
+                        <VerticalStackLayout x:Name="SettingsSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource DebugSection}">
+                        <VerticalStackLayout x:Name="JsonSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource DebugSection}">
+                        <VerticalStackLayout x:Name="FakeSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource DebugSection}">
+                        <VerticalStackLayout x:Name="TestsSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource DebugSection}">
+                        <VerticalStackLayout x:Name="DatabaseSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource DebugSection}">
+                        <VerticalStackLayout x:Name="LogsSection" Spacing="12" />
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+            <controls:FloatingNavigationView x:Name="FloatingNavigation" />
+        </Grid>
     </Grid>
 </ContentPage>

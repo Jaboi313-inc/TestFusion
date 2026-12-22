@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using TestFusion.Maui.Views;
 
@@ -9,12 +8,8 @@ public partial class AppShell : Shell {
     private const string SettingsRoute = "settings";
     private const string AnalysisRoute = "analysis";
     private const string DebugRoute = "debug";
-    private const int DebugClickCount = 5;
-    private static readonly TimeSpan DebugClickWindow = TimeSpan.FromSeconds(4);
     private readonly ILogger<AppShell> _logger;
-    private readonly Stopwatch _debugClickTimer = new();
     private readonly SemaphoreSlim _navigationGate = new(1, 1);
-    private int _debugClicks;
 
     public AppShell(ILogger<AppShell> logger) {
         _logger = logger;
@@ -26,15 +21,6 @@ public partial class AppShell : Shell {
     }
 
     internal Task OnAppNameClickedAsync() {
-        if (!_debugClickTimer.IsRunning || _debugClickTimer.Elapsed > DebugClickWindow) {
-            _debugClicks = 0;
-            _debugClickTimer.Restart();
-        }
-
-        if (++_debugClicks >= DebugClickCount) {
-            return OpenDebugAsync();
-        }
-
         return NavigateSafelyAsync(async () => {
             await CloseDebugIfOpenAsync();
             if (CurrentPage is not HomePage) {
@@ -44,7 +30,6 @@ public partial class AppShell : Shell {
     }
 
     internal Task OpenSettingsAsync() {
-        ResetDebugClicks();
         return NavigateSafelyAsync(async () => {
             await CloseDebugIfOpenAsync();
             if (CurrentPage is not SettingsPage) {
@@ -54,7 +39,6 @@ public partial class AppShell : Shell {
     }
 
     internal Task OpenAnalysisAsync(List<string> selectedIds) {
-        ResetDebugClicks();
         return NavigateAsync(async () => {
             if (CurrentPage is HomePage && Navigation.ModalStack.Count == 0) {
                 await GoToAsync(AnalysisRoute, false, new ShellNavigationQueryParameters { ["SelectedIds"] = selectedIds });
@@ -62,8 +46,15 @@ public partial class AppShell : Shell {
         });
     }
 
+    internal Task OpenDebugAnalysisAsync(Page page, string reportId) {
+        return NavigateAsync(async () => {
+            if (CurrentPage != page && Navigation.ModalStack.LastOrDefault() != page) { return; }
+            await GoToAsync("..", false);
+            await GoToAsync(AnalysisRoute, false, new ShellNavigationQueryParameters { ["SelectedIds"] = new List<string> { reportId } });
+        });
+    }
+
     internal Task GoBackAsync(Page page) {
-        ResetDebugClicks();
         return NavigateSafelyAsync(async () => {
             if (Navigation.ModalStack.LastOrDefault() == page || (CurrentPage == page && Navigation.NavigationStack.Count > 1)) {
                 await GoToAsync("..", false);
@@ -72,7 +63,6 @@ public partial class AppShell : Shell {
     }
 
     private Task OpenDebugAsync() {
-        ResetDebugClicks();
         return NavigateSafelyAsync(async () => {
             if (CurrentPage is not DebugPage && Navigation.ModalStack.Count == 0) {
                 await GoToAsync(DebugRoute, false);
@@ -84,11 +74,6 @@ public partial class AppShell : Shell {
         if (Navigation.ModalStack.LastOrDefault() is DebugPage) {
             await GoToAsync("..", false);
         }
-    }
-
-    private void ResetDebugClicks() {
-        _debugClicks = 0;
-        _debugClickTimer.Reset();
     }
 
     private async Task NavigateSafelyAsync(Func<Task> navigate) {

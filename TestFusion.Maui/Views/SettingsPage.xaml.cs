@@ -75,7 +75,7 @@ public partial class SettingsPage : ContentPage {
         _navigation.Clear();
         _activeNavigationButton = null;
         QuickNavigation.Children.Clear();
-        foreach (var section in new[] { AnalysisSection, OverviewSection, LimitsSection, SynchronizationSection, CarbonXSection }) {
+        foreach (var section in new[] { AnalysisSection, OverviewSection, LimitsSection, SynchronizationSection, NavigationSection, CarbonXSection }) {
             section.Children.Clear();
         }
 
@@ -83,7 +83,9 @@ public partial class SettingsPage : ContentPage {
         BuildOverview(session.Model);
         BuildResultLimits(session.Model);
         BuildSynchronization(session.Model);
+        BuildNavigationSettings(session.Model);
         BuildCarbonX(session.Model);
+        ApplyNavigationSettings(session.Model);
 
         _building = false;
         UpdateState();
@@ -262,6 +264,23 @@ public partial class SettingsPage : ContentPage {
         AddValidation(_workerOptions, "Worker.IntervalMinutes");
         AddNumber(_workerOptions, "SettingsAutomaticMaxReportsPerSync", worker.AutomaticMaxReportsPerSync,
             value => worker.AutomaticMaxReportsPerSync = value, "Worker.AutomaticMaxReportsPerSync", "SettingsMaxReportsPerSyncDescription");
+    }
+
+    private void BuildNavigationSettings(SettingsViewModel model) {
+        AddHeading(NavigationSection, "SettingsSectionNavigation", Sentence("SettingsNavigationDescription"), 21);
+        AddNavigation("SettingsSectionNavigation", NavigationSection);
+        foreach (var page in model.NavigationPages) {
+            NavigationSection.Children.Add(new NavigationOptionsView(page.Key, page.Value, _localizer, Edited));
+        }
+    }
+
+    private void ApplyNavigationSettings(SettingsViewModel model) {
+        var settings = model.NavigationPages.GetValueOrDefault("Settings/Index") ?? new PageNavigationSettings();
+        NavigationArrows.Attach(SettingsScroll, new PageNavigationSettings {
+            ShowBackToLeft = settings.ShowBackToLeft,
+            ShowBackToTop = settings.ShowBackToTop,
+            ShowBackToStart = settings.ShowBackToStart
+        }, _localizer);
     }
 
     private void BuildCarbonX(SettingsViewModel model) {
@@ -523,7 +542,9 @@ public partial class SettingsPage : ContentPage {
         }
 
         Grid.SetRow(SettingsScroll, compact ? 1 : 0);
+        Grid.SetRow(NavigationArrows, compact ? 1 : 0);
         Grid.SetColumn(SettingsScroll, compact ? 0 : 1);
+        Grid.SetColumn(NavigationArrows, compact ? 0 : 1);
         Grid.SetRow(HeaderActions, compact ? 1 : 0);
         Grid.SetColumn(HeaderActions, compact ? 0 : 1);
         QuickNavigation.Orientation = compact ? StackOrientation.Horizontal : StackOrientation.Vertical;
