@@ -33,8 +33,11 @@ public static class ServiceCollectionExtensions {
         return services;
     }
 
-    public static IServiceCollection AddTestFusionSynchronization(this IServiceCollection services, IConfiguration configuration) {
+    public static IServiceCollection AddTestFusionSynchronization(this IServiceCollection services, IConfiguration configuration, string? sessionPath = null) {
         services.Configure<SiteSettings>(configuration.GetSection("SiteSettings"));
+        if (sessionPath != null) {
+            services.PostConfigure<SiteSettings>(settings => settings.SessionPath = sessionPath);
+        }
         services.AddSingleton<IPlaywright, PlaywrightService>();
         services.AddScoped<ISyncService, SyncService>();
         services.AddScoped<ReportJsonService>();

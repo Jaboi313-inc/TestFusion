@@ -244,7 +244,9 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
 
             _playwright = await Playwright.CreateAsync();
 
-            var sessionPath = Path.Combine(Environment.CurrentDirectory, SessionFolder);
+            var sessionPath = string.IsNullOrWhiteSpace(_siteSettings.SessionPath)
+                ? Path.Combine(Environment.CurrentDirectory, SessionFolder)
+                : _siteSettings.SessionPath;
 
             _context = await _playwright.Chromium.LaunchPersistentContextAsync(
                 sessionPath,

@@ -133,11 +133,12 @@ public class WorkerTests {
         public TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<bool> Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public async Task RunSync(CancellationToken ct = default, bool automatic = false) {
+        public async Task<int> RunSync(CancellationToken ct = default, bool automatic = false) {
             Interlocked.Increment(ref _callCount);
             Started.TrySetResult(true);
             await Release.Task.WaitAsync(ct);
             Finished.TrySetResult(true);
+            return 0;
         }
     }
 

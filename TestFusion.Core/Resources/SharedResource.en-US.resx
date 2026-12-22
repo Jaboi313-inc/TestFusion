@@ -1293,6 +1293,15 @@
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Enter a whole-number duration between 1 millisecond and 1 hour.</value>
   </data>
+  <data name="SynchronizationInProgress" xml:space="preserve">
+    <value>Fetching reports from CarbonX…</value>
+  </data>
+  <data name="SynchronizationCompleted" xml:space="preserve">
+    <value>Synchronization completed. New reports: {0}.</value>
+  </data>
+  <data name="SynchronizationFailed" xml:space="preserve">
+    <value>Reports could not be synchronized. Check the CarbonX settings and connection, and try again.</value>
+  </data>
   <data name="InjectorOverviewLoadFailed" xml:space="preserve">
     <value>Unable to load reports. Check the database connection and try again.</value>
   </data>

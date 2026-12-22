@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.LifecycleEvents;
+using Microsoft.Maui.Storage;
 using TestFusion.Data.Extensions;
 using TestFusion.Maui.Configuration;
 using TestFusion.Maui.ViewModels;
@@ -32,7 +33,7 @@ public static class MauiProgram {
 
         builder.Services.AddTestFusionData(connectionString);
         builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath, useStandaloneDataProtection: true);
-        builder.Services.AddTestFusionSynchronization(builder.Configuration);
+        builder.Services.AddTestFusionSynchronization(builder.Configuration, Path.Combine(FileSystem.AppDataDirectory, "playwright-session"));
 
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<HomeViewModel>();

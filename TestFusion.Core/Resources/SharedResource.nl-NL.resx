@@ -1293,6 +1293,15 @@
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Voer een gehele duur in tussen 1 milliseconde en 1 uur.</value>
   </data>
+  <data name="SynchronizationInProgress" xml:space="preserve">
+    <value>Rapporten ophalen bij CarbonX…</value>
+  </data>
+  <data name="SynchronizationCompleted" xml:space="preserve">
+    <value>Synchronisatie voltooid. Nieuwe rapporten: {0}.</value>
+  </data>
+  <data name="SynchronizationFailed" xml:space="preserve">
+    <value>Rapporten konden niet worden gesynchroniseerd. Controleer de CarbonX-instellingen en verbinding en probeer het opnieuw.</value>
+  </data>
   <data name="InjectorOverviewLoadFailed" xml:space="preserve">
     <value>Rapporten konden niet worden geladen. Controleer de databaseverbinding en probeer het opnieuw.</value>
   </data>

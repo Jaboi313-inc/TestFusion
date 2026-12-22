@@ -20,7 +20,7 @@ public class SyncService : ISyncService {
         _runtimeSettings = runtimeSettings;
     }
 
-    public async Task RunSync(CancellationToken ct = default, bool automatic = false) {
+    public async Task<int> RunSync(CancellationToken ct = default, bool automatic = false) {
         var stopwatch = Stopwatch.StartNew();
 
         try {
@@ -44,7 +44,7 @@ public class SyncService : ISyncService {
             if (limitedIds.Count == 0) {
                 stopwatch.Stop();
                 await LogCompletionAsync(0, stopwatch.ElapsedMilliseconds);
-                return;
+                return 0;
             }
 
             _logger.LogInformation("Fetching {FetchCount} of {NewCount} new reports (configured limit: {MaxReports}, 0 means unlimited)", limitedIds.Count, newIds.Count, maxReports);
@@ -67,6 +67,7 @@ public class SyncService : ISyncService {
             await db.SaveChangesAsync(ct);
             stopwatch.Stop();
             await LogCompletionAsync(testReports.Count, stopwatch.ElapsedMilliseconds);
+            return testReports.Count;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) {
             stopwatch.Stop();

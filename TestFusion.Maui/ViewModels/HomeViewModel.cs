@@ -35,6 +35,7 @@ public sealed class HomeViewModel : ViewModelBase {
     private bool _hasLoaded;
     private bool _filtersVisible;
     private string _errorMessage = string.Empty;
+    private string _synchronizationMessage = string.Empty;
 
     public HomeViewModel(IServiceScopeFactory scopeFactory, ITimeZoneService timeZoneService, IStringLocalizer<SharedResource> localizer, ILogger<HomeViewModel> logger) {
         _scopeFactory = scopeFactory;
@@ -45,7 +46,7 @@ public sealed class HomeViewModel : ViewModelBase {
 
         _savedLimit = ReadSavedLimit();
 
-        ReloadCommand = new Command(async () => await ReloadAsync());
+        ReloadCommand = new Command(async () => await RefreshAsync());
         ToggleFiltersCommand = new Command(() => FiltersVisible = !FiltersVisible);
         ApplyFiltersCommand = new Command(async () => await ApplyFiltersAsync());
         ClearFiltersCommand = new Command(async () => await ClearFiltersAsync());
@@ -151,7 +152,45 @@ public sealed class HomeViewModel : ViewModelBase {
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    public string SynchronizationMessage {
+        get => _synchronizationMessage;
+        private set {
+            if (SetProperty(ref _synchronizationMessage, value)) {
+                OnPropertyChanged(nameof(HasSynchronizationMessage));
+            }
+        }
+    }
+
+    public bool HasSynchronizationMessage => !string.IsNullOrEmpty(SynchronizationMessage);
+
     public Task ReloadAsync() => LoadAsync(_appliedFilter);
+
+    private async Task RefreshAsync() {
+        if (IsBusy) {
+            return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+        SynchronizationMessage = _localizer["SynchronizationInProgress"];
+
+        try {
+            int storedCount;
+            await using (var scope = _scopeFactory.CreateAsyncScope()) {
+                var sync = scope.ServiceProvider.GetRequiredService<ISyncService>();
+                storedCount = await sync.RunSync(automatic: false);
+            }
+
+            SynchronizationMessage = _localizer["SynchronizationCompleted", storedCount];
+            await LoadReportsAsync(_appliedFilter);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Failed to synchronize reports");
+            SynchronizationMessage = string.Empty;
+            ErrorMessage = _localizer["SynchronizationFailed"];
+        } finally {
+            IsBusy = false;
+        }
+    }
 
     public Task ChangeLimitAsync(int limit) {
         return IsBusy || _appliedFilter.HasActiveFilters || limit == _currentLimit
@@ -188,7 +227,16 @@ public sealed class HomeViewModel : ViewModelBase {
 
         IsBusy = true;
         ErrorMessage = string.Empty;
+        SynchronizationMessage = string.Empty;
 
+        try {
+            await LoadReportsAsync(filter, requestedLimit);
+        } finally {
+            IsBusy = false;
+        }
+    }
+
+    private async Task LoadReportsAsync(TestReportFilter filter, int? requestedLimit = null) {
         try {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var service = scope.ServiceProvider.GetRequiredService<TestReportService>();
@@ -223,8 +271,6 @@ public sealed class HomeViewModel : ViewModelBase {
             _logger.LogError(exception, "Failed to load injector reports");
             ErrorMessage = _localizer["InjectorOverviewLoadFailed"];
             OnPropertyChanged(nameof(SelectedLimit));
-        } finally {
-            IsBusy = false;
         }
     }
 

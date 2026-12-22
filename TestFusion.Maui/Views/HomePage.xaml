@@ -133,11 +133,17 @@
             </Grid>
         </Border>
 
-        <Label Grid.Row="2"
-               Text="{Binding ErrorMessage}"
-               IsVisible="{Binding HasError}"
-               TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}"
-               LineBreakMode="WordWrap" />
+        <VerticalStackLayout Grid.Row="2" Spacing="4">
+            <Label Text="{Binding SynchronizationMessage}"
+                   IsVisible="{Binding HasSynchronizationMessage}"
+                   TextColor="{StaticResource TextSecondary}"
+                   LineBreakMode="WordWrap" />
+
+            <Label Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding HasError}"
+                   TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}"
+                   LineBreakMode="WordWrap" />
+        </VerticalStackLayout>
 
         <Grid Grid.Row="3">
             <controls:InjectorTableView Columns="{Binding Columns}"

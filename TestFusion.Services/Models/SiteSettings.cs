@@ -8,5 +8,6 @@ namespace TestFusion.Services.Models
     {
         public string BaseUrl { get; set; } = string.Empty;
         public string ReportUrl { get; set; } = string.Empty;
+        public string? SessionPath { get; set; }
     }
 }

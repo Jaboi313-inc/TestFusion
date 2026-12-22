@@ -27,8 +27,9 @@ public class SyncServiceTests
 
         var service = CreateService(root);
 
-        await service.RunSync();
+        var storedCount = await service.RunSync();
 
+        Assert.Equal(0, storedCount);
         Assert.Empty(fakePlaywright.RequestedIds);
 
         await using var assertScope = root.CreateAsyncScope();
@@ -59,8 +60,9 @@ public class SyncServiceTests
         };
         var service = CreateService(root, reader);
 
-        await service.RunSync(automatic: automatic);
+        var storedCount = await service.RunSync(automatic: automatic);
 
+        Assert.Equal(expectedCount, storedCount);
         Assert.Equal(ids.Take(expectedCount), fakePlaywright.RequestedIds);
 
         await using var scope = root.CreateAsyncScope();
@@ -85,8 +87,9 @@ public class SyncServiceTests
         }
 
         var service = CreateService(root);
-        await service.RunSync();
+        var storedCount = await service.RunSync();
 
+        Assert.Equal(1, storedCount);
         Assert.Equal(new[] { "new" }, fakePlaywright.RequestedIds);
 
         await using var assertScope = root.CreateAsyncScope();
