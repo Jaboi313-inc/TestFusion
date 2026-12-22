@@ -817,13 +817,13 @@
     <value>Het aantal verstuivers moet tussen {1} en {2} liggen</value>
   </data>
   <data name="SettingsAnalysisValidationEnabled" xml:space="preserve">
-    <value>Weergave van analysecontrole</value>
+    <value>Analysecontrole inschakelen</value>
   </data>
   <data name="SettingsAnalysisValidationEnabledDescription" xml:space="preserve">
     <value>Controleert of de geselecteerde verstuivers en tests correct met elkaar vergeleken kunnen worden</value>
   </data>
   <data name="SettingsAnalysisValidationDisplayMode" xml:space="preserve">
-    <value>Analysecontrole inschakelen</value>
+    <value>Weergave van analysecontrole</value>
   </data>
   <data name="SettingsAnalysisValidationDisplayModeDescription" xml:space="preserve">
     <value>Bepaalt wanneer het resultaat van de analysecontrole wordt getoond</value>
@@ -1304,5 +1304,17 @@
   </data>
   <data name="PDFExportFailed" xml:space="preserve">
     <value>De PDF kon niet worden geëxporteerd.</value>
+  </data>
+  <data name="SettingsLoadFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden geladen.</value>
+  </data>
+  <data name="SettingsSaveFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden opgeslagen.</value>
+  </data>
+  <data name="SettingsResetFailed" xml:space="preserve">
+    <value>De standaardinstellingen konden niet worden hersteld of opnieuw geladen.</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Annuleren</value>
   </data>
 </root>

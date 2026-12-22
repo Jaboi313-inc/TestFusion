@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 using TestFusion.Data.Extensions;
 using TestFusion.Maui.Configuration;
 using TestFusion.Maui.ViewModels;
@@ -13,6 +14,15 @@ public static class MauiProgram {
     public static MauiApp CreateMauiApp() {
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+
+        builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(window => {
+            window.SystemBackdrop = null;
+            if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported()) {
+                var titleBar = window.AppWindow.TitleBar;
+                titleBar.ButtonForegroundColor = Microsoft.UI.Colors.Black;
+                titleBar.ButtonInactiveForegroundColor = Microsoft.UI.Colors.Gray;
+            }
+        })));
 
         DesktopConfiguration.Load(builder.Configuration);
 
@@ -27,6 +37,7 @@ public static class MauiProgram {
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<HomeViewModel>();
         builder.Services.AddTransient<AnalysisViewModel>();
+        builder.Services.AddTransient<SettingsEditorViewModel>();
         builder.Services.AddTransient<HomePage>();
         builder.Services.AddTransient<AnalysisPage>();
         builder.Services.AddTransient<SettingsPage>();

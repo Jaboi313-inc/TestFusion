@@ -24,7 +24,7 @@
                     IsEnabled="{Binding CanEditPdfOptions}"
                     Margin="0,0,8,4" />
 
-            <Button Text="{Binding DownloadPdfText}"
+            <Button Style="{StaticResource PrimaryButton}" Text="{Binding DownloadPdfText}"
                     Clicked="OnDownloadPdfClicked"
                     IsEnabled="{Binding CanExportPdf}"
                     Margin="0,0,0,4" />

@@ -9,12 +9,18 @@ public partial class App : Application {
     public App(IServiceProvider services) {
         ConfigureCulture();
         InitializeComponent();
+        UserAppTheme = AppTheme.Light;
         _services = services;
     }
 
     protected override Window CreateWindow(IActivationState? activationState) {
+        var titleBar = new TitleBar { Title = "TestFusion" };
+        titleBar.SetAppThemeColor(TitleBar.BackgroundColorProperty, (Color)Resources["NavigationBackground"], (Color)Resources["NavigationBackgroundDark"]);
+        titleBar.SetAppThemeColor(TitleBar.ForegroundColorProperty, (Color)Resources["TextPrimary"], (Color)Resources["TextPrimaryDark"]);
+
         return new Window(_services.GetRequiredService<AppShell>()) {
             Title = "TestFusion",
+            TitleBar = titleBar,
             Width = 1200,
             Height = 800
         };

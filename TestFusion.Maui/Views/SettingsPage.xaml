@@ -3,14 +3,76 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TestFusion.Maui.Views.SettingsPage"
              ControlTemplate="{StaticResource ApplicationPageTemplate}"
-             Shell.NavBarIsVisible="False">
-    <Grid Padding="24" RowDefinitions="Auto,*" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <Label x:Name="Heading"
-               Style="{StaticResource PageHeading}" />
-        <Button x:Name="BackButton"
-                Grid.Column="1"
-                Clicked="OnBackClicked"
-                HorizontalOptions="End"
-                VerticalOptions="Center" />
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+    <ContentPage.Resources>
+        <Style x:Key="SettingsSection" TargetType="Border">
+            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource SurfaceBorder}, Dark={StaticResource SurfaceBorderDark}}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceSoft}, Dark={StaticResource SurfaceSoftDark}}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+            <Setter Property="Padding" Value="20" />
+        </Style>
+        <Style x:Key="SettingsSubsection" TargetType="Border">
+            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource SurfaceBorder}, Dark={StaticResource SurfaceBorderDark}}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style x:Key="SettingsHeading" TargetType="Label">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+        </Style>
+    </ContentPage.Resources>
+    <Grid x:Name="PageLayout" Padding="24,18" RowDefinitions="Auto,Auto,*" RowSpacing="14"
+          BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+        <Border StrokeThickness="0" Padding="0"
+                BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+            <Grid x:Name="HeaderLayout" ColumnDefinitions="*,Auto" RowDefinitions="Auto" ColumnSpacing="16" RowSpacing="10">
+                <VerticalStackLayout Spacing="4">
+                    <Label x:Name="Heading" Style="{StaticResource PageHeading}" />
+                    <Label x:Name="Description" Style="{StaticResource MutedLabel}" />
+                </VerticalStackLayout>
+                <HorizontalStackLayout x:Name="HeaderActions" Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                    <ActivityIndicator x:Name="BusyIndicator" IsVisible="False"
+                                       Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    <Button x:Name="BackButton" Clicked="OnBackClicked" />
+                    <Button x:Name="ResetButton" Clicked="OnResetClicked" IsEnabled="False"
+                            Style="{StaticResource DangerButton}" />
+                    <Button x:Name="SaveButton" Clicked="OnSaveClicked" IsEnabled="False"
+                            Style="{StaticResource PrimaryButton}" />
+                </HorizontalStackLayout>
+            </Grid>
+        </Border>
+        <Label x:Name="Message" Grid.Row="1" IsVisible="False" FontAttributes="Bold" />
+        <Grid x:Name="SettingsBody" Grid.Row="2" ColumnDefinitions="208,*" RowDefinitions="*" ColumnSpacing="18" RowSpacing="12">
+            <Border x:Name="NavigationCard" Style="{StaticResource SettingsSection}" Padding="8"
+                    IsVisible="False"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
+                <ScrollView x:Name="NavigationScroll" Orientation="Vertical">
+                    <StackLayout x:Name="QuickNavigation" Orientation="Vertical" Spacing="5" />
+                </ScrollView>
+            </Border>
+            <ScrollView x:Name="SettingsScroll" Grid.Column="1"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
+                <VerticalStackLayout x:Name="SettingsContent" Spacing="16" IsVisible="False" Padding="0,0,6,24">
+                    <Border Style="{StaticResource SettingsSection}">
+                        <VerticalStackLayout x:Name="AnalysisSection" Spacing="16" />
+                    </Border>
+                    <Border Style="{StaticResource SettingsSection}">
+                        <VerticalStackLayout x:Name="OverviewSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource SettingsSection}">
+                        <VerticalStackLayout x:Name="LimitsSection" Spacing="12" />
+                    </Border>
+                    <Border Style="{StaticResource SettingsSection}">
+                        <VerticalStackLayout x:Name="SynchronizationSection" Spacing="14" />
+                    </Border>
+                    <Border x:Name="CarbonXCard" Style="{StaticResource SettingsSection}">
+                        <VerticalStackLayout x:Name="CarbonXSection" Spacing="12" />
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
     </Grid>
 </ContentPage>

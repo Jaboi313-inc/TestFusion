@@ -1305,4 +1305,16 @@
   <data name="PDFExportFailed" xml:space="preserve">
     <value>The PDF could not be exported.</value>
   </data>
+  <data name="SettingsLoadFailed" xml:space="preserve">
+    <value>The settings could not be loaded.</value>
+  </data>
+  <data name="SettingsSaveFailed" xml:space="preserve">
+    <value>The settings could not be saved.</value>
+  </data>
+  <data name="SettingsResetFailed" xml:space="preserve">
+    <value>The default settings could not be restored or reloaded.</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

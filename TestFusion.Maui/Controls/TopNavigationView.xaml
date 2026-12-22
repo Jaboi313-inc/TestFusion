@@ -3,11 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TestFusion.Maui.Controls.TopNavigationView"
              BackgroundColor="{AppThemeBinding Light={StaticResource NavigationBackground}, Dark={StaticResource NavigationBackgroundDark}}">
-    <Grid Padding="20,12" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+    <Grid Padding="20,8" ColumnDefinitions="*,Auto" ColumnSpacing="10">
         <Button x:Name="AppNameButton"
                 Style="{StaticResource TopNavigationButton}"
                 Clicked="OnAppNameClicked"
-                FontSize="30"
+                FontSize="25"
                 Padding="10,5"
                 HorizontalOptions="Start"
                 VerticalOptions="Center" />
@@ -17,7 +17,7 @@
                 Style="{StaticResource TopNavigationButton}"
                 Clicked="OnSettingsClicked"
                 FontSize="16"
-                Padding="15,10"
+                Padding="14,8"
                 HorizontalOptions="End"
                 VerticalOptions="Center" />
     </Grid>

@@ -4,4 +4,30 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:maui="using:Microsoft.Maui">
+    <maui:MauiWinUIApplication.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#E2E2E2" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#B8B8B8" />
+                    <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="#666666" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundDisabled" Color="#777777" />
+                    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#E2E2E2" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#B8B8B8" />
+                    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#666666" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#777777" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#393939" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#595959" />
+                    <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="#AAAAAA" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundDisabled" Color="#AAAAAA" />
+                    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#393939" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#595959" />
+                    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#AAAAAA" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#AAAAAA" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>

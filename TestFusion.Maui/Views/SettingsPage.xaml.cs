@@ -1,20 +1,571 @@
+using System.Globalization;
 using Microsoft.Extensions.Localization;
 using TestFusion.Core;
+using TestFusion.Core.Enums;
+using TestFusion.Core.Helpers;
+using TestFusion.Core.Models;
+using TestFusion.Maui.ViewModels;
+using TestFusion.Maui.Controls;
 
 namespace TestFusion.Maui.Views;
 
 public partial class SettingsPage : ContentPage {
-    public SettingsPage(IStringLocalizer<SharedResource> localizer) {
+    private const double MinimumBottomScrollSpace = 24;
+    private readonly SettingsEditorViewModel _viewModel;
+    private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly Dictionary<string, Label> _validationLabels = [];
+    private readonly List<(VisualElement Target, Button Button)> _navigation = [];
+    private GeneralSettingsEditSession? _session;
+    private VerticalStackLayout? _validationOptions;
+    private VerticalStackLayout? _workerOptions;
+    private VerticalStackLayout? _ruleRows;
+    private VerticalStackLayout? _previewRows;
+    private Button? _addRuleButton;
+    private string? _previewSignature;
+    private bool _building;
+    private bool? _compactLayout;
+    private Button? _activeNavigationButton;
+
+    public SettingsPage(SettingsEditorViewModel viewModel, IStringLocalizer<SharedResource> localizer) {
+        _viewModel = viewModel;
+        _localizer = localizer;
         InitializeComponent();
 
         Title = localizer["PageTitleSettings"];
         Heading.Text = Title;
+        Description.Text = Sentence("SettingsDescription");
+        SaveButton.Text = localizer["ButtonSave"];
         BackButton.Text = localizer["ButtonBack"];
+        ResetButton.Text = localizer["ButtonResetDefaults"];
+        SettingsScroll.Scrolled += OnSettingsScrolled;
+        SettingsScroll.SizeChanged += (_, _) => UpdateBottomScrollSpace();
+        CarbonXCard.SizeChanged += (_, _) => UpdateBottomScrollSpace();
+        PageLayout.SizeChanged += (_, _) => UpdateLayout();
+        SettingsContent.SizeChanged += (_, _) => {
+            if (!_building) { UpdateQuickNavigation(SettingsScroll.ScrollY); }
+        };
+        _viewModel.StateChanged += (_, _) => UpdateState();
+    }
+
+    protected override async void OnAppearing() {
+        base.OnAppearing();
+        if (_viewModel.Session == null && await _viewModel.LoadAsync()) { BuildForm(); }
+    }
+
+    private async void OnSaveClicked(object? sender, EventArgs e) {
+        if (await _viewModel.SaveAsync()) { BuildForm(); }
+    }
+
+    private async void OnResetClicked(object? sender, EventArgs e) {
+        if (_viewModel.IsBusy || _viewModel.Session == null) { return; }
+        var confirmation = _localizer["SettingsResetDefaultsConfirm", _localizer["SymbolQuestionmark"].Value, _localizer["SymbolDot"].Value].Value;
+        if (!await DisplayAlertAsync(ResetButton.Text, confirmation, ResetButton.Text, _localizer["ButtonCancel"])) { return; }
+        if (await _viewModel.ResetAsync()) { BuildForm(); }
     }
 
     private async void OnBackClicked(object? sender, EventArgs e) {
-        if (Shell.Current is AppShell shell) {
-            await shell.GoBackAsync(this);
+        if (!_viewModel.IsBusy && Shell.Current is AppShell shell) { await shell.GoBackAsync(this); }
+    }
+
+    private void BuildForm() {
+        if (_viewModel.Session is not { } session) { return; }
+        _building = true;
+        _session = session;
+        _validationLabels.Clear();
+        _navigation.Clear();
+        _activeNavigationButton = null;
+        QuickNavigation.Children.Clear();
+        foreach (var section in new[] { AnalysisSection, OverviewSection, LimitsSection, SynchronizationSection, CarbonXSection }) {
+            section.Children.Clear();
         }
+
+        BuildAnalysis(session.Model);
+        BuildOverview(session.Model);
+        BuildResultLimits(session.Model);
+        BuildSynchronization(session.Model);
+        BuildCarbonX(session.Model);
+
+        _building = false;
+        UpdateState();
+        UpdateQuickNavigation(SettingsScroll.ScrollY);
+    }
+
+    private void BuildAnalysis(SettingsViewModel model) {
+        AddHeading(AnalysisSection, "SettingsSectionAnalysis", Sentence("SettingsAnalysisDescription"), 21);
+        AddNavigation("SettingsSectionAnalysis", AnalysisSection);
+
+        var comparison = AddSubsection(AnalysisSection, "SettingsSectionComparison", Sentence("SettingsComparisonDescription"));
+        AddNavigation("SettingsSectionComparison", comparison, true);
+        AddCheck(comparison, "SettingsGroupTestsByBaseName", model.GroupTestsByBaseName, value => model.GroupTestsByBaseName = value, "SettingsGroupTestsByBaseNameDescription");
+        AddCheck(comparison, "SettingsShowFullySkippedTests", model.ShowFullySkippedTests, value => model.ShowFullySkippedTests = value, "SettingsShowFullySkippedTestsDescription");
+        AddCheck(comparison, "SettingsShowTestDescriptions", model.ShowTestDescriptions, value => model.ShowTestDescriptions = value, "SettingsShowTestDescriptionsDescription");
+        AddPicker(comparison, "SettingsAnalysisResultIndicatorMode", Enum.GetValues<AnalysisResultIndicatorModeEnum>(), model.AnalysisResultIndicatorMode,
+            option => "SettingsAnalysisResultIndicatorMode" + option, value => model.AnalysisResultIndicatorMode = value, "SettingsAnalysisResultIndicatorModeDescription");
+        AddCheck(comparison, "SettingsAnalysisValidationEnabled", model.AnalysisValidationEnabled, value => model.AnalysisValidationEnabled = value, "SettingsAnalysisValidationEnabledDescription");
+        _validationOptions = new VerticalStackLayout { Spacing = 8, Margin = new Thickness(40, 0, 0, 4) };
+        comparison.Children.Add(_validationOptions);
+        AddPicker(_validationOptions, "SettingsAnalysisValidationDisplayMode", Enum.GetValues<AnalysisValidationDisplayModeEnum>(), model.AnalysisValidationDisplayMode,
+            option => "AnalysisValidationDisplayMode" + option, value => model.AnalysisValidationDisplayMode = value, "SettingsAnalysisValidationDisplayModeDescription");
+
+        var grouping = AddSubsection(AnalysisSection, "SettingsSectionCustomerGrouping", Sentence("SettingsCustomerGroupingDescription"));
+        AddCheck(grouping, "SettingsMatchCustomerName", model.MatchCustomerName, value => model.MatchCustomerName = value, "SettingsMatchCustomerNameDescription");
+        AddCheck(grouping, "SettingsMatchCustomerPhone", model.MatchCustomerPhone, value => model.MatchCustomerPhone = value, "SettingsMatchCustomerPhoneDescription");
+        AddCheck(grouping, "SettingsMatchCustomerMail", model.MatchCustomerMail, value => model.MatchCustomerMail = value, "SettingsMatchCustomerMailDescription");
+        AddCheck(grouping, "SettingsMatchCustomerNotes", model.MatchCustomerNotes, value => model.MatchCustomerNotes = value, "SettingsMatchCustomerNotesDescription");
+
+        var selection = AddSubsection(AnalysisSection, "SettingsSectionTestSelection", Sentence("SettingsTestSelectionDescription"));
+        AddNavigation("SettingsSectionTestSelection", selection, true);
+        AddDuration(selection, model.SamePartNumberGroupGapValue, Enum.GetValues<TestSelectionTimeUnit>(), model.SamePartNumberGroupGapUnit,
+            (value, unit) => { model.SamePartNumberGroupGapValue = value; model.SamePartNumberGroupGapUnit = unit; });
+        selection.Children.Add(DescriptionLabel(Sentence("SettingsSelectionWindowDescription")));
+        AddValidation(selection, nameof(model.SamePartNumberGroupGapValue));
+
+        var pdf = AddSubsection(AnalysisSection, "SettingsSectionPdfExport", Sentence("SettingsPdfDescription"));
+        AddNavigation("SettingsSectionPdfExport", pdf, true);
+        AddPicker(pdf, "SettingsPdfDefaultLayout", Enum.GetValues<PdfLayoutModeEnum>(), model.PdfDefaultLayoutMode,
+            option => "PDFOption" + option, value => model.PdfDefaultLayoutMode = value, "SettingsPdfDefaultLayoutDescription");
+        AddNumber(pdf, "SettingsPdfMaxInjectorsPerPage", model.PdfMaxInjectorsPerPage, value => model.PdfMaxInjectorsPerPage = value, nameof(model.PdfMaxInjectorsPerPage));
+        pdf.Children.Add(DescriptionLabel(_localizer["SettingsPdfMaxInjectorsPerPageDescription", ApplicationSettings.MinPdfInjectorsPerPage, ApplicationSettings.MaxPdfInjectorsPerPage].Value + _localizer["SymbolDot"].Value));
+    }
+
+    private void BuildOverview(SettingsViewModel model) {
+        AddHeading(OverviewSection, "SettingsInjectorOverview", _localizer["SettingsInjectorOverviewDescription"], 21);
+        AddNavigation("SettingsInjectorOverview", OverviewSection);
+        AddHeading(OverviewSection, "SettingsInjectorColumns", _localizer["SettingsInjectorColumnsDescription"], 16);
+        var overview = model.InjectorOverview;
+        var columns = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 20, RowSpacing = 6 };
+        for (var i = 0; i < 5; i++) { columns.RowDefinitions.Add(new RowDefinition(GridLength.Auto)); }
+        OverviewSection.Children.Add(columns);
+
+        AddColumn(0, "InjectorPartNumber", overview.ShowPartNumber, value => overview.ShowPartNumber = value);
+        AddColumn(1, "InjectorBrand", overview.ShowBrand, value => overview.ShowBrand = value);
+        AddColumn(2, "InjectorType", overview.ShowType, value => overview.ShowType = value);
+        AddColumn(3, "InjectorDateTime", overview.ShowDateTime, value => overview.ShowDateTime = value);
+        AddColumn(4, "InjectorSerialNumber", overview.ShowSerialNumber, value => overview.ShowSerialNumber = value);
+        AddColumn(5, "CustomerName", overview.ShowCustomerName, value => overview.ShowCustomerName = value);
+        AddColumn(6, "CustomerPhoneNumber", overview.ShowCustomerPhone, value => overview.ShowCustomerPhone = value);
+        AddColumn(7, "CustomerMail", overview.ShowCustomerMail, value => overview.ShowCustomerMail = value);
+        AddColumn(8, "CustomerNote", overview.ShowCustomerNotes, value => overview.ShowCustomerNotes = value);
+        AddColumn(9, "TestNote", overview.ShowTestNotes, value => overview.ShowTestNotes = value);
+        AddValidation(OverviewSection, nameof(model.InjectorOverview));
+
+        void AddColumn(int index, string key, bool current, Action<bool> update) {
+            var field = new VerticalStackLayout();
+            AddCheck(field, key, current, update);
+            Place(columns, field, index / 5, index % 5);
+        }
+    }
+
+    private void BuildResultLimits(SettingsViewModel model) {
+        AddHeading(LimitsSection, "SettingsSectionResultLimits", Sentence("SettingsResultLimitsDescription"), 21);
+        AddNavigation("SettingsSectionResultLimits", LimitsSection);
+        var limits = model.ResultLimitSettings;
+        AddNumber(LimitsSection, "SettingsResultLimitsMaximum", limits.MaxOptions, value => limits.MaxOptions = value, "ResultLimitSettings.MaxOptions");
+        LimitsSection.Children.Add(DescriptionLabel(Sentence("SettingsResultLimitsMaximumDescription")));
+
+        AddHeading(LimitsSection, "SettingsResultLimitsRules", Sentence("SettingsResultLimitsRulesDescription"), 16);
+        _addRuleButton = new Button { Text = _localizer["SettingsResultLimitsAddRule"], HorizontalOptions = LayoutOptions.Start };
+        _addRuleButton.Clicked += (_, _) => InsertRule(limits, limits.Rules.Count);
+        LimitsSection.Children.Add(_addRuleButton);
+        _ruleRows = new VerticalStackLayout { Spacing = 4 };
+        LimitsSection.Children.Add(_ruleRows);
+        BuildRuleRows(limits);
+        AddValidation(LimitsSection, nameof(model.ResultLimitSettings));
+
+        AddHeading(LimitsSection, "SettingsResultLimitsPreview", Sentence("SettingsResultLimitsPreviewDescription"), 16);
+        _previewSignature = null;
+        _previewRows = new VerticalStackLayout { Spacing = 4 };
+        LimitsSection.Children.Add(_previewRows);
+    }
+
+    private void BuildRuleRows(ResultLimitSettings settings) {
+        if (_ruleRows == null) { return; }
+        _ruleRows.Children.Clear();
+        var header = RuleGrid();
+        Place(header, FieldLabel("SettingsResultLimitsFrom"), 0, 0);
+        Place(header, FieldLabel("SettingsResultLimitsStep"), 1, 0);
+        _ruleRows.Children.Add(header);
+
+        foreach (var rule in settings.Rules) {
+            var row = RuleGrid();
+            Place(row, NumberEntry("SettingsResultLimitsFrom", rule.FromTotal, value => rule.FromTotal = value), 0, 0);
+            Place(row, NumberEntry("SettingsResultLimitsStep", rule.Step, value => rule.Step = value), 1, 0);
+
+            var insert = new Button { Text = "+", IsEnabled = settings.Rules.Count < 20, MinimumWidthRequest = 40, Padding = 5 };
+            SemanticProperties.SetDescription(insert, _localizer["SettingsResultLimitsInsertBelow"]);
+            ToolTipProperties.SetText(insert, _localizer["SettingsResultLimitsInsertBelow"]);
+            insert.Clicked += (_, _) => InsertRule(settings, settings.Rules.IndexOf(rule) + 1);
+            Place(row, insert, 2, 0);
+
+            var remove = new Button { Text = _localizer["SymbolCross"], IsEnabled = settings.Rules.Count > 1, MinimumWidthRequest = 40, Padding = 5 };
+            remove.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#A12634"), Color.FromArgb("#FFB4AB"));
+            SemanticProperties.SetDescription(remove, _localizer["SettingsResultLimitsRemoveRule"]);
+            ToolTipProperties.SetText(remove, _localizer["SettingsResultLimitsRemoveRule"]);
+            remove.Clicked += (_, _) => {
+                if (settings.Rules.Count <= 1) { return; }
+                settings.Rules.Remove(rule);
+                BuildRuleRows(settings);
+                Edited();
+            };
+            Place(row, remove, 3, 0);
+            _ruleRows.Children.Add(row);
+        }
+        if (_addRuleButton != null) { _addRuleButton.IsEnabled = settings.Rules.Count < 20; }
+    }
+
+    private void InsertRule(ResultLimitSettings settings, int index) {
+        if (settings.Rules.Count >= 20) { return; }
+        var from = settings.Rules.Count == 0 ? 0 : (long)settings.Rules.Max(rule => rule.FromTotal) + Math.Max(1, settings.Rules.Last().Step);
+        if (from < 0 || from > int.MaxValue) { from = 0; }
+        while (settings.Rules.Any(rule => rule.FromTotal == from)) { from++; }
+        settings.Rules.Insert(index, new ResultLimitRule { FromTotal = (int)from, Step = 250 });
+        BuildRuleRows(settings);
+        Edited();
+    }
+
+    private void UpdatePreview(SettingsViewModel model, bool valid) {
+        if (_previewRows == null) { return; }
+        var signature = valid ? ResultLimitSettings.ToJson(model.ResultLimitSettings) + ":" + model.CurrentTestReportCount : string.Empty;
+        if (_previewSignature == signature) { return; }
+        _previewSignature = signature;
+        _previewRows.Children.Clear();
+        if (!valid) { return; }
+
+        var header = PreviewRow(_localizer["SettingsResultLimitsPreviewTotal"], _localizer["SettingsResultLimitsPreviewDropdown"], true);
+        _previewRows.Children.Add(header);
+        foreach (var row in SettingsValidationHelper.GetResultLimitPreview(model.CurrentTestReportCount, model.ResultLimitSettings)) {
+            var total = row.Total.ToString("N0", CultureInfo.CurrentCulture);
+            if (row.Total == model.CurrentTestReportCount) { total += $" ({_localizer["SettingsResultLimitsPreviewCurrent"]})"; }
+            var options = string.Join(", ", row.Options.Select(value => value.ToString(CultureInfo.CurrentCulture)).Append(_localizer["All"].Value));
+            _previewRows.Children.Add(PreviewRow(total, options));
+        }
+    }
+
+    private void BuildSynchronization(SettingsViewModel model) {
+        AddHeading(SynchronizationSection, "SettingsSectionWorker", _localizer["SettingsWorkerDescription"], 21);
+        AddNavigation("SettingsSectionWorker", SynchronizationSection);
+        var worker = model.Worker;
+        AddNumber(SynchronizationSection, "SettingsManualMaxReportsPerSync", worker.ManualMaxReportsPerSync,
+            value => worker.ManualMaxReportsPerSync = value, "Worker.ManualMaxReportsPerSync", "SettingsMaxReportsPerSyncDescription");
+
+        var automatic = AddSubsection(SynchronizationSection, "SettingsAutomaticSynchronization", _localizer["SettingsAutomaticSynchronizationDescription"]);
+        AddCheck(automatic, "SettingsWorkerEnabled", worker.Enabled, value => worker.Enabled = value, "SettingsWorkerEnabledDescription", false);
+        _workerOptions = new VerticalStackLayout { Spacing = 10 };
+        automatic.Children.Add(_workerOptions);
+
+        _workerOptions.Children.Add(FieldLabel("SettingsWorkerInterval"));
+        var duration = DurationSelection.ToDisplay(worker.IntervalMinutes, DurationUnit.Minutes, WorkerSettings.MaximumIntervalMinutes);
+        var units = DurationSelection.GetOptions(DurationUnit.Minutes, WorkerSettings.MaximumIntervalMinutes).Select(option => option.Unit).ToArray();
+        AddDuration(_workerOptions, duration.Value, units, duration.Unit, (value, unit) => {
+            worker.IntervalMinutes = new DurationSelection(value, unit).TryToBaseValue(DurationUnit.Minutes, WorkerSettings.MaximumIntervalMinutes, out var minutes) ? minutes : -1;
+        });
+        AddValidation(_workerOptions, "Worker.IntervalMinutes");
+        AddNumber(_workerOptions, "SettingsAutomaticMaxReportsPerSync", worker.AutomaticMaxReportsPerSync,
+            value => worker.AutomaticMaxReportsPerSync = value, "Worker.AutomaticMaxReportsPerSync", "SettingsMaxReportsPerSyncDescription");
+    }
+
+    private void BuildCarbonX(SettingsViewModel model) {
+        AddHeading(CarbonXSection, "SettingsSectionCarbonX", Sentence("SettingsCarbonXDescription"), 21);
+        AddNavigation("SettingsSectionCarbonX", CarbonXSection);
+        var email = new Entry { Text = model.CarbonXEmail ?? string.Empty, Keyboard = Keyboard.Email, WidthRequest = 380, HorizontalOptions = LayoutOptions.Start };
+        SemanticProperties.SetDescription(email, _localizer["SettingsCarbonXEmail"]);
+        email.TextChanged += (_, e) => { model.CarbonXEmail = string.IsNullOrWhiteSpace(e.NewTextValue) ? null : e.NewTextValue; Edited(); };
+        CarbonXSection.Children.Add(FieldLabel("SettingsCarbonXEmail"));
+        CarbonXSection.Children.Add(email);
+
+        var password = new Entry { IsPassword = true, Placeholder = _localizer["SettingsCarbonXNewPasswordPlaceholder"], WidthRequest = 380, HorizontalOptions = LayoutOptions.Start, Text = model.NewCarbonXPassword ?? string.Empty };
+        SemanticProperties.SetDescription(password, _localizer["SettingsCarbonXPassword"]);
+        password.TextChanged += (_, e) => { model.NewCarbonXPassword = e.NewTextValue; Edited(); };
+        CarbonXSection.Children.Add(FieldLabel("SettingsCarbonXPassword"));
+        CarbonXSection.Children.Add(password);
+        if (model.HasCarbonXPassword) { CarbonXSection.Children.Add(DescriptionLabel(Sentence("SettingsCarbonXPasswordStoredDescription"))); }
+    }
+
+    private void Edited() {
+        if (!_building) { _viewModel.NotifyEdited(); }
+    }
+
+    private void UpdateState() {
+        var busy = _viewModel.IsBusy;
+        var ready = _session != null && ReferenceEquals(_session, _viewModel.Session);
+        BusyIndicator.IsRunning = busy;
+        BusyIndicator.IsVisible = busy;
+        BackButton.IsEnabled = !busy;
+        SettingsContent.IsVisible = ready;
+        SettingsContent.IsEnabled = ready && !busy;
+        NavigationCard.IsVisible = ready;
+        NavigationCard.IsEnabled = ready && !busy;
+        ResetButton.IsEnabled = ready && !busy;
+
+        Message.Text = _viewModel.Message;
+        Message.IsVisible = !string.IsNullOrEmpty(Message.Text);
+        Message.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb(_viewModel.HasError ? "#B42318" : "#087C3D"), Color.FromArgb(_viewModel.HasError ? "#FFB4AB" : "#90E5A8"));
+
+        if (!ready || _session == null) {
+            SaveButton.IsEnabled = false;
+            return;
+        }
+
+        var errors = _session.Validate();
+        foreach (var (key, label) in _validationLabels) {
+            errors.TryGetValue(key, out var error);
+            if (key == "ResultLimitSettings.MaxOptions" && errors.TryGetValue(nameof(SettingsViewModel.ResultLimitSettings), out var limitError) && limitError == "SettingsResultLimitsErrorMaximum") { error = limitError; }
+            if (key == nameof(SettingsViewModel.ResultLimitSettings) && error == "SettingsResultLimitsErrorMaximum") { error = null; }
+            label.IsVisible = error != null;
+            label.Text = error == null ? string.Empty : error == "SettingsPdfMaxInjectorsPerPageRangeError"
+                ? _localizer[error, _localizer["SettingsPdfMaxInjectorsPerPage"].Value, ApplicationSettings.MinPdfInjectorsPerPage, ApplicationSettings.MaxPdfInjectorsPerPage].Value
+                : _localizer[error].Value;
+        }
+
+        SetOptionGroupEnabled(_workerOptions, _session.Model.Worker.Enabled);
+        SetOptionGroupEnabled(_validationOptions, _session.Model.AnalysisValidationEnabled);
+        UpdatePreview(_session.Model, !errors.ContainsKey(nameof(SettingsViewModel.ResultLimitSettings)));
+        SaveButton.IsEnabled = !busy && errors.Count == 0 && _session.HasChanges;
+    }
+
+    private static void SetOptionGroupEnabled(VerticalStackLayout? options, bool enabled) {
+        if (options == null) { return; }
+        options.IsEnabled = enabled;
+        options.Opacity = enabled ? 1 : 0.75;
+    }
+
+    private void AddCheck(VerticalStackLayout parent, string key, bool value, Action<bool> update, string? descriptionKey = null, bool sentence = true) {
+        var check = new CompactCheckBox { IsChecked = value };
+        SemanticProperties.SetDescription(check, _localizer[key]);
+        check.CheckedChanged += (_, e) => { update(e.Value); Edited(); };
+        var labels = new VerticalStackLayout { Spacing = 3, VerticalOptions = LayoutOptions.Center, Padding = new Thickness(0, 3, 0, 3) };
+        labels.Children.Add(FieldLabel(key));
+        if (descriptionKey != null) { labels.Children.Add(DescriptionLabel(sentence ? Sentence(descriptionKey) : _localizer[descriptionKey].Value)); }
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) => { if (!check.IsEnabled || _viewModel.IsBusy) { return; } check.IsChecked = !check.IsChecked; };
+        labels.GestureRecognizers.Add(tap);
+
+        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(32)), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 8, Padding = new Thickness(0, 2) };
+        Place(row, check, 0, 0);
+        Place(row, labels, 1, 0);
+        parent.Children.Add(row);
+    }
+
+    private void AddNumber(VerticalStackLayout parent, string key, int value, Action<int> update, string? validationKey = null, string? descriptionKey = null) {
+        var field = new VerticalStackLayout { Spacing = 6 };
+        field.Children.Add(FieldLabel(key));
+        field.Children.Add(NumberEntry(key, value, update, true));
+        if (validationKey != null) { AddValidation(field, validationKey); }
+        if (descriptionKey != null) { field.Children.Add(DescriptionLabel(_localizer[descriptionKey])); }
+        parent.Children.Add(field);
+    }
+
+    private Entry NumberEntry(string key, int value, Action<int> update, bool compact = false) {
+        var entry = new Entry { Keyboard = Keyboard.Numeric, Text = value.ToString(CultureInfo.CurrentCulture) };
+        if (compact) { entry.WidthRequest = 140; entry.HorizontalOptions = LayoutOptions.Start; }
+        SemanticProperties.SetDescription(entry, _localizer[key]);
+        entry.TextChanged += (_, e) => {
+            update(ParseNumber(e.NewTextValue));
+            Edited();
+        };
+        return entry;
+    }
+
+    private static int ParseNumber(string? value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) ? parsed : -1;
+
+    private void AddPicker<T>(VerticalStackLayout parent, string key, T[] options, T current, Func<T, string> optionKey, Action<T> update, string descriptionKey) where T : struct, Enum {
+        var field = new VerticalStackLayout { Spacing = 6 };
+        field.Children.Add(FieldLabel(key));
+        var picker = CreatePicker(key, options, current, optionKey);
+        picker.WidthRequest = 300;
+        picker.HorizontalOptions = LayoutOptions.Start;
+        picker.SelectedIndexChanged += (_, _) => {
+            if (picker.SelectedIndex < 0 || picker.SelectedIndex >= options.Length) { return; }
+            update(options[picker.SelectedIndex]);
+            Edited();
+        };
+        field.Children.Add(picker);
+        field.Children.Add(DescriptionLabel(Sentence(descriptionKey)));
+        parent.Children.Add(field);
+    }
+
+    private Picker CreatePicker<T>(string key, T[] options, T current, Func<T, string> optionKey) where T : struct, Enum {
+        var picker = new Picker { ItemsSource = options.Select(option => _localizer[optionKey(option)].Value).ToArray(), SelectedIndex = Array.IndexOf(options, current) };
+        SemanticProperties.SetDescription(picker, _localizer[key]);
+        return picker;
+    }
+
+    private void AddDuration<T>(VerticalStackLayout parent, int value, T[] units, T currentUnit, Action<int, T> update) where T : struct, Enum {
+        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(140)), new ColumnDefinition(new GridLength(170)) }, ColumnSpacing = 12 };
+        var numberField = new VerticalStackLayout { Spacing = 6 };
+        var unitField = new VerticalStackLayout { Spacing = 6 };
+        numberField.Children.Add(FieldLabel("SettingsSelectionWindowValue"));
+        unitField.Children.Add(FieldLabel("SettingsSelectionWindowUnit"));
+
+        var selectedUnit = currentUnit;
+        var currentValue = value;
+        var entry = NumberEntry("SettingsSelectionWindowValue", value, next => { currentValue = next; update(next, selectedUnit); });
+        var picker = CreatePicker("SettingsSelectionWindowUnit", units, currentUnit, unit => "Time" + unit);
+        picker.SelectedIndexChanged += (_, _) => {
+            if (picker.SelectedIndex < 0 || picker.SelectedIndex >= units.Length) { return; }
+            selectedUnit = units[picker.SelectedIndex];
+            update(currentValue, selectedUnit);
+            Edited();
+        };
+
+        numberField.Children.Add(entry);
+        unitField.Children.Add(picker);
+        Place(row, numberField, 0, 0);
+        Place(row, unitField, 1, 0);
+        parent.Children.Add(row);
+    }
+
+    private void AddHeading(VerticalStackLayout parent, string key, string description, int size) {
+        var header = new VerticalStackLayout { Spacing = 4 };
+        header.Children.Add(new Label { Text = _localizer[key], FontSize = size, Style = (Style)Resources["SettingsHeading"] });
+        header.Children.Add(DescriptionLabel(description));
+
+        parent.Children.Add(header);
+    }
+
+    private VerticalStackLayout AddSubsection(VerticalStackLayout parent, string key, string description) {
+        var content = new VerticalStackLayout { Spacing = 12 };
+        var border = new Border { Style = (Style)Resources["SettingsSubsection"], Content = content };
+        parent.Children.Add(border);
+        AddHeading(content, key, description, 17);
+        return content;
+    }
+
+    private void AddValidation(VerticalStackLayout parent, string key) {
+        var label = new Label { IsVisible = false, FontSize = 13 };
+        label.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#B42318"), Color.FromArgb("#FFB4AB"));
+        _validationLabels[key] = label;
+        parent.Children.Add(label);
+    }
+
+    private void AddNavigation(string key, VisualElement target, bool subsection = false) {
+        var button = new Button {
+            Text = _localizer[key],
+            HorizontalOptions = LayoutOptions.Fill,
+            Padding = new Thickness(subsection ? 22 : 12, 9, 10, 9),
+            FontAttributes = subsection ? FontAttributes.None : FontAttributes.Bold,
+            FontSize = 14,
+            BorderWidth = 0,
+            CornerRadius = 6
+        };
+        button.HandlerChanged += (_, _) => {
+            if (button.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Button nativeButton) {
+                nativeButton.HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left;
+            }
+        };
+        var sectionCard = target.Parent is Border border ? border : target;
+        button.Clicked += async (_, _) => {
+            HighlightNavigation(button);
+            var position = Math.Max(0, GetSectionOffset(sectionCard));
+            await SettingsScroll.ScrollToAsync(0, position, true);
+        };
+        _navigation.Add((sectionCard, button));
+        QuickNavigation.Children.Add(button);
+    }
+
+    private void UpdateBottomScrollSpace() {
+        if (SettingsScroll.Height <= 0 || CarbonXCard.Height <= 0) { return; }
+        var padding = SettingsContent.Padding;
+        var requiredSpace = SettingsScroll.Height - CarbonXCard.Height;
+        var bottom = Math.Max(MinimumBottomScrollSpace, Math.Ceiling(Math.Max(SettingsScroll.Height * 0.6, requiredSpace)));
+        if (Math.Abs(padding.Bottom - bottom) < 0.5) { return; }
+        SettingsContent.Padding = new Thickness(padding.Left, padding.Top, padding.Right, bottom);
+    }
+
+    private void OnSettingsScrolled(object? sender, ScrolledEventArgs e) => UpdateQuickNavigation(e.ScrollY);
+
+    private void UpdateQuickNavigation(double position) {
+        if (_navigation.Count == 0) { return; }
+        var active = _navigation[0].Button;
+        foreach (var (target, button) in _navigation) {
+            if (GetSectionOffset(target) <= position + 25) { active = button; }
+        }
+        if (position > 0 && position + SettingsScroll.Height >= SettingsScroll.ContentSize.Height - 2) { active = _navigation[^1].Button; }
+        HighlightNavigation(active);
+    }
+
+    private void HighlightNavigation(Button active) {
+        if (_activeNavigationButton == active) { return; }
+        _activeNavigationButton = active;
+
+        foreach (var (_, button) in _navigation) {
+            var selected = button == active;
+            button.SetAppThemeColor(Button.BackgroundColorProperty, Color.FromArgb(selected ? "#EDF8EF" : "#FFFFFF"), Color.FromArgb(selected ? "#253A2B" : "#242424"));
+            button.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb(selected ? "#087C3D" : "#333333"), Color.FromArgb(selected ? "#9EE6B4" : "#F0F0F0"));
+        }
+    }
+
+    private void UpdateLayout() {
+        if (PageLayout.Width <= 0) { return; }
+        var compact = PageLayout.Width < 880;
+        if (_compactLayout == compact) { return; }
+        _compactLayout = compact;
+
+        SettingsBody.ColumnDefinitions.Clear();
+        SettingsBody.RowDefinitions.Clear();
+        HeaderLayout.ColumnDefinitions.Clear();
+        HeaderLayout.RowDefinitions.Clear();
+
+        if (compact) {
+            SettingsBody.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            SettingsBody.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            SettingsBody.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+            HeaderLayout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            HeaderLayout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            HeaderLayout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        } else {
+            SettingsBody.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(208)));
+            SettingsBody.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            SettingsBody.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+            HeaderLayout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            HeaderLayout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+            HeaderLayout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        }
+
+        Grid.SetRow(SettingsScroll, compact ? 1 : 0);
+        Grid.SetColumn(SettingsScroll, compact ? 0 : 1);
+        Grid.SetRow(HeaderActions, compact ? 1 : 0);
+        Grid.SetColumn(HeaderActions, compact ? 0 : 1);
+        QuickNavigation.Orientation = compact ? StackOrientation.Horizontal : StackOrientation.Vertical;
+        NavigationScroll.Orientation = compact ? ScrollOrientation.Horizontal : ScrollOrientation.Vertical;
+        NavigationScroll.MaximumHeightRequest = compact ? 52 : double.PositiveInfinity;
+    }
+
+    private double GetSectionOffset(VisualElement target) {
+        var offset = 0.0;
+        for (Element? element = target; element is VisualElement visual && element != SettingsContent; element = element.Parent) {
+            offset += visual.Y;
+        }
+        return offset;
+    }
+
+    private string Sentence(string key) => _localizer[key].Value + _localizer["SymbolDot"].Value;
+
+    private Label FieldLabel(string key) => new() { Text = _localizer[key], FontAttributes = FontAttributes.Bold, FontSize = 14, LineBreakMode = LineBreakMode.WordWrap };
+
+    private static Label DescriptionLabel(string text) {
+        var label = new Label { Text = text, FontSize = 13, LineBreakMode = LineBreakMode.WordWrap };
+        label.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#666666"), Color.FromArgb("#C5C5C5"));
+        return label;
+    }
+
+    private static Grid RuleGrid() => new() {
+        ColumnDefinitions = { new ColumnDefinition(new GridLength(2, GridUnitType.Star)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(46)), new ColumnDefinition(new GridLength(46)) },
+        ColumnSpacing = 8
+    };
+
+    private static Grid PreviewRow(string total, string options, bool heading = false) {
+        var attributes = heading ? FontAttributes.Bold : FontAttributes.None;
+        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(165)), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12, Padding = 10 };
+        row.SetAppThemeColor(VisualElement.BackgroundColorProperty, Color.FromArgb(heading ? "#EEEEEE" : "#FFFFFF"), Color.FromArgb(heading ? "#363636" : "#242424"));
+        Place(row, new Label { Text = total, FontAttributes = attributes }, 0, 0);
+        Place(row, new Label { Text = options, FontAttributes = attributes }, 1, 0);
+        return row;
+    }
+
+    private static void Place(Grid grid, View view, int column, int row) {
+        Grid.SetColumn(view, column);
+        Grid.SetRow(view, row);
+        grid.Children.Add(view);
     }
 }

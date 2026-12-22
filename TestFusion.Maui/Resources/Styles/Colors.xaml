@@ -1,12 +1,28 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
-    <Color x:Key="Primary">#087C3D</Color>
+    <Color x:Key="Primary">#218838</Color>
     <Color x:Key="PrimaryLight">#00AB4F</Color>
-    <Color x:Key="PageBackground">#FAFAFA</Color>
+    <Color x:Key="PrimaryDark">#82D6A0</Color>
+    <Color x:Key="PageBackground">#FFFFFF</Color>
     <Color x:Key="PageBackgroundDark">#202020</Color>
     <Color x:Key="NavigationBackground">#F0F0F0</Color>
-    <Color x:Key="NavigationBackgroundDark">#292929</Color>
-    <Color x:Key="TextPrimary">#202020</Color>
+    <Color x:Key="NavigationBackgroundDark">#303030</Color>
+    <Color x:Key="TextPrimary">#222222</Color>
     <Color x:Key="TextPrimaryDark">#F5F5F5</Color>
+    <Color x:Key="TextSecondary">#666666</Color>
+    <Color x:Key="TextSecondaryDark">#C5C5C5</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+    <Color x:Key="SurfaceDark">#242424</Color>
+    <Color x:Key="SurfaceSoft">#F7F7F7</Color>
+    <Color x:Key="SurfaceSoftDark">#2B2B2B</Color>
+    <Color x:Key="SurfaceBorder">#D8D8D8</Color>
+    <Color x:Key="SurfaceBorderDark">#4B4B4B</Color>
+    <Color x:Key="InputBackground">#FFFFFF</Color>
+    <Color x:Key="InputBackgroundDark">#252525</Color>
+    <Color x:Key="DisabledInputBackground">#E2E2E2</Color>
+    <Color x:Key="DisabledInputBackgroundDark">#393939</Color>
+    <Color x:Key="DisabledInputText">#666666</Color>
+    <Color x:Key="DisabledInputTextDark">#AAAAAA</Color>
+    <Color x:Key="Danger">#DC3545</Color>
 </ResourceDictionary>

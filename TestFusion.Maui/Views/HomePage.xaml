@@ -38,7 +38,7 @@
                         Command="{Binding ClearSelectionCommand}"
                         IsEnabled="{Binding CanClearSelection}" />
 
-                <Button Text="{Binding GenerateAnalysisText}"
+                <Button Style="{StaticResource PrimaryButton}" Text="{Binding GenerateAnalysisText}"
                         Command="{Binding GenerateAnalysisCommand}"
                         IsEnabled="{Binding CanGenerateAnalysis}" />
             </HorizontalStackLayout>
