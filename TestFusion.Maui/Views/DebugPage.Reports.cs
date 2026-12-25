@@ -23,13 +23,22 @@ public partial class DebugPage {
         HeadingFor(JsonSection, "DebugJsonViewer", "DebugJsonViewerDescription");
         var entry = new Entry { Text = _model.JsonId, Placeholder = T("DebugTestId"), WidthRequest = 400 };
         var results = new VerticalStackLayout { Spacing = 8 };
+        var loading = new SkeletonView { Kind = SkeletonLayout.Json, HeightRequest = 180, IsVisible = false };
+        SemanticProperties.SetDescription(loading, T("Loading"));
         var load = ButtonFor("DebugViewJson", () => RunAsync(async services => {
             var id = entry.Text?.Trim() ?? string.Empty;
             if (id.Length == 0) { SetMessage(Sentence("DebugIdRequired"), true); return; }
             var json = new DebugViewModel { JsonId = id, TestReports = _model.TestReports };
-            await services.GetRequiredService<ReportJsonService>().LoadJsonViewerAsync(json);
-            _model.JsonId = id;
-            RenderJsonResults(results, json);
+            loading.IsVisible = true;
+            results.IsVisible = false;
+            try {
+                await Task.Run(() => services.GetRequiredService<ReportJsonService>().LoadJsonViewerAsync(json));
+                _model.JsonId = id;
+                RenderJsonResults(results, json);
+            } finally {
+                loading.IsVisible = false;
+                results.IsVisible = true;
+            }
         }));
         load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text);
         entry.TextChanged += (_, _) => load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text);
@@ -40,6 +49,7 @@ public partial class DebugPage {
         row.Children.Add(load);
         JsonSection.Children.Add(TextLabel(T("DebugTestId"), true));
         JsonSection.Children.Add(row);
+        JsonSection.Children.Add(loading);
         JsonSection.Children.Add(results);
     }
 
@@ -82,17 +92,37 @@ public partial class DebugPage {
         HeadingFor(block, "DebugFakeReportTitle", "DebugFakeReportStorage", 16);
         block.Children.Add(TextLabel(Sentence("DebugFakeReportPreviewDescription"), color: Color.FromArgb("#666666")));
         var preview = new VerticalStackLayout { Spacing = 8 };
+        var loading = new SkeletonView { Kind = SkeletonLayout.Json, HeightRequest = 180, IsVisible = false };
+        SemanticProperties.SetDescription(loading, T("Loading"));
         Actions(block,
             ButtonFor("DebugGenerateFakeReport", () => RunAsync(async services => {
-                var report = await services.GetRequiredService<DebugOverviewService>().GenerateTemporaryReportAsync(services.GetRequiredService<ITemporaryReportStore>());
-                if (report.Tests.Count == 0) { SetMessage(Sentence("DebugNoTestReports"), true); return; }
-                if (Shell.Current is AppShell shell) { await shell.OpenDebugAnalysisAsync(this, report.Id); }
+                loading.IsVisible = true;
+                preview.IsVisible = false;
+                try {
+                    var report = await Task.Run(() => services.GetRequiredService<DebugOverviewService>().GenerateTemporaryReportAsync(services.GetRequiredService<ITemporaryReportStore>()));
+                    if (report.Tests.Count == 0) { SetMessage(Sentence("DebugNoTestReports"), true); return; }
+                    if (Shell.Current is AppShell shell) { await shell.OpenDebugAnalysisAsync(this, report.Id); }
+                } finally {
+                    loading.IsVisible = false;
+                    preview.IsVisible = true;
+                }
             })),
             ButtonFor("DebugPreviewFakeReport", () => RunAsync(async services => {
-                var report = await services.GetRequiredService<DebugOverviewService>().CreateFakeTestReportAsync();
-                preview.Children.Clear();
-                preview.Children.Add(JsonEditor(Encoding.UTF8.GetString(JsonHelper.SerializeIndented(report))));
+                loading.IsVisible = true;
+                preview.IsVisible = false;
+                try {
+                    var json = await Task.Run(async () => {
+                        var report = await services.GetRequiredService<DebugOverviewService>().CreateFakeTestReportAsync();
+                        return Encoding.UTF8.GetString(JsonHelper.SerializeIndented(report));
+                    });
+                    preview.Children.Clear();
+                    preview.Children.Add(JsonEditor(json));
+                } finally {
+                    loading.IsVisible = false;
+                    preview.IsVisible = true;
+                }
             })));
+        block.Children.Add(loading);
         block.Children.Add(preview);
     }
 

@@ -1293,6 +1293,9 @@
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Enter a whole-number duration between 1 millisecond and 1 hour.</value>
   </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
   <data name="SynchronizationInProgress" xml:space="preserve">
     <value>Fetching reports from CarbonX…</value>
   </data>

@@ -89,8 +89,9 @@
                     <Label Text="{Binding EmptyText}" IsVisible="{Binding ShowEmpty}"
                            HorizontalOptions="Center" VerticalOptions="Center" />
 
-                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
-                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                    <controls:SkeletonView Kind="Analysis" ColumnCount="{Binding SelectedInjectorCount}"
+                                           IsVisible="{Binding IsBusy}" ZIndex="2"
+                                           SemanticProperties.Description="{Binding LoadingText}" />
                 </Grid>
             </Grid>
 

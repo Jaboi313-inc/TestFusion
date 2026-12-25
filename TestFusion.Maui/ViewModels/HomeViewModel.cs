@@ -79,6 +79,7 @@ public sealed class HomeViewModel : ViewModelBase {
     public string TestSectionText => _localizer["FilterSectionTest"];
     public string DateSectionText => _localizer["FilterSectionDate"];
     public string EmptyText => _localizer["TestNoResults"];
+    public string LoadingText => _localizer["Loading"];
 
     public ReportFilterInput Filter {
         get => _filter;
@@ -176,11 +177,10 @@ public sealed class HomeViewModel : ViewModelBase {
         SynchronizationMessage = _localizer["SynchronizationInProgress"];
 
         try {
-            int storedCount;
-            await using (var scope = _scopeFactory.CreateAsyncScope()) {
-                var sync = scope.ServiceProvider.GetRequiredService<ISyncService>();
-                storedCount = await sync.RunSync(automatic: false);
-            }
+            var storedCount = await Task.Run(async () => {
+                await using var scope = _scopeFactory.CreateAsyncScope();
+                return await scope.ServiceProvider.GetRequiredService<ISyncService>().RunSync(automatic: false);
+            });
 
             SynchronizationMessage = _localizer["SynchronizationCompleted", storedCount];
             await LoadReportsAsync(_appliedFilter);
@@ -239,9 +239,12 @@ public sealed class HomeViewModel : ViewModelBase {
 
     private async Task LoadReportsAsync(TestReportFilter filter, int? requestedLimit = null) {
         try {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var service = scope.ServiceProvider.GetRequiredService<TestReportService>();
-            var result = await service.GetReportListAsync(filter, requestedLimit, _savedLimit);
+            var savedLimit = _savedLimit;
+            var result = await Task.Run(async () => {
+                await using var scope = _scopeFactory.CreateAsyncScope();
+                var service = scope.ServiceProvider.GetRequiredService<TestReportService>();
+                return await service.GetReportListAsync(filter, requestedLimit, savedLimit);
+            });
 
             _appliedFilter = filter;
             _reports = result.Reports;

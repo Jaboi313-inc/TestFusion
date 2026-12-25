@@ -37,6 +37,7 @@ public partial class SettingsPage : ContentPage {
         Heading.Text = Title;
         Description.Text = Sentence("SettingsDescription");
         SaveButton.Text = localizer["ButtonSave"];
+        SemanticProperties.SetDescription(LoadingSkeleton, localizer["Loading"]);
         BackButton.Text = localizer["ButtonBack"];
         ResetButton.Text = localizer["ButtonResetDefaults"];
         SettingsScroll.Scrolled += OnSettingsScrolled;
@@ -306,8 +307,9 @@ public partial class SettingsPage : ContentPage {
     private void UpdateState() {
         var busy = _viewModel.IsBusy;
         var ready = _session != null && ReferenceEquals(_session, _viewModel.Session);
-        BusyIndicator.IsRunning = busy;
-        BusyIndicator.IsVisible = busy;
+        LoadingSkeleton.IsVisible = busy && !ready;
+        BusyIndicator.IsRunning = busy && ready;
+        BusyIndicator.IsVisible = busy && ready;
         BackButton.IsEnabled = !busy;
         SettingsContent.IsVisible = ready;
         SettingsContent.IsEnabled = ready && !busy;
@@ -540,6 +542,8 @@ public partial class SettingsPage : ContentPage {
             HeaderLayout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         }
 
+        Grid.SetRowSpan((BindableObject)LoadingSkeleton, compact ? 2 : 1);
+        Grid.SetColumnSpan((BindableObject)LoadingSkeleton, compact ? 1 : 2);
         Grid.SetRow(SettingsScroll, compact ? 1 : 0);
         Grid.SetRow(NavigationArrows, compact ? 1 : 0);
         Grid.SetColumn(SettingsScroll, compact ? 0 : 1);

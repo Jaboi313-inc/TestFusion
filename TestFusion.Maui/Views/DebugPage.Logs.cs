@@ -18,10 +18,21 @@ public partial class DebugPage {
         LogsSection.Children.Clear();
         var heading = new VerticalStackLayout { Spacing = 4 };
         HeadingFor(heading, "Logs", "DebugLogsDescription");
+        var rows = new VerticalStackLayout { Spacing = 6 };
+        var loading = new SkeletonView { Kind = SkeletonLayout.Logs, HeightRequest = 216, IsVisible = false };
+        SemanticProperties.SetDescription(loading, T("Loading"));
         var refresh = ButtonFor("ButtonRefresh", () => RunAsync(async services => {
-            var overview = services.GetRequiredService<DebugOverviewService>();
-            _model.Logs = await Task.Run(() => overview.LoadLogs(_logDirectory, 500));
-            BuildLogs();
+            loading.HeightRequest = Math.Max(216, double.IsFinite(rows.Height) ? rows.Height : 0);
+            loading.IsVisible = true;
+            rows.IsVisible = false;
+            try {
+                var overview = services.GetRequiredService<DebugOverviewService>();
+                _model.Logs = await Task.Run(() => overview.LoadLogs(_logDirectory, 500));
+                BuildLogs();
+            } finally {
+                loading.IsVisible = false;
+                rows.IsVisible = true;
+            }
         }));
         refresh.HorizontalOptions = LayoutOptions.Start;
         refresh.VerticalOptions = LayoutOptions.Center;
@@ -35,7 +46,6 @@ public partial class DebugPage {
         if (!categories.Contains(_logCategory)) { _logCategory = null; }
         if (!levels.Contains(_logLevel)) { _logLevel = null; }
 
-        var rows = new VerticalStackLayout { Spacing = 6 };
         var count = TextLabel(string.Empty, color: Color.FromArgb("#666666"));
         var application = FilterPicker("DebugLogApplication", applications, _logApplication, value => $"{value} ({logs.Count(log => log.Application == value)})", value => { _logApplication = value; Render(); });
         var category = FilterPicker("DebugLogCategory", categories, _logCategory, value => $"{LogDisplayHelper.GetLogCategoryLabel(value, _localizer)} ({logs.Count(log => log.Category == value)})", value => { _logCategory = value; Render(); });
@@ -49,6 +59,7 @@ public partial class DebugPage {
         var exports = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center };
         Actions(exports, ButtonFor("DebugLogExportTxt", () => ExportLogsAsync(false)), ButtonFor("DebugLogExportJson", () => ExportLogsAsync(true)));
         LogsSection.Children.Add(new AdaptiveColumns(300, 2, 340, count, exports));
+        LogsSection.Children.Add(loading);
         LogsSection.Children.Add(rows);
 
         void Render() {

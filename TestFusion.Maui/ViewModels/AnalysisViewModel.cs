@@ -45,6 +45,8 @@ public sealed class AnalysisViewModel : ViewModelBase {
 
     public string Title => _localizer["InjectorComparison"];
     public string EmptyText => _localizer["TestNoResults"];
+    public string LoadingText => _localizer["Loading"];
+    public int SelectedInjectorCount => _selectedIds.Count;
     public string DetailsText => _localizer["AnalysisValidationShowDetails"];
     public string ExactDifferencesText => _localizer["AnalysisValidationExactDifferences"];
     public string ShowDifferenceText => _localizer["AnalysisValidationGoToDifference"];
@@ -144,6 +146,8 @@ public sealed class AnalysisViewModel : ViewModelBase {
     public void SetSelection(IEnumerable<string> selectedIds) {
         _selectedIds = selectedIds.Distinct(StringComparer.Ordinal).ToList();
         _loadVersion++;
+        IsBusy = _selectedIds.Count > 0;
+        OnPropertyChanged(nameof(SelectedInjectorCount));
         Table = null;
         ErrorMessage = string.Empty;
         ResetPdfOptions();
@@ -159,9 +163,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
         if (ids.Count == 0) { return; }
 
         try {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var service = scope.ServiceProvider.GetRequiredService<AnalysisWorkflowService>();
-            var (model, missingReports) = await service.BuildGeneratedModelAsync(ids);
+            var (model, missingReports, table, tests) = await Task.Run(() => BuildComparisonAsync(ids));
             if (version != _loadVersion) { return; }
 
             if (missingReports || (model != null && model.Injectors.Count != ids.Count)) {
@@ -169,8 +171,6 @@ public sealed class AnalysisViewModel : ViewModelBase {
             } else if (model == null) {
                 ErrorMessage = _localizer["ErrorDiffirentInjectorPartNumber"].Value + _localizer["SymbolDot"].Value;
             } else {
-                var table = AnalysisComparisonTableService.Create(model, _localizer, _timeZoneService);
-                var tests = AnalysisPdfSelectionService.Create(model, AnalysisDisplayService.Create(model), _localizer);
                 UseStatusIcons = model.Settings.AnalysisResultIndicatorMode == AnalysisResultIndicatorModeEnum.StatusIcons;
                 SelectedPdfLayout = PdfLayouts.FirstOrDefault(option => option.Mode == model.Settings.PdfDefaultLayoutMode) ?? PdfLayouts[0];
                 PdfTests = tests.Select(test => new PdfTestSelectionRow(test, OnPdfSelectionChanged)).ToList();
@@ -186,6 +186,17 @@ public sealed class AnalysisViewModel : ViewModelBase {
         } finally {
             if (version == _loadVersion) { IsBusy = false; }
         }
+    }
+
+    private async Task<(GeneratedModel? Model, bool MissingReports, AnalysisComparisonTable? Table, IReadOnlyList<PdfTestSelectionItem> Tests)> BuildComparisonAsync(List<string> ids) {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var service = scope.ServiceProvider.GetRequiredService<AnalysisWorkflowService>();
+        var (model, missingReports) = await service.BuildGeneratedModelAsync(ids);
+        if (model == null || missingReports || model.Injectors.Count != ids.Count) { return (model, missingReports, null, []); }
+
+        var table = AnalysisComparisonTableService.Create(model, _localizer, _timeZoneService);
+        var tests = AnalysisPdfSelectionService.Create(model, AnalysisDisplayService.Create(model), _localizer);
+        return (model, missingReports, table, tests);
     }
 
     public async Task ExportPdfAsync(Func<byte[], string, Task<bool>> saveAsync) {

@@ -156,10 +156,9 @@
                                         IsVisible="{Binding HasLoaded}"
                                         IsEnabled="{Binding IsNotBusy}" />
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
+            <controls:SkeletonView Kind="Reports" ColumnCount="{Binding Columns.Count}"
+                                   IsVisible="{Binding IsBusy}" ZIndex="2"
+                                   SemanticProperties.Description="{Binding LoadingText}" />
         </Grid>
     </Grid>
 </ContentPage>

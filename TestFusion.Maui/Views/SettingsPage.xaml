@@ -78,6 +78,8 @@
                 </VerticalStackLayout>
             </ScrollView>
             <controls:FloatingNavigationView x:Name="NavigationArrows" Grid.Column="1" />
+            <controls:SkeletonView x:Name="LoadingSkeleton" Kind="Settings" Grid.ColumnSpan="2"
+                                   IsVisible="False" ZIndex="2" />
         </Grid>
     </Grid>
 </ContentPage>

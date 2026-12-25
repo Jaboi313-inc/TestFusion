@@ -1293,6 +1293,9 @@
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Voer een gehele duur in tussen 1 milliseconde en 1 uur.</value>
   </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Laden…</value>
+  </data>
   <data name="SynchronizationInProgress" xml:space="preserve">
     <value>Rapporten ophalen bij CarbonX…</value>
   </data>

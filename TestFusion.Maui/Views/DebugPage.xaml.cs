@@ -44,6 +44,7 @@ public partial class DebugPage : ContentPage {
         Title = T("PageTitleDebug");
         Heading.Text = Title;
         BackButton.Text = T("ButtonBack");
+        SemanticProperties.SetDescription(LoadingSkeleton, T("Loading"));
         AddNavigation("Settings", SettingsSection);
         AddNavigation("DebugJsonViewer", JsonSection);
         AddNavigation("DebugFakeReports", FakeSection);
@@ -62,7 +63,7 @@ public partial class DebugPage : ContentPage {
 
     private Task LoadAsync() => RunAsync(async services => {
         var overview = services.GetRequiredService<DebugOverviewService>();
-        _model = await overview.GetOverviewAsync(logDirectory: _logDirectory);
+        _model = await Task.Run(() => overview.GetOverviewAsync(logDirectory: _logDirectory));
         _selectedIds.Clear();
         BuildSettings();
         BuildJsonViewer();
@@ -78,7 +79,8 @@ public partial class DebugPage : ContentPage {
     private async Task RunAsync(Func<IServiceProvider, Task> action, string errorKey = "DebugActionFailed") {
         if (_busy) { return; }
         _busy = true;
-        BusyIndicator.IsRunning = BusyIndicator.IsVisible = true;
+        LoadingSkeleton.IsVisible = !_loaded;
+        BusyIndicator.IsRunning = BusyIndicator.IsVisible = _loaded;
         DebugContent.IsEnabled = false;
         QuickNavigation.IsEnabled = false;
         BackButton.IsEnabled = false;
@@ -91,6 +93,7 @@ public partial class DebugPage : ContentPage {
             SetMessage(T(errorKey), true);
         } finally {
             _busy = false;
+            LoadingSkeleton.IsVisible = false;
             BusyIndicator.IsRunning = BusyIndicator.IsVisible = false;
             DebugContent.IsEnabled = true;
             QuickNavigation.IsEnabled = true;

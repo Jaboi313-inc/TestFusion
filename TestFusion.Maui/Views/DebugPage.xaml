@@ -57,6 +57,7 @@
                 </VerticalStackLayout>
             </ScrollView>
             <controls:FloatingNavigationView x:Name="FloatingNavigation" />
+            <controls:SkeletonView x:Name="LoadingSkeleton" Kind="Debug" IsVisible="False" ZIndex="2" />
         </Grid>
     </Grid>
 </ContentPage>
