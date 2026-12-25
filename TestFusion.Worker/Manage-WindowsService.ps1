@@ -11,6 +11,8 @@ param(
     [string]$LogDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'logs'),
     [string]$PublishedDirectory,
     [string]$ConfigurationFile,
+    [switch]$UseSharedConfiguration,
+    [string]$DesktopUserSid,
     [switch]$NoStart
 )
 
@@ -20,6 +22,8 @@ $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:Program
 $installDirectory = Join-Path $programFiles 'TestFusion\Worker'
 $executable = Join-Path $installDirectory 'TestFusion.Worker.exe'
 $configPath = Join-Path $installDirectory 'appsettings.Production.json'
+$sharedConfigDirectory = Join-Path ([System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::CommonApplicationData)) 'TestFusion'
+$sharedConfigPath = Join-Path $sharedConfigDirectory 'installation.json'
 $sessionPath = Join-Path $env:ProgramData 'TestFusion\Worker\playwright-session'
 
 function Invoke-CheckedCommand {
@@ -29,7 +33,7 @@ function Invoke-CheckedCommand {
 }
 
 function Set-PrivateAccess {
-    param([string]$Path, [string]$ServiceSid, [switch]$Writable)
+    param([string]$Path, [string]$ServiceSid, [switch]$Writable, [string]$ReadUserSid)
 
     $acl = Get-Acl -LiteralPath $Path
     $acl.SetAccessRuleProtection($true, $false)
@@ -45,6 +49,9 @@ function Set-PrivateAccess {
     }
     if ($ServiceSid) {
         $permissions[$ServiceSid] = if ($Writable) { 'Modify' } else { 'ReadAndExecute' }
+    }
+    if ($ReadUserSid -and -not $permissions.ContainsKey($ReadUserSid)) {
+        $permissions[$ReadUserSid] = 'ReadAndExecute'
     }
 
     foreach ($entry in $permissions.GetEnumerator()) {
@@ -76,6 +83,33 @@ function Get-DirectoryPath {
     return $fullPath.TrimEnd('\', '/')
 }
 
+function Initialize-SharedConfiguration {
+    param([string]$SourcePath, [string]$UserSid)
+
+    $source = Get-Content -LiteralPath $SourcePath -Raw | ConvertFrom-Json
+    $connection = $source.ConnectionStrings.PostGresConnection
+    if ([string]::IsNullOrWhiteSpace($connection)) { throw 'The connection string cannot be empty.' }
+
+    $keys = Join-Path $sharedConfigDirectory 'DataProtectionKeys'
+    $logs = Join-Path $sharedConfigDirectory 'logs'
+    $configuration = @{
+        ConnectionStrings = @{ PostGresConnection = $connection }
+        StorageSettings = @{ DataProtectionKeysPath = $keys; LogDirectory = $logs }
+    } | ConvertTo-Json -Depth 4
+
+    New-Item -ItemType Directory -Path $sharedConfigDirectory -Force | Out-Null
+    Set-PrivateAccess $sharedConfigDirectory -ReadUserSid $UserSid
+
+    foreach ($directory in @($keys, $logs)) {
+        New-Item -ItemType Directory -Path $directory -Force | Out-Null
+        Invoke-CheckedCommand 'icacls.exe' @($directory, '/grant:r', ('*{0}:(OI)(CI)M' -f $UserSid), '/T')
+    }
+
+    New-Item -ItemType File -Path $sharedConfigPath | Out-Null
+    Set-PrivateAccess $sharedConfigPath -ReadUserSid $UserSid
+    [System.IO.File]::WriteAllText($sharedConfigPath, $configuration, [System.Text.UTF8Encoding]::new($false))
+}
+
 $existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 
 if ($Action -eq 'Uninstall') {
@@ -98,8 +132,26 @@ if ($ConfigurationFile -and (Test-Path -LiteralPath $configPath -PathType Leaf))
 if ($ConfigurationFile -and ($PSBoundParameters.ContainsKey('DataProtectionKeysPath') -or $PSBoundParameters.ContainsKey('LogDirectory'))) {
     throw 'Specify shared storage directories in the configuration file instead of passing separate paths.'
 }
-if ($PublishedDirectory -and -not $ConfigurationFile -and -not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
-    throw 'Installation from published files requires a configuration file or an existing installation configuration.'
+if ($UseSharedConfiguration -and ($PSBoundParameters.ContainsKey('DataProtectionKeysPath') -or $PSBoundParameters.ContainsKey('LogDirectory'))) {
+    throw 'Shared installation mode uses the shared configuration and its storage paths.'
+}
+if ($UseSharedConfiguration -and (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+    throw 'The existing service configuration is preserved. Omit -UseSharedConfiguration when updating.'
+}
+if ($DesktopUserSid -and (-not $UseSharedConfiguration -or -not $ConfigurationFile)) {
+    throw '-DesktopUserSid is only used when provisioning a new shared configuration.'
+}
+if ($UseSharedConfiguration -and $ConfigurationFile) {
+    if (Test-Path -LiteralPath $sharedConfigPath -PathType Leaf) {
+        throw 'Shared installation configuration already exists. Omit -ConfigurationFile to retain it.'
+    }
+    if (-not $DesktopUserSid) { throw 'Specify the SID of the intended desktop user with -DesktopUserSid.' }
+    $DesktopUserSid = ([System.Security.Principal.SecurityIdentifier]::new($DesktopUserSid)).Value
+} elseif ($UseSharedConfiguration -and -not (Test-Path -LiteralPath $sharedConfigPath -PathType Leaf)) {
+    throw "Shared installation configuration not found: $sharedConfigPath"
+}
+if ($PublishedDirectory -and -not $ConfigurationFile -and -not $UseSharedConfiguration -and -not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+    throw 'Installation from published files requires a shared or private installation configuration.'
 }
 if ($Action -eq 'Update' -and -not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
     throw "Installed configuration not found: $configPath"
@@ -127,10 +179,23 @@ try {
     New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
     Set-PrivateAccess $installDirectory
     Get-ChildItem -LiteralPath $publishOutput -Force |
-        Where-Object { $_.Name -ne 'appsettings.Production.json' } |
+        Where-Object { $_.Name -notin @('appsettings.Production.json', 'installation.json') } |
         Copy-Item -Destination $installDirectory -Recurse -Force
 
-    if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $configPath -PathType Leaf) -and $UseSharedConfiguration) {
+        if ($ConfigurationFile) {
+            Initialize-SharedConfiguration $ConfigurationFile $DesktopUserSid
+        }
+
+        $serviceConfiguration = @{
+            InstallationSettings = @{ UseSharedConfiguration = $true }
+            SiteSettings = @{ SessionPath = Get-DirectoryPath $sessionPath }
+        } | ConvertTo-Json -Depth 4
+
+        New-Item -ItemType File -Path $configPath | Out-Null
+        Set-PrivateAccess $configPath
+        [System.IO.File]::WriteAllText($configPath, $serviceConfiguration, [System.Text.UTF8Encoding]::new($false))
+    } elseif (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
         $secureConnection = $null
         $pointer = [IntPtr]::Zero
         try {
@@ -167,13 +232,20 @@ try {
     }
 
     $configuration = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
-    $keys = Get-DirectoryPath $configuration.StorageSettings.DataProtectionKeysPath
-    $logs = Get-DirectoryPath $configuration.StorageSettings.LogDirectory
+    $usesSharedConfiguration = $configuration.InstallationSettings.UseSharedConfiguration -eq $true
+    $storageConfiguration = if ($usesSharedConfiguration) {
+        Get-Content -LiteralPath $sharedConfigPath -Raw | ConvertFrom-Json
+    } else { $configuration }
+    $keys = Get-DirectoryPath $storageConfiguration.StorageSettings.DataProtectionKeysPath
+    $logs = Get-DirectoryPath $storageConfiguration.StorageSettings.LogDirectory
     $session = Get-DirectoryPath $configuration.SiteSettings.SessionPath
     if (@(@($keys, $logs, $session) | Sort-Object -Unique).Count -ne 3) {
         throw 'The keys, logs and browser session must use separate directories.'
     }
     foreach ($directory in @($keys, $logs)) {
+        if ($usesSharedConfiguration -and $sharedConfigPath.StartsWith($directory + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'The shared configuration file must not be inside a writable keys or logs directory.'
+        }
         if ($directory.StartsWith($session + '\', [StringComparison]::OrdinalIgnoreCase) -or
             $session.StartsWith($directory + '\', [StringComparison]::OrdinalIgnoreCase) -or
             $directory.StartsWith($installDirectory + '\', [StringComparison]::OrdinalIgnoreCase) -or
@@ -189,7 +261,7 @@ try {
     if ($session -ne (Get-DirectoryPath $sessionPath)) {
         throw 'The service browser must use its dedicated ProgramData directory.'
     }
-    if ([string]::IsNullOrWhiteSpace($configuration.ConnectionStrings.PostGresConnection)) {
+    if ([string]::IsNullOrWhiteSpace($storageConfiguration.ConnectionStrings.PostGresConnection)) {
         throw 'Installed configuration does not contain a PostgreSQL connection string.'
     }
 
@@ -213,6 +285,10 @@ try {
 
     Set-PrivateAccess $installDirectory $serviceSid
     Set-PrivateAccess $configPath $serviceSid
+    if ($usesSharedConfiguration) {
+        Invoke-CheckedCommand 'icacls.exe' @($sharedConfigDirectory, '/grant:r', ('*{0}:RX' -f $serviceSid))
+        Invoke-CheckedCommand 'icacls.exe' @($sharedConfigPath, '/grant:r', ('*{0}:R' -f $serviceSid))
+    }
     foreach ($directory in @($keys, $logs)) {
         New-Item -ItemType Directory -Path $directory -Force | Out-Null
         Invoke-CheckedCommand 'icacls.exe' @($directory, '/grant:r', ('*{0}:(OI)(CI)M' -f $serviceSid), '/T')

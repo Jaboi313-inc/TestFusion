@@ -99,13 +99,15 @@ The existing service configuration and data are preserved. To remove the service
 
 Uninstalling retains the installed files (including the connection string), browser session, database, keys and logs. Remove the installation and service browser directories manually if they are no longer needed. Back up the shared data before deleting anything.
 
-For a future desktop installer, publish the Worker as a self-contained executable and include the complete publish directory (including Playwright files) in the installer. The script can register those files without an SDK or user input:
+For a future standalone desktop installer, publish the Worker as a self-contained executable and include the complete publish directory (including Playwright files). The installer can provision a shared configuration and register the service without an SDK or user input:
 
 ```powershell
-.\Manage-WindowsService.ps1 -PublishedDirectory "C:\Path\To\PublishedWorker" -ConfigurationFile "C:\Path\To\PrivateConfig.json" -NoStart
+.\Manage-WindowsService.ps1 -PublishedDirectory $publishedWorker -UseSharedConfiguration -ConfigurationFile $privateDatabaseConfig -DesktopUserSid $desktopUserSid -NoStart
 ```
 
-The installer must generate the private configuration file with `ConnectionStrings:PostGresConnection`, `StorageSettings:DataProtectionKeysPath` and `StorageSettings:LogDirectory`. It must securely provision the same database configuration and shared storage access for the desktop application, remove its temporary configuration file, and start the service after the database and application are ready. Updating an installed service from published files uses `-Action Update -PublishedDirectory ...` without a new configuration file. This is the service installation mechanism, not a finished desktop installer.
+These parameters are supplied by the installer, not the end user. The private input JSON must contain `ConnectionStrings:PostGresConnection`. The user SID must identify the intended desktop user, including when setup runs under a different elevated account. Setup creates the persistent file `%ProgramData%\TestFusion\installation.json` and the shared `DataProtectionKeys` and `logs` subdirectories there. The desktop user and the Worker service get read access to the configuration and access to their shared storage. The Worker retains its separate browser session.
+
+The shared configuration contains the database connection string and storage paths; it is protected by Windows file permissions, not encrypted. Setup must protect and remove its temporary input file, provision the database, and start the service after the application is ready. To reuse an already provisioned shared configuration for a new service installation, omit `-ConfigurationFile` and `-DesktopUserSid`. Updates use `-Action Update -PublishedDirectory ...` without replacing the configuration. Development installations without `-UseSharedConfiguration` continue using their existing private configuration. This is the installation mechanism, not a finished desktop installer.
 
 The **Enable automatic synchronization** setting still controls whether the running service fetches reports. Disabling it pauses fetching without stopping the service. Manual refresh remains available. Run only one Worker instance; do not start a console Worker while the Windows Service is running.
 
@@ -167,11 +169,11 @@ Do not create a new initial migration. The existing migrations also update previ
 
 Web, Worker and Desktop must use the same PostgreSQL database. The commands above store the connection string outside the repository. .NET user secrets are for local development and are not an encrypted vault. Never commit actual credentials, database backups, browser profiles or encryption keys.
 
-The `appsettings.json` files contain the CarbonX URLs and base logging configuration. For the standard local setup, these do not need to be changed. The desktop application loads its embedded configuration and uses development user secrets in Debug builds. For Release builds of the desktop application, supply the database connection string through the `ConnectionStrings__PostGresConnection` environment variable.
+The `appsettings.json` files contain the CarbonX URLs and base logging configuration. For the standard local setup, these do not need to be changed. The desktop application loads its embedded configuration and uses development user secrets in Debug builds. For Release builds from the repository, supply the database connection string through the `ConnectionStrings__PostGresConnection` environment variable.
 
 ### Desktop application
 
-When the desktop application runs from the repository, it locates the shared `DataProtectionKeys` directory automatically. When running outside the repository, set the absolute shared directory path using the `StorageSettings__DataProtectionKeysPath` environment variable or the `StorageSettings:DataProtectionKeysPath` development user secret in Debug builds.
+When the desktop application runs from the repository, it locates the shared `DataProtectionKeys` directory automatically and does not load the installed configuration. Outside the repository, the desktop application uses `%ProgramData%\TestFusion\installation.json` when present. Its database and storage settings take precedence over development secrets and environment variables, so the installed Worker and desktop app use the same database, keys and logs. A standalone desktop build without this file still requires an explicitly configured database and shared keys directory.
 
 The desktop application does not currently fetch reports, start the Worker, open a database connection on startup or apply migrations automatically. Automatic synchronization remains the responsibility of the separate Worker.
 

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Maui.Storage;
+using TestFusion.Services.Configuration;
 
 namespace TestFusion.Maui.Configuration;
 
@@ -16,6 +17,7 @@ internal static class DesktopConfiguration {
 #endif
 
         configuration.AddEnvironmentVariables();
+        InstallationConfiguration.LoadForDesktop(configuration, FindSolutionDirectory(), InstallationConfiguration.GetFilePath());
     }
 
     public static string GetDataProtectionKeysPath(IConfiguration configuration) {
@@ -32,7 +34,7 @@ internal static class DesktopConfiguration {
         var root = FindSolutionDirectory();
         if (root != null) { return Directory.CreateDirectory(Path.Combine(root, "DataProtectionKeys")).FullName; }
 
-        throw new InvalidOperationException("Set StorageSettings:DataProtectionKeysPath to the shared TestFusion keys directory.");
+        throw new InvalidOperationException("Install TestFusion or set StorageSettings:DataProtectionKeysPath to the shared TestFusion keys directory.");
     }
 
     public static string GetLogDirectory(IConfiguration configuration) {

@@ -1,4 +1,5 @@
 using TestFusion.Services.Extensions;
+using TestFusion.Services.Configuration;
 using TestFusion.Data.Extensions;
 using TestFusion.Services.Services;
 using Microsoft.Extensions.Logging.Console;
@@ -16,6 +17,9 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings {
 
 builder.Services.AddWindowsService(options => options.ServiceName = "TestFusionWorker");
 if (isWindowsService) {
+    if (builder.Configuration.GetValue<bool>(InstallationConfiguration.UseSharedConfigurationKey)) {
+        InstallationConfiguration.Load(builder.Configuration, InstallationConfiguration.GetFilePath());
+    }
     builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromMinutes(2));
 }
 
