@@ -1,5 +1,6 @@
 using TestFusion.Core.Helpers;
 using TestFusion.Core.Models.ViewModels;
+using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Controls;
 
@@ -11,7 +12,11 @@ public partial class AnalysisComparisonView : ContentView {
     public static readonly BindableProperty ShowDifferenceTextProperty = BindableProperty.Create(nameof(ShowDifferenceText), typeof(string), typeof(AnalysisComparisonView), string.Empty);
     public static readonly BindableProperty DescriptionInfoTextProperty = BindableProperty.Create(nameof(DescriptionInfoText), typeof(string), typeof(AnalysisComparisonView), string.Empty);
 
+    private const double TestInfoColumnWidth = 260;
     private readonly Dictionary<string, View> _targets = new(StringComparer.Ordinal);
+    private readonly List<View> _stickyHeaders = [];
+    private readonly List<View> _stickyTestInformation = [];
+    private readonly StickyScrollComposition _stickyScroll = new();
 
     public Task LoadNavigationAsync() => NavigationArrows.AttachAsync(TableScroll, "Analysis/Index");
 
@@ -45,32 +50,47 @@ public partial class AnalysisComparisonView : ContentView {
     }
 
     public Task ScrollToTargetAsync(string targetId) {
-        return _targets.TryGetValue(targetId, out var target) ? TableScroll.ScrollToAsync(target, ScrollToPosition.Start, false) : Task.CompletedTask;
+        if (!_targets.TryGetValue(targetId, out var target)) { return Task.CompletedTask; }
+
+        var headerHeight = _stickyHeaders.Select(cell => cell.Y + Math.Max(0, cell.Height)).DefaultIfEmpty(0).Max();
+        var x = Math.Max(0, target.X - TestInfoColumnWidth);
+        var y = _stickyHeaders.Contains(target) ? TableScroll.ScrollY : Math.Max(0, target.Y - headerHeight);
+        return TableScroll.ScrollToAsync(x, y, false);
     }
 
     private void BuildTable() {
+        _stickyScroll.Clear();
         Matrix.Children.Clear();
         Matrix.RowDefinitions.Clear();
         Matrix.ColumnDefinitions.Clear();
         _targets.Clear();
+        _stickyHeaders.Clear();
+        _stickyTestInformation.Clear();
         ValidationContent.Children.Clear();
         ValidationPanel.IsVisible = false;
 
         if (Table == null) { return; }
 
-        Matrix.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
+        Matrix.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(TestInfoColumnWidth) });
         for (var index = 0; index < Table.InjectorCount; index++) {
             Matrix.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
         }
 
+        var headerRowCount = Table.Rows.TakeWhile(row => row.Cells.Count > 0 && row.Cells.All(cell => cell.Kind == AnalysisComparisonCellKind.Header)).Count();
         for (var rowIndex = 0; rowIndex < Table.Rows.Count; rowIndex++) {
             Matrix.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var columnIndex = 0;
             foreach (var cell in Table.Rows[rowIndex].Cells) {
                 var view = CreateCell(cell);
-                Grid.SetRow(view, rowIndex);
-                Grid.SetColumn(view, columnIndex);
-                Grid.SetColumnSpan(view, cell.ColumnSpan);
+                Grid.SetRow((BindableObject)view, rowIndex);
+                Grid.SetColumn((BindableObject)view, columnIndex);
+                Grid.SetColumnSpan((BindableObject)view, cell.ColumnSpan);
+
+                var stickyHeader = rowIndex < headerRowCount;
+                var stickyTestInformation = columnIndex == 0;
+                if (stickyHeader) { _stickyHeaders.Add(view); }
+                if (stickyTestInformation) { _stickyTestInformation.Add(view); }
+                view.ZIndex = stickyHeader ? (stickyTestInformation ? 5 : 4) : (stickyTestInformation ? 2 : 0);
                 Matrix.Children.Add(view);
                 columnIndex += cell.ColumnSpan;
 
@@ -78,7 +98,40 @@ public partial class AnalysisComparisonView : ContentView {
             }
         }
 
+        AddStickyBackgrounds(headerRowCount, Table.Rows.Count, Matrix.ColumnDefinitions.Count);
+        _stickyScroll.Attach(TableScroll, _stickyHeaders, _stickyTestInformation);
         if (Table.Validation != null) { BuildValidation(Table.Validation); }
+    }
+
+    private void AddStickyBackgrounds(int headerRowCount, int rowCount, int columnCount) {
+        if (rowCount == 0) { return; }
+
+        var columnBackground = CreateStickyBackground("#FFFFFF", "#1D1D1D", 1, rowCount, 1);
+        _stickyTestInformation.Insert(0, columnBackground);
+
+        var columnDivider = CreateStickyBackground("#B8B8B8", "#626262", 6, rowCount, 1);
+        columnDivider.WidthRequest = 2;
+        columnDivider.HorizontalOptions = LayoutOptions.End;
+        _stickyTestInformation.Add(columnDivider);
+
+        if (headerRowCount == 0) { return; }
+
+        var headerBackground = CreateStickyBackground("#F2F2F2", "#2B2B2B", 3, headerRowCount, columnCount);
+        _stickyHeaders.Insert(0, headerBackground);
+
+        var headerDivider = CreateStickyBackground("#B8B8B8", "#626262", 6, headerRowCount, columnCount);
+        headerDivider.HeightRequest = 2;
+        headerDivider.VerticalOptions = LayoutOptions.End;
+        _stickyHeaders.Add(headerDivider);
+    }
+
+    private BoxView CreateStickyBackground(string light, string dark, int zIndex, int rowSpan, int columnSpan) {
+        var background = new BoxView { InputTransparent = true, ZIndex = zIndex };
+        background.SetAppThemeColor(BoxView.ColorProperty, Color.FromArgb(light), Color.FromArgb(dark));
+        Grid.SetRowSpan((BindableObject)background, rowSpan);
+        Grid.SetColumnSpan((BindableObject)background, columnSpan);
+        Matrix.Children.Add(background);
+        return background;
     }
 
     private View CreateCell(AnalysisComparisonCell cell) {

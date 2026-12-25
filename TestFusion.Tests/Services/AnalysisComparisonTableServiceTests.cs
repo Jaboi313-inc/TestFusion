@@ -31,6 +31,20 @@ public class AnalysisComparisonTableServiceTests {
     }
 
     [Fact]
+    public void Create_ProvidesContiguousHeaderRowsAndSingleTestInformationColumn() {
+        var first = TestData.CreateResult("first");
+        var second = TestData.CreateResult("second");
+        second.CustomerName = "Other customer";
+        var model = AnalysisService.BuildGeneratedModel([new() { Data = first }, new() { Data = second }],
+            [first.Id, second.Id], new ApplicationSettings())!;
+        var table = CreateTable(model);
+
+        Assert.Equal(3, table.Rows.TakeWhile(row => row.Cells.All(cell => cell.Kind == AnalysisComparisonCellKind.Header)).Count());
+        Assert.All(table.Rows, row => Assert.Equal(1, row.Cells[0].ColumnSpan));
+        Assert.DoesNotContain(table.Rows.Skip(3).SelectMany(row => row.Cells), cell => cell.Kind == AnalysisComparisonCellKind.Header);
+    }
+
+    [Fact]
     public void Create_DistinguishesSkippedAndMissingResults() {
         var skipped = TestData.CreateResult("skipped");
         skipped.Tests[0].TestStatus = 1;
