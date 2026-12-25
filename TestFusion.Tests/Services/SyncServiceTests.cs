@@ -122,7 +122,104 @@ public class SyncServiceTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RunSync(cts.Token));
     }
 
-    private static ServiceProvider BuildProvider(FakePlaywright fakePlaywright)
+    [Fact]
+    public async Task RunSync_ConcurrentRequests_FetchEachReportOnlyOnce() {
+        var playwright = new BlockingPlaywright();
+        using var root = BuildProvider(playwright);
+        var firstService = CreateService(root);
+        var secondService = CreateService(root);
+        var first = firstService.RunSync();
+
+        Task<int>? second = null;
+        try {
+            await playwright.FetchStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            second = secondService.RunSync(automatic: true);
+            Assert.False(second.IsCompleted);
+            Assert.Equal(1, playwright.ListCalls);
+
+            playwright.ReleaseFetch.TrySetResult(true);
+            Assert.Equal(1, await first.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(0, await second.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(1, playwright.FetchCalls);
+
+            await using var scope = root.CreateAsyncScope();
+            Assert.Single(await scope.ServiceProvider.GetRequiredService<AppDbContext>().TestReports.ToListAsync());
+        } finally {
+            playwright.ReleaseFetch.TrySetResult(true);
+            await first.WaitAsync(TimeSpan.FromSeconds(5));
+            if (second != null) { await second.WaitAsync(TimeSpan.FromSeconds(5)); }
+        }
+    }
+
+    [Fact]
+    public async Task RunSync_CancelledWhileWaiting_ReleasesTheQueue() {
+        var playwright = new BlockingPlaywright();
+        using var root = BuildProvider(playwright);
+        var first = CreateService(root).RunSync();
+
+        try {
+            await playwright.FetchStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            using var cancellation = new CancellationTokenSource();
+            var second = CreateService(root).RunSync(cancellation.Token);
+            cancellation.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.False(first.IsCompleted);
+
+            playwright.ReleaseFetch.TrySetResult(true);
+            Assert.Equal(1, await first.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(0, await CreateService(root).RunSync().WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(1, playwright.FetchCalls);
+        } finally {
+            playwright.ReleaseFetch.TrySetResult(true);
+            await first.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
+    public async Task RunSync_AutomaticAndDisabled_DoesNotContactCarbonX() {
+        var playwright = new FakePlaywright { GetAllIdsException = new InvalidOperationException("CarbonX must not be contacted") };
+        using var root = BuildProvider(playwright);
+        var reader = new TestRuntimeSettingsReader {
+            Settings = new(new WorkerSettings { Enabled = false }, new DiagnosticsSettings())
+        };
+
+        Assert.Equal(0, await CreateService(root, reader).RunSync(automatic: true));
+        Assert.Empty(playwright.RequestedIds);
+    }
+
+    [Fact]
+    public async Task RunSync_DuplicateSourceIds_FetchesEachReportOnce() {
+        var playwright = new FakePlaywright { Ids = ["new", "new"] };
+        playwright.JsonById["new"] = TestData.CreateSourceJson("new");
+        using var root = BuildProvider(playwright);
+
+        Assert.Equal(1, await CreateService(root).RunSync());
+        Assert.Equal(new[] { "new" }, playwright.RequestedIds);
+    }
+
+    private sealed class BlockingPlaywright : IPlaywright {
+        private int _listCalls;
+        private int _fetchCalls;
+        public int ListCalls => Volatile.Read(ref _listCalls);
+        public int FetchCalls => Volatile.Read(ref _fetchCalls);
+        public TaskCompletionSource<bool> FetchStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<bool> ReleaseFetch { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<List<string>> GetAllIDs() {
+            Interlocked.Increment(ref _listCalls);
+            return Task.FromResult(new List<string> { "new" });
+        }
+
+        public async Task<string> GetDataForId(string id) {
+            Interlocked.Increment(ref _fetchCalls);
+            FetchStarted.TrySetResult(true);
+            await ReleaseFetch.Task;
+            return TestData.CreateSourceJson(id);
+        }
+    }
+
+    private static ServiceProvider BuildProvider(IPlaywright fakePlaywright)
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();

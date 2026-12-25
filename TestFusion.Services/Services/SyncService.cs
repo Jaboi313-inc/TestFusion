@@ -24,19 +24,28 @@ public class SyncService : ISyncService {
         var stopwatch = Stopwatch.StartNew();
 
         try {
-            _logger.LogInformation("Synchronization started");
-            using var scope = _scopeFactory.CreateScope();
+            await using var scope = _scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await using var lease = await SynchronizationLease.AcquireAsync(db, _logger, ct);
+
+            stopwatch.Restart();
+            _logger.LogInformation("Synchronization started");
             var playwright = scope.ServiceProvider.GetRequiredService<IPlaywright>();
 
             var workerSettings = (await _runtimeSettings.GetAsync(ct)).Worker;
+            if (automatic && !workerSettings.Enabled) {
+                _logger.LogInformation("Automatic synchronization skipped because it is disabled");
+                return 0;
+            }
+
             var maxReports = automatic ? workerSettings.AutomaticMaxReportsPerSync : workerSettings.ManualMaxReportsPerSync;
             if (maxReports < 0) { throw new InvalidOperationException("The synchronization report limit cannot be negative."); }
 
             var allIds = await playwright.GetAllIDs();
+            lease.EnsureHeld();
             var existingIds = await db.TestReports.Select(x => x.Id).ToListAsync(ct);
             var existingIdSet = existingIds.ToHashSet();
-            var newIds = allIds.Where(id => !existingIdSet.Contains(id)).ToList();
+            var newIds = allIds.Distinct(StringComparer.Ordinal).Where(id => !existingIdSet.Contains(id)).ToList();
             var limitedIds = maxReports == 0 ? newIds : newIds.Take(maxReports).ToList();
 
             _logger.LogInformation("Synchronization found {SourceCount} reports at the source, {ExistingCount} already stored and {NewCount} new reports", allIds.Count, existingIds.Count, newIds.Count);
@@ -63,6 +72,7 @@ public class SyncService : ISyncService {
                 }
             }
 
+            lease.EnsureHeld();
             db.TestReports.AddRange(testReports);
             await db.SaveChangesAsync(ct);
             stopwatch.Stop();
