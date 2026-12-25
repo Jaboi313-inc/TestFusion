@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 using TestFusion.Core.Interfaces;
 using TestFusion.Services.Models;
 
-public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright
+public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright, IAsyncDisposable
 {
     private readonly ILogger<PlaywrightService> _logger;
     private readonly SiteSettings _siteSettings;

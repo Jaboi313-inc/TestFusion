@@ -1225,7 +1225,7 @@
     <value>Automatische synchronisatie</value>
   </data>
   <data name="SettingsAutomaticSynchronizationDescription" xml:space="preserve">
-    <value>De Worker moet afzonderlijk worden gestart.</value>
+    <value>Automatische synchronisatie wordt uitgevoerd door de afzonderlijke Worker.</value>
   </data>
   <data name="SettingsWorkerEnabled" xml:space="preserve">
     <value>Automatische synchronisatie inschakelen</value>

@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TestFusion.Services\TestFusion.Services.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />

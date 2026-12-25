@@ -60,6 +60,55 @@ dotnet run
 
 Run the Web and Worker commands from their respective project folders so they use the same parent folder for encryption keys and logs, while keeping their browser sessions separate. Stop either process with Ctrl+C.
 
+### Worker as a Windows Service (optional)
+
+For continuous automatic synchronization, install the Worker as a Windows Service instead of running `dotnet run`. The service starts automatically after Windows starts and runs without the Web or Desktop application being open.
+
+Complete the database setup and save your CarbonX credentials first. Microsoft Edge must be installed for the machine, not just for your Windows user. The service is published with its own .NET runtime. The SDK is required only when publishing from source.
+
+Stop any console Worker, open PowerShell **as administrator** in the solution root and run:
+
+```powershell
+.\TestFusion.Worker\Manage-WindowsService.ps1
+```
+
+Enter the same PostgreSQL connection string used by Web and Desktop when prompted. The script publishes the Worker into `%ProgramFiles%\TestFusion\Worker`, registers the `TestFusionWorker` service under the Local Service account, grants its service identity access to the shared keys and logs, and starts it. Its connection string is stored in the access-restricted `appsettings.Production.json` in the installation directory, outside the repository. This file is not an encrypted vault.
+
+For development from source, the default keys and logs directories are the `DataProtectionKeys` and `logs` directories in the solution root. Keep the checkout and those directories available to the service. When using different shared locations, supply their absolute paths with `-DataProtectionKeysPath` and `-LogDirectory` during the initial installation. The service has its own browser session under `%ProgramData%\TestFusion\Worker\playwright-session`.
+
+Manage the service from an elevated PowerShell window:
+
+```powershell
+Get-Service TestFusionWorker
+Stop-Service TestFusionWorker
+Start-Service TestFusionWorker
+Restart-Service TestFusionWorker
+```
+
+To update the service after changing the source code, run:
+
+```powershell
+.\TestFusion.Worker\Manage-WindowsService.ps1 -Action Update
+```
+
+The existing service configuration and data are preserved. To remove the service registration:
+
+```powershell
+.\TestFusion.Worker\Manage-WindowsService.ps1 -Action Uninstall
+```
+
+Uninstalling retains the installed files (including the connection string), browser session, database, keys and logs. Remove the installation and service browser directories manually if they are no longer needed. Back up the shared data before deleting anything.
+
+For a future desktop installer, publish the Worker as a self-contained executable and include the complete publish directory (including Playwright files) in the installer. The script can register those files without an SDK or user input:
+
+```powershell
+.\Manage-WindowsService.ps1 -PublishedDirectory "C:\Path\To\PublishedWorker" -ConfigurationFile "C:\Path\To\PrivateConfig.json" -NoStart
+```
+
+The installer must generate the private configuration file with `ConnectionStrings:PostGresConnection`, `StorageSettings:DataProtectionKeysPath` and `StorageSettings:LogDirectory`. It must securely provision the same database configuration and shared storage access for the desktop application, remove its temporary configuration file, and start the service after the database and application are ready. Updating an installed service from published files uses `-Action Update -PublishedDirectory ...` without a new configuration file. This is the service installation mechanism, not a finished desktop installer.
+
+The **Enable automatic synchronization** setting still controls whether the running service fetches reports. Disabling it pauses fetching without stopping the service. Manual refresh remains available. Run only one Worker instance; do not start a console Worker while the Windows Service is running.
+
 ### Desktop application (under development)
 
 Install the .NET MAUI development workload using Visual Studio Installer or run the workload installation command below. To build the complete solution, use:
