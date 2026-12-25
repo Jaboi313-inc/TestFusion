@@ -139,6 +139,8 @@ public sealed class AnalysisViewModel : ViewModelBase {
     public bool CanExportPdf => CanEditPdfOptions && SelectedPdfLayout != null && PdfTests.Any(row => row.IsSelected);
     public bool ShowPdfSelectionWarning => CanEditPdfOptions && !PdfTests.Any(row => row.IsSelected);
 
+    internal IReadOnlyList<string> SelectedIds => _selectedIds;
+
     public void SetSelection(IEnumerable<string> selectedIds) {
         _selectedIds = selectedIds.Distinct(StringComparer.Ordinal).ToList();
         _loadVersion++;

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TestFusion.Maui.Controls.TopNavigationView"
              BackgroundColor="{AppThemeBinding Light={StaticResource NavigationBackground}, Dark={StaticResource NavigationBackgroundDark}}">
-    <Grid Padding="20,8" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+    <Grid Padding="20,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
         <Button x:Name="AppNameButton"
                 Style="{StaticResource TopNavigationButton}"
                 Clicked="OnAppNameClicked"
@@ -19,6 +19,10 @@
                 FontSize="16"
                 Padding="14,8"
                 HorizontalOptions="End"
+                VerticalOptions="Center" />
+        <Picker x:Name="LanguagePicker"
+                Grid.Column="2"
+                WidthRequest="86"
                 VerticalOptions="Center" />
     </Grid>
 </ContentView>

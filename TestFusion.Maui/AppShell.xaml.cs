@@ -1,4 +1,8 @@
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using TestFusion.Core;
+using TestFusion.Maui.Configuration;
+using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Views;
 
 namespace TestFusion.Maui;
@@ -9,16 +13,120 @@ public partial class AppShell : Shell {
     private const string AnalysisRoute = "analysis";
     private const string DebugRoute = "debug";
     private readonly ILogger<AppShell> _logger;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly SemaphoreSlim _navigationGate = new(1, 1);
 
-    public AppShell(ILogger<AppShell> logger) {
-        _logger = logger;
-        InitializeComponent();
-
+    static AppShell() {
         Routing.RegisterRoute(SettingsRoute, typeof(SettingsPage));
         Routing.RegisterRoute(AnalysisRoute, typeof(AnalysisPage));
         Routing.RegisterRoute(DebugRoute, typeof(DebugPage));
     }
+
+    public AppShell(ILogger<AppShell> logger, IStringLocalizer<SharedResource> localizer) {
+        _logger = logger;
+        _localizer = localizer;
+        InitializeComponent();
+    }
+
+    internal async Task ChangeLanguageAsync(string culture) {
+        if (!DesktopLanguage.IsSupported(culture) || DesktopLanguage.Current == culture) { return; }
+
+        await NavigateSafelyAsync(async () => {
+            if (Window is not { } window || window.Page != this || Application.Current is not App app) { return; }
+
+            var page = Navigation.ModalStack.LastOrDefault() ?? CurrentPage;
+            if (page == null) { return; }
+
+            var pages = Navigation.NavigationStack.Append(CurrentPage).Concat(Navigation.ModalStack).Append(page).OfType<Page>().Distinct().ToArray();
+            if (pages.Any(IsBusy)) {
+                await page.DisplayAlertAsync(_localizer["DesktopLanguage"], _localizer["DesktopLanguageBusy"], _localizer["ButtonCancel"]);
+                return;
+            }
+
+            var hasWork = pages.Any(item => item is not HomePage || item.BindingContext is HomeViewModel { HasWorkingState: true });
+            if (hasWork && !await page.DisplayAlertAsync(_localizer["DesktopLanguage"], _localizer["DesktopLanguageReloadConfirm"], _localizer["DesktopLanguageChange"], _localizer["ButtonCancel"])) { return; }
+
+            if (pages.Any(IsBusy)) { return; }
+
+            var navigation = CaptureLanguageNavigation(pages);
+            try {
+                await CloseDebugIfOpenAsync();
+                var shell = app.ChangeLanguage(window, culture);
+                await shell.RestoreLanguageNavigationAsync(navigation);
+            } catch (Exception exception) {
+                _logger.LogError(exception, "Failed to change the desktop language");
+                var currentShell = window.Page as AppShell ?? this;
+                var currentPage = currentShell.Navigation.ModalStack.LastOrDefault() ?? currentShell.CurrentPage ?? page;
+                await currentPage.DisplayAlertAsync(_localizer["DesktopLanguage"], _localizer["DesktopLanguageFailed"], _localizer["ButtonCancel"]);
+            }
+        });
+    }
+
+    private static IReadOnlyList<LanguageNavigationEntry> CaptureLanguageNavigation(IEnumerable<Page> pages) {
+        var entries = new List<LanguageNavigationEntry>();
+        foreach (var page in pages) {
+            switch (page) {
+                case AnalysisPage analysis when analysis.BindingContext is AnalysisViewModel model:
+                    entries.Add(new(AnalysisRoute, model.SelectedIds.ToList()));
+                    break;
+                case SettingsPage:
+                    entries.Add(new(SettingsRoute));
+                    break;
+                case DebugPage:
+                    entries.Add(new(DebugRoute));
+                    break;
+            }
+        }
+        return entries;
+    }
+
+    private Task RestoreLanguageNavigationAsync(IReadOnlyList<LanguageNavigationEntry> entries) {
+        if (entries.Count == 0) { return Task.CompletedTask; }
+
+        return NavigateAsync(async () => {
+            await WaitForShellLoadedAsync();
+            DesktopLanguage.Apply(DesktopLanguage.Current);
+
+            foreach (var entry in entries) {
+                if (entry.SelectedIds != null) {
+                    await GoToAsync(entry.Route, false, new ShellNavigationQueryParameters { ["SelectedIds"] = entry.SelectedIds });
+                } else {
+                    await GoToAsync(entry.Route, false);
+                }
+            }
+        });
+    }
+
+    private async Task WaitForShellLoadedAsync() {
+        var rootPage = CurrentPage;
+        if (IsLoaded || rootPage?.IsLoaded == true) { return; }
+
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnLoaded(object? sender, EventArgs e) => ready.TrySetResult();
+
+        Loaded += OnLoaded;
+        if (rootPage != null) { rootPage.Loaded += OnLoaded; }
+
+        try {
+            if (IsLoaded || rootPage?.IsLoaded == true) { return; }
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        } finally {
+            Loaded -= OnLoaded;
+            if (rootPage != null) { rootPage.Loaded -= OnLoaded; }
+        }
+    }
+
+    private sealed record LanguageNavigationEntry(string Route, List<string>? SelectedIds = null);
+
+    private static bool IsBusy(Page page) => page switch {
+        SettingsPage settings => settings.IsProcessing,
+        DebugPage debug => debug.IsProcessing,
+        _ => page.BindingContext switch {
+            HomeViewModel home => home.IsBusy,
+            AnalysisViewModel analysis => analysis.IsBusy || analysis.IsExporting,
+            _ => false
+        }
+    };
 
     internal Task OnAppNameClickedAsync() {
         return NavigateSafelyAsync(async () => {

@@ -1,7 +1,7 @@
-using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TestFusion.Services.Services;
+using TestFusion.Maui.Configuration;
 
 namespace TestFusion.Maui;
 
@@ -9,10 +9,10 @@ public partial class App : Application {
     private readonly IServiceProvider _services;
 
     public App(IServiceProvider services) {
-        ConfigureCulture();
+        _services = services;
+        DesktopLanguage.Initialize(services.GetRequiredService<ILogger<App>>());
         InitializeComponent();
         UserAppTheme = AppTheme.Light;
-        _services = services;
     }
 
     protected override Window CreateWindow(IActivationState? activationState) {
@@ -35,12 +35,21 @@ public partial class App : Application {
         return window;
     }
 
-    private static void ConfigureCulture() {
-        var culture = CultureInfo.GetCultureInfo(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "nl" ? "nl-NL" : "en-US");
+    internal AppShell ChangeLanguage(Window window, string culture) {
+        var previous = DesktopLanguage.Current;
+        if (previous == culture && window.Page is AppShell current) { return current; }
 
-        CultureInfo.DefaultThreadCurrentCulture = culture;
-        CultureInfo.DefaultThreadCurrentUICulture = culture;
-        CultureInfo.CurrentCulture = culture;
-        CultureInfo.CurrentUICulture = culture;
+        try {
+            DesktopLanguage.Apply(culture);
+            var shell = _services.GetRequiredService<AppShell>();
+            DesktopLanguage.Save(culture);
+            window.Page = shell;
+            return shell;
+        } catch {
+            DesktopLanguage.Apply(previous);
+            try { DesktopLanguage.Save(previous); }
+            catch (Exception exception) { _services.GetRequiredService<ILogger<App>>().LogWarning(exception, "Could not restore the previous desktop language preference"); }
+            throw;
+        }
     }
 }

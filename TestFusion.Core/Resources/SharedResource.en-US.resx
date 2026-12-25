@@ -1335,4 +1335,19 @@
   <data name="DebugExportFailed" xml:space="preserve">
     <value>The file could not be exported.</value>
   </data>
+  <data name="DesktopLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="DesktopLanguageChange" xml:space="preserve">
+    <value>Change language</value>
+  </data>
+  <data name="DesktopLanguageBusy" xml:space="preserve">
+    <value>Wait for the current operation to finish before changing the language.</value>
+  </data>
+  <data name="DesktopLanguageReloadConfirm" xml:space="preserve">
+    <value>Changing the language reloads the current page. Unsaved changes, filters and temporary selections may be lost. Continue?</value>
+  </data>
+  <data name="DesktopLanguageFailed" xml:space="preserve">
+    <value>The language could not be changed.</value>
+  </data>
 </root>

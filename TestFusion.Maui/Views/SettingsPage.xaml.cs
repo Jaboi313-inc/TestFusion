@@ -26,6 +26,8 @@ public partial class SettingsPage : ContentPage {
     private bool? _compactLayout;
     private Button? _activeNavigationButton;
 
+    internal bool IsProcessing => _viewModel.IsBusy;
+
     public SettingsPage(SettingsEditorViewModel viewModel, IStringLocalizer<SharedResource> localizer) {
         _viewModel = viewModel;
         _localizer = localizer;

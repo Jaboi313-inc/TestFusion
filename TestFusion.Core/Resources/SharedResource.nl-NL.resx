@@ -1335,4 +1335,19 @@
   <data name="DebugExportFailed" xml:space="preserve">
     <value>Het bestand kon niet worden geëxporteerd.</value>
   </data>
+  <data name="DesktopLanguage" xml:space="preserve">
+    <value>Taal</value>
+  </data>
+  <data name="DesktopLanguageChange" xml:space="preserve">
+    <value>Taal wijzigen</value>
+  </data>
+  <data name="DesktopLanguageBusy" xml:space="preserve">
+    <value>Wacht tot de huidige bewerking is voltooid voordat je de taal wijzigt.</value>
+  </data>
+  <data name="DesktopLanguageReloadConfirm" xml:space="preserve">
+    <value>Bij het wijzigen van de taal wordt de huidige pagina opnieuw geladen. Niet-opgeslagen wijzigingen, filters en tijdelijke selecties kunnen verloren gaan. Doorgaan?</value>
+  </data>
+  <data name="DesktopLanguageFailed" xml:space="preserve">
+    <value>De taal kon niet worden gewijzigd.</value>
+  </data>
 </root>

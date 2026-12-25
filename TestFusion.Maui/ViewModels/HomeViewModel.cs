@@ -121,6 +121,7 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     public bool IsNotBusy => !IsBusy;
+    internal bool HasWorkingState => _selectedIds.Count > 0 || _sortColumn != null || _appliedFilter.HasActiveFilters || Filter.ToFilter().HasActiveFilters || FiltersVisible;
 
     public bool HasLoaded {
         get => _hasLoaded;

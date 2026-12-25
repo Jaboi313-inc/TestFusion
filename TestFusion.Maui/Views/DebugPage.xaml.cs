@@ -29,6 +29,8 @@ public partial class DebugPage : ContentPage {
     private static readonly Color Error = Color.FromArgb("#B42318");
     private static readonly Color Warning = Color.FromArgb("#8A5800");
 
+    internal bool IsProcessing => _busy;
+
     public DebugPage(IStringLocalizer<SharedResource> localizer, IServiceScopeFactory scopeFactory, ILogger<DebugPage> logger, IConfiguration configuration) {
         _localizer = localizer;
         _scopeFactory = scopeFactory;
