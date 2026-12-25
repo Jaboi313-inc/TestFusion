@@ -86,7 +86,7 @@ function Get-DirectoryPath {
 function Initialize-SharedConfiguration {
     param([string]$SourcePath, [string]$UserSid)
 
-    $source = Get-Content -LiteralPath $SourcePath -Raw | ConvertFrom-Json
+    $source = Get-Content -LiteralPath $SourcePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $connection = $source.ConnectionStrings.PostGresConnection
     if ([string]::IsNullOrWhiteSpace($connection)) { throw 'The connection string cannot be empty.' }
 
@@ -95,10 +95,21 @@ function Initialize-SharedConfiguration {
     $configuration = @{
         ConnectionStrings = @{ PostGresConnection = $connection }
         StorageSettings = @{ DataProtectionKeysPath = $keys; LogDirectory = $logs }
-    } | ConvertTo-Json -Depth 4
+    }
+    if ($source.InstallationSettings.DatabaseServiceName) {
+        if ($source.InstallationSettings.DatabaseServiceName -ne 'TestFusionPostgreSQL') {
+            throw 'Unexpected managed database service name.'
+        }
+        $configuration['InstallationSettings'] = @{ DatabaseServiceName = 'TestFusionPostgreSQL' }
+    }
+    $configurationJson = $configuration | ConvertTo-Json -Depth 4
 
     New-Item -ItemType Directory -Path $sharedConfigDirectory -Force | Out-Null
     Set-PrivateAccess $sharedConfigDirectory -ReadUserSid $UserSid
+    if ($configuration.InstallationSettings.DatabaseServiceName -eq 'TestFusionPostgreSQL') {
+        $databaseServiceSid = ([System.Security.Principal.NTAccount]::new('NT SERVICE', 'TestFusionPostgreSQL')).Translate([System.Security.Principal.SecurityIdentifier]).Value
+        Invoke-CheckedCommand 'icacls.exe' @($sharedConfigDirectory, '/grant:r', ('*{0}:RX' -f $databaseServiceSid))
+    }
 
     foreach ($directory in @($keys, $logs)) {
         New-Item -ItemType Directory -Path $directory -Force | Out-Null
@@ -107,7 +118,7 @@ function Initialize-SharedConfiguration {
 
     New-Item -ItemType File -Path $sharedConfigPath | Out-Null
     Set-PrivateAccess $sharedConfigPath -ReadUserSid $UserSid
-    [System.IO.File]::WriteAllText($sharedConfigPath, $configuration, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($sharedConfigPath, $configurationJson, [System.Text.UTF8Encoding]::new($false))
 }
 
 $existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
@@ -200,7 +211,7 @@ try {
         $pointer = [IntPtr]::Zero
         try {
             if ($ConfigurationFile) {
-                $provided = Get-Content -LiteralPath $ConfigurationFile -Raw | ConvertFrom-Json
+                $provided = Get-Content -LiteralPath $ConfigurationFile -Raw -Encoding UTF8 | ConvertFrom-Json
                 $keys = Get-DirectoryPath $provided.StorageSettings.DataProtectionKeysPath
                 $logs = Get-DirectoryPath $provided.StorageSettings.LogDirectory
                 $connection = $provided.ConnectionStrings.PostGresConnection
@@ -231,10 +242,10 @@ try {
         }
     }
 
-    $configuration = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+    $configuration = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $usesSharedConfiguration = $configuration.InstallationSettings.UseSharedConfiguration -eq $true
     $storageConfiguration = if ($usesSharedConfiguration) {
-        Get-Content -LiteralPath $sharedConfigPath -Raw | ConvertFrom-Json
+        Get-Content -LiteralPath $sharedConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
     } else { $configuration }
     $keys = Get-DirectoryPath $storageConfiguration.StorageSettings.DataProtectionKeysPath
     $logs = Get-DirectoryPath $storageConfiguration.StorageSettings.LogDirectory
@@ -299,6 +310,13 @@ try {
     Set-PrivateAccess $session $serviceSid -Writable
 
     Invoke-CheckedCommand 'sc.exe' @('description', $serviceName, 'Automatically synchronizes CarbonX reports for TestFusion.')
+    if ($usesSharedConfiguration -and $storageConfiguration.InstallationSettings.DatabaseServiceName) {
+        if ($storageConfiguration.InstallationSettings.DatabaseServiceName -ne 'TestFusionPostgreSQL' -or
+            -not (Get-Service -Name 'TestFusionPostgreSQL' -ErrorAction SilentlyContinue)) {
+            throw 'The managed TestFusion database service is not available.'
+        }
+        Invoke-CheckedCommand 'sc.exe' @('config', $serviceName, 'depend=', 'TestFusionPostgreSQL')
+    }
     Invoke-CheckedCommand 'sc.exe' @('config', $serviceName, 'start=', 'delayed-auto')
     if (-not $NoStart) { Start-Service -Name $serviceName }
 

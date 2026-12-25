@@ -107,7 +107,7 @@ For a future standalone desktop installer, publish the Worker as a self-containe
 
 These parameters are supplied by the installer, not the end user. The private input JSON must contain `ConnectionStrings:PostGresConnection`. The user SID must identify the intended desktop user, including when setup runs under a different elevated account. Setup creates the persistent file `%ProgramData%\TestFusion\installation.json` and the shared `DataProtectionKeys` and `logs` subdirectories there. The desktop user and the Worker service get read access to the configuration and access to their shared storage. The Worker retains its separate browser session.
 
-The shared configuration contains the database connection string and storage paths; it is protected by Windows file permissions, not encrypted. Setup must protect and remove its temporary input file, provision the database, and start the service after the application is ready. To reuse an already provisioned shared configuration for a new service installation, omit `-ConfigurationFile` and `-DesktopUserSid`. Updates use `-Action Update -PublishedDirectory ...` without replacing the configuration. Development installations without `-UseSharedConfiguration` continue using their existing private configuration. This is the installation mechanism, not a finished desktop installer.
+The shared configuration contains the database connection string and storage paths; it is protected by Windows file permissions, not encrypted. Setup must protect and remove its temporary input file, provision the database using the managed database steps below (or an existing database), and start the service after the application is ready. To reuse an already provisioned shared configuration for a new service installation, omit `-ConfigurationFile` and `-DesktopUserSid`. Updates use `-Action Update -PublishedDirectory ...` without replacing the configuration. Development installations without `-UseSharedConfiguration` continue using their existing private configuration. This is the installation mechanism, not a finished desktop installer.
 
 The **Enable automatic synchronization** setting still controls whether the running service fetches reports. Disabling it pauses fetching without stopping the service. Manual refresh remains available. Run only one Worker instance; do not start a console Worker while the Windows Service is running.
 
@@ -125,6 +125,40 @@ Open `TestFusion.slnx` in Visual Studio, set `TestFusion.Maui` as the startup pr
 The desktop application uses the shared Core, Data and Services projects and does not require the web application to be running. Report, analysis, settings and debug pages are not implemented yet.
 
 ## Database setup
+
+### Managed database (installer preparation)
+
+The future Windows desktop installer will ship the official PostgreSQL Windows binary distribution, a self-contained EF Core migration bundle and the application files. The managed database uses its own `TestFusionPostgreSQL` Windows Service, a separate local port (starting at 55432), SCRAM password authentication and the `%ProgramData%\TestFusion\PostgreSQL` directory. It does not modify existing PostgreSQL installations.
+
+For release development, download the supported Windows binary ZIP from the [PostgreSQL download page](https://www.postgresql.org/download/windows/) and verify its integrity before bundling it. Extract the complete distribution, including `bin`, `lib` and `share`. The final installer must include any required native runtime prerequisites for that distribution.
+
+Build the migration bundle on the development machine with the existing .NET SDK and EF CLI:
+
+```powershell
+.\TestFusion.Setup\Build-DatabaseBundle.ps1
+```
+
+The installer must close the desktop application and stop the Worker before making database changes. From an elevated PowerShell process, it can then use:
+
+```powershell
+$privateDatabaseConfig = & .\TestFusion.Setup\Initialize-Database.ps1 `
+    -PostgresDirectory $postgresPayload `
+    -MigrationBundle ".\TestFusion.Setup\publish\TestFusion.DatabaseMigrations.exe"
+
+.\TestFusion.Worker\Manage-WindowsService.ps1 `
+    -PublishedDirectory $publishedWorker `
+    -UseSharedConfiguration `
+    -ConfigurationFile $privateDatabaseConfig `
+    -DesktopUserSid $desktopUserSid `
+    -NoStart
+```
+
+The installer supplies the PostgreSQL and Worker payload paths and the intended desktop user's SID. The database script creates the database service, generates separate administrator and application credentials, creates the application database, verifies its identity and applies existing migrations. It returns the path of a protected temporary input file for Worker registration. The installer removes that file after the shared configuration is created and starts the Worker when setup is complete. The Worker service then depends on the local database service.
+
+A repeated database initialization uses the existing database and credentials, retains the installed PostgreSQL binaries and saves a backup under `%ProgramData%\TestFusion\PostgreSQL\setup\backups` before applying migrations. Do not pass a new private configuration file when updating an existing Worker. The setup state and backups remain administrator-only and should be retained; they contain credentials or database contents. They are protected by Windows permissions, not encrypted. PostgreSQL binary upgrades, restoring backups, removing the database service and the final graphical installer are separate deployment steps.
+
+### Manual database setup (development)
+
 
 1. Install and start PostgreSQL.
 2. Create an empty database named `testfusion` and a database user with permission to create and modify tables in it.
