@@ -136,8 +136,10 @@ public partial class SettingsPage : ContentPage {
     private void BuildOverview(SettingsViewModel model) {
         AddHeading(OverviewSection, "SettingsInjectorOverview", _localizer["SettingsInjectorOverviewDescription"], 21);
         AddNavigation("SettingsInjectorOverview", OverviewSection);
-        AddHeading(OverviewSection, "SettingsInjectorColumns", _localizer["SettingsInjectorColumnsDescription"], 16);
         var overview = model.InjectorOverview;
+        AddPicker(OverviewSection, "SettingsInjectorActionMode", Enum.GetValues<InjectorActionMode>(), overview.ActionMode,
+            mode => $"InjectorActionMode{mode}", mode => overview.ActionMode = mode, "SettingsInjectorActionModeDescription", width: 340);
+        AddHeading(OverviewSection, "SettingsInjectorColumns", _localizer["SettingsInjectorColumnsDescription"], 16);
         VerticalStackLayout[] columns = [new() { Spacing = 6 }, new() { Spacing = 6 }];
         OverviewSection.Children.Add(new AdaptiveColumns(200, 2, 220, columns) { ColumnSpacing = 20 });
 
@@ -400,7 +402,9 @@ public partial class SettingsPage : ContentPage {
             Edited();
         };
         field.Children.Add(picker);
-        field.Children.Add(DescriptionLabel(Sentence(descriptionKey)));
+        var description = _localizer[descriptionKey].Value;
+        var dot = _localizer["SymbolDot"].Value;
+        field.Children.Add(DescriptionLabel(description.EndsWith(dot, StringComparison.Ordinal) ? description : description + dot));
         parent.Children.Add(field);
     }
 

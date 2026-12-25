@@ -6,6 +6,8 @@ public sealed record ReportLimitOption(int Value, string Label);
 
 public sealed record InjectorTableColumn(string Key, string Header);
 
+public sealed record SelectedInjectorItem(string Label, string RemoveLabel, string RemoveSymbol, Command RemoveCommand);
+
 public sealed class InjectorTableRow : ViewModelBase {
     private readonly Action<InjectorTableRow, bool> _requestSelection;
     private bool _isSelected;

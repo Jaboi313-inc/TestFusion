@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Storage;
 using TestFusion.Core;
 using TestFusion.Core.Helpers;
+using TestFusion.Core.Enums;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Services.Services;
@@ -22,6 +23,8 @@ public sealed class HomeViewModel : ViewModelBase {
     private readonly HashSet<string> _selectedIds = new(StringComparer.Ordinal);
     private int _samePartNumberGapMinutes = TestSelectionWindow.DefaultMinutes;
     private IReadOnlyList<InjectorOverviewColumn> _visibleColumns = [];
+    private InjectorActionMode _actionMode = InjectorActionMode.Disabled;
+    private IReadOnlyList<SelectedInjectorItem> _selectedInjectors = [];
     private string? _sortColumn;
     private bool _sortDescending;
     private int? _savedLimit;
@@ -80,6 +83,20 @@ public sealed class HomeViewModel : ViewModelBase {
     public string DateSectionText => _localizer["FilterSectionDate"];
     public string EmptyText => _localizer["TestNoResults"];
     public string LoadingText => _localizer["Loading"];
+    public string SelectionText => $"{_localizer["InjectorSelectionTitle"]} ({SelectedCount})";
+    public string DragHandleText => _localizer["SymbolDragHandle"];
+    public string DragHint => _localizer["InjectorDragHint"];
+    public string ResetPositionText => _localizer["InjectorResetPosition"];
+    public int SelectedCount => _selectedIds.Count;
+    public bool ShowStickySelectionCount => ActionMode == InjectorActionMode.StickyTop && SelectedCount > 0;
+    public IReadOnlyList<SelectedInjectorItem> SelectedInjectors => _selectedInjectors;
+
+    public InjectorActionMode ActionMode {
+        get => _actionMode;
+        private set {
+            if (SetProperty(ref _actionMode, value)) { OnPropertyChanged(nameof(ShowStickySelectionCount)); }
+        }
+    }
 
     public ReportFilterInput Filter {
         get => _filter;
@@ -251,6 +268,7 @@ public sealed class HomeViewModel : ViewModelBase {
             _selectedIds.IntersectWith(_reports.Select(report => report.Id));
             _samePartNumberGapMinutes = result.SamePartNumberGroupGapMinutes;
             _visibleColumns = result.InjectorOverview.GetVisibleColumns();
+            ActionMode = result.InjectorOverview.ActionMode;
             _currentLimit = result.SelectedLimit;
 
             if (_sortColumn != null && !_visibleColumns.Any(column => column.Key == _sortColumn)) {
@@ -381,8 +399,27 @@ public sealed class HomeViewModel : ViewModelBase {
                 isFirst ? selectAllText : string.Empty, isFirst ? selectTimeText : string.Empty);
         }
 
+        _selectedInjectors = ActionMode == InjectorActionMode.SelectionSidebar ? BuildSelectedInjectors() : [];
+        OnPropertyChanged(nameof(SelectedInjectors));
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(ShowStickySelectionCount));
         OnPropertyChanged(nameof(CanClearSelection));
         OnPropertyChanged(nameof(CanGenerateAnalysis));
+    }
+
+    private IReadOnlyList<SelectedInjectorItem> BuildSelectedInjectors() {
+        var identifiers = _visibleColumns.Select((column, index) => (column.Key, Index: index))
+            .Where(column => column.Key is "partnumber" or "serialnumber" or "datetime" or "brand" or "type")
+            .Select(column => column.Index).ToArray();
+        return Rows.Where(row => _selectedIds.Contains(row.Report.Id)).Select((row, index) => {
+            var values = (identifiers.Length > 0 ? identifiers.Select(i => row.Cells[i]) : row.Cells)
+                .Select(value => value.Trim()).Where(value => value.Length > 0);
+            var label = string.Join(" · ", values);
+            label = $"{index + 1}. {(label.Length == 0 ? row.Report.Id : label)}";
+            return new SelectedInjectorItem(label, $"{_localizer["InjectorRemoveSelection"]}: {label}", _localizer["SymbolCross"],
+                new Command(() => ChangeSelection(row, false)));
+        }).ToList();
     }
 
     private async Task GenerateAnalysisAsync() {

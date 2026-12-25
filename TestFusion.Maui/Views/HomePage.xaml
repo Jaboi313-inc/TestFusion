@@ -33,6 +33,9 @@
                     IsEnabled="{Binding IsNotBusy}"
                     Margin="0,0,12,4" />
 
+            <Label Text="{Binding SelectionText}" IsVisible="{Binding ShowStickySelectionCount}"
+                   VerticalOptions="Center" FontAttributes="Bold" Margin="0,0,8,4" />
+
             <HorizontalStackLayout Spacing="8" Margin="0,0,0,4">
                 <Button Text="{Binding ClearSelectionText}"
                         Command="{Binding ClearSelectionCommand}"
@@ -145,7 +148,7 @@
                    LineBreakMode="WordWrap" />
         </VerticalStackLayout>
 
-        <Grid Grid.Row="3">
+        <Grid x:Name="TableArea" Grid.Row="3">
             <controls:InjectorTableView x:Name="InjectorTable" Columns="{Binding Columns}"
                                         Rows="{Binding Rows}"
                                         SortCommand="{Binding SortCommand}"
@@ -156,6 +159,7 @@
                                         IsVisible="{Binding HasLoaded}"
                                         IsEnabled="{Binding IsNotBusy}" />
 
+            <controls:InjectorSelectionActionsView x:Name="SelectionActions" IsVisible="False" ZIndex="1" />
             <controls:SkeletonView Kind="Reports" ColumnCount="{Binding Columns.Count}"
                                    IsVisible="{Binding IsBusy}" ZIndex="2"
                                    SemanticProperties.Description="{Binding LoadingText}" />

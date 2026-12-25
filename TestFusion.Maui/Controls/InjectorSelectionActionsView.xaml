@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:TestFusion.Maui.ViewModels"
+             x:Class="TestFusion.Maui.Controls.InjectorSelectionActionsView"
+             x:DataType="viewModels:HomeViewModel"
+             HorizontalOptions="End" VerticalOptions="End">
+    <Border Padding="12" StrokeShape="RoundRectangle 8"
+            BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}"
+            Stroke="{AppThemeBinding Light={StaticResource SurfaceBorder}, Dark={StaticResource SurfaceBorderDark}}">
+        <Border.Shadow>
+            <Shadow Brush="Black" Offset="0,3" Radius="10" Opacity="0.18" />
+        </Border.Shadow>
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Label Text="{Binding SelectionText}" FontAttributes="Bold" VerticalOptions="Center" />
+                <Label x:Name="DragHandle" Grid.Column="1" Text="{Binding DragHandleText}" IsVisible="False"
+                       WidthRequest="32" MinimumHeightRequest="34" FontSize="21"
+                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                       BackgroundColor="{AppThemeBinding Light={StaticResource NavigationBackground}, Dark={StaticResource NavigationBackgroundDark}}"
+                       ToolTipProperties.Text="{Binding DragHint}" SemanticProperties.Description="{Binding DragHint}" />
+                <Button x:Name="ResetPosition" Grid.Column="2" Text="{Binding ResetPositionText}"
+                        IsVisible="False" Padding="8,4" Clicked="OnResetPosition" />
+            </Grid>
+
+            <CollectionView x:Name="SelectedList" Grid.Row="1" ItemsSource="{Binding SelectedInjectors}"
+                            SelectionMode="None" ItemSizingStrategy="MeasureFirstItem"
+                            HeightRequest="80" IsVisible="False">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:SelectedInjectorItem">
+                        <Grid RowDefinitions="Auto,1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Label Text="{Binding Label}" ToolTipProperties.Text="{Binding Label}"
+                                   VerticalOptions="Center" LineBreakMode="TailTruncation"
+                                   MaxLines="1" Margin="2,6" />
+                            <Button Grid.Column="1" Text="{Binding RemoveSymbol}" Command="{Binding RemoveCommand}"
+                                    ToolTipProperties.Text="{Binding RemoveLabel}" SemanticProperties.Description="{Binding RemoveLabel}"
+                                    WidthRequest="36" HeightRequest="32" Padding="0" Margin="2" />
+                            <BoxView Grid.Row="1" Grid.ColumnSpan="2" HeightRequest="1"
+                                     Color="{AppThemeBinding Light={StaticResource SurfaceBorder}, Dark={StaticResource SurfaceBorderDark}}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <FlexLayout Grid.Row="2" Wrap="Wrap" AlignItems="Center" JustifyContent="End">
+                <Button Text="{Binding ClearSelectionText}" Command="{Binding ClearSelectionCommand}"
+                        IsEnabled="{Binding CanClearSelection}" Margin="0,0,8,4" />
+                <Button Style="{StaticResource PrimaryButton}" Text="{Binding GenerateAnalysisText}"
+                        Command="{Binding GenerateAnalysisCommand}" IsEnabled="{Binding CanGenerateAnalysis}"
+                        Margin="0,0,0,4" />
+            </FlexLayout>
+        </Grid>
+    </Border>
+</ContentView>

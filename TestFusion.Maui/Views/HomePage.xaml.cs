@@ -12,6 +12,7 @@ public partial class HomePage : ContentPage {
         Title = viewModel.Title;
         LimitPicker.ItemDisplayBinding = Binding.Create(static (ReportLimitOption option) => option.Label);
         BindingContext = viewModel;
+        SelectionActions.Attach(TableArea, viewModel);
     }
 
     protected override async void OnAppearing() {

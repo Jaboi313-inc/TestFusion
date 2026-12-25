@@ -1,3 +1,4 @@
+using TestFusion.Core.Enums;
 using TestFusion.Core.Helpers;
 using TestFusion.Core.Models;
 
@@ -45,6 +46,28 @@ public class GeneralSettingsEditSessionTests {
         session.Model.Worker.ManualMaxReportsPerSync = -1;
         Assert.True(session.HasChanges);
         Assert.Contains("Worker.ManualMaxReportsPerSync", session.Validate().Keys);
+    }
+
+    [Theory]
+    [InlineData(InjectorActionMode.Disabled)]
+    [InlineData(InjectorActionMode.StickyTop)]
+    [InlineData(InjectorActionMode.Draggable)]
+    [InlineData(InjectorActionMode.SelectionSidebar)]
+    public void HasChanges_WhenInjectorActionModeChanges_TracksTheSelectedMode(InjectorActionMode mode) {
+        var session = CreateSession();
+        var original = session.Model.InjectorOverview.ActionMode;
+
+        session.Model.InjectorOverview.ActionMode = mode;
+        Assert.True(session.HasChanges);
+        Assert.Empty(session.Validate());
+
+        session.Model.InjectorOverview.ActionMode = original;
+        Assert.False(session.HasChanges);
+
+        session.Model.InjectorOverview.ActionMode = mode;
+        session.AcceptChanges();
+        Assert.False(session.HasChanges);
+        Assert.Equal(mode, session.Model.InjectorOverview.ActionMode);
     }
 
     [Fact]
