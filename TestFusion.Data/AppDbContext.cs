@@ -17,6 +17,9 @@ public class AppDbContext : DbContext
     public DbSet<ApplicationSettings> ApplicationSettings
         => Set<ApplicationSettings>();
 
+    public DbSet<SynchronizationStatusRecord> SynchronizationStatuses
+        => Set<SynchronizationStatusRecord>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
@@ -49,6 +52,14 @@ public class AppDbContext : DbContext
             entity.ToTable("application_settings");
 
             entity.HasKey(x => x.Id);
+        });
+
+        modelBuilder.Entity<SynchronizationStatusRecord>(entity =>
+        {
+            entity.ToTable("synchronization_status");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.HasData(new SynchronizationStatusRecord { Id = 1 });
         });
     }
 }

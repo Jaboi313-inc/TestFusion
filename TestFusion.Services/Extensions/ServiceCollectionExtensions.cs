@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions {
         services.AddLocalization(options => options.ResourcesPath = "Resources");
         services.AddMemoryCache();
         services.AddSingleton<IRuntimeSettingsReader, RuntimeSettingsReader>();
+        services.AddSingleton<ISynchronizationStatusService, SynchronizationStatusService>();
         services.AddScoped<ISecretProtector, SecretProtector>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddSingleton<ITimeZoneService, TimeZoneService>();

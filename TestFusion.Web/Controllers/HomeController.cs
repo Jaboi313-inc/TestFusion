@@ -1,5 +1,8 @@
 using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+using TestFusion.Core;
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 
@@ -63,6 +66,13 @@ public class HomeController : Controller {
         ViewBag.SamePartNumberGroupGapMinutes = result.SamePartNumberGroupGapMinutes;
         ViewBag.InjectorOverview = result.InjectorOverview;
         return View(result.Reports);
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> SynchronizationStatus([FromServices] ISynchronizationStatusService statusService, [FromServices] IStringLocalizer<SharedResource> localizer, [FromServices] ITimeZoneService timeZoneService, CancellationToken cancellationToken) {
+        var status = await statusService.GetAsync(cancellationToken);
+        return Json(new { text = SynchronizationStatusDisplay.Format(status, localizer, timeZoneService) });
     }
 
     [HttpPost]

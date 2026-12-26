@@ -1365,4 +1365,28 @@
   <data name="DesktopLanguageFailed" xml:space="preserve">
     <value>The language could not be changed.</value>
   </data>
+  <data name="SynchronizationWorkerStatus" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="SynchronizationWorkerUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="SynchronizationWorkerStopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="SynchronizationWorkerPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="SynchronizationWorkerRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="SynchronizationWorkerSynchronizing" xml:space="preserve">
+    <value>Synchronizing</value>
+  </data>
+  <data name="SynchronizationLastSuccessful" xml:space="preserve">
+    <value>Last successful synchronization</value>
+  </data>
+  <data name="SynchronizationNextAutomatic" xml:space="preserve">
+    <value>Next automatic synchronization</value>
+  </data>
 </root>

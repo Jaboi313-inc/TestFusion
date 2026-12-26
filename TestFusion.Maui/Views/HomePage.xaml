@@ -137,6 +137,7 @@
         </Border>
 
         <VerticalStackLayout Grid.Row="2" Spacing="4">
+            <Label Text="{Binding WorkerStatusText}" TextColor="{StaticResource TextSecondary}" LineBreakMode="WordWrap" />
             <Label Text="{Binding SynchronizationMessage}"
                    IsVisible="{Binding HasSynchronizationMessage}"
                    TextColor="{StaticResource TextSecondary}"

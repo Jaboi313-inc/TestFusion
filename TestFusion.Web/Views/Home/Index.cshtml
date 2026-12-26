@@ -226,6 +226,10 @@
     </div>
 
 
+    <div id="synchronization-status" class="synchronization-status" role="status"
+         data-url="@Url.Action("SynchronizationStatus", "Home")"
+         data-unavailable="@(Localizer["SynchronizationWorkerStatus"].Value + ": " + Localizer["SynchronizationWorkerUnavailable"].Value)">@Localizer["Loading"]</div>
+
     <div id="filter-panel"
          class="filter-panel @(hasActiveFilters ? "is-open" : "")">
 

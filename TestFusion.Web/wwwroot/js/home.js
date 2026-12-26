@@ -6,6 +6,26 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    const synchronizationStatus = document.getElementById("synchronization-status");
+    if (synchronizationStatus) {
+        const refreshStatus = async () => {
+            if (!document.hidden) {
+                try {
+                    const response = await fetch(synchronizationStatus.dataset.url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+                    if (!response.ok) { throw new Error("Synchronization status unavailable"); }
+                    const result = await response.json();
+                    if (synchronizationStatus.textContent !== result.text) { synchronizationStatus.textContent = result.text; }
+                } catch {
+                    if (synchronizationStatus.textContent !== synchronizationStatus.dataset.unavailable) {
+                        synchronizationStatus.textContent = synchronizationStatus.dataset.unavailable;
+                    }
+                }
+            }
+            window.setTimeout(refreshStatus, 5000);
+        };
+        refreshStatus();
+    }
+
     const checkboxes = document.querySelectorAll('input[type="checkbox"][name="selectedIds"]');
     const selectAllSameButtons = document.querySelectorAll(".select-all-same");
     const selectTimeGroupButtons = document.querySelectorAll(".select-time-group");

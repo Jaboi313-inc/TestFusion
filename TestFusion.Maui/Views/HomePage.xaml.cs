@@ -1,3 +1,4 @@
+using Microsoft.Maui.Dispatching;
 using TestFusion.Maui.Configuration;
 using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Controls;
@@ -7,6 +8,9 @@ namespace TestFusion.Maui.Views;
 public partial class HomePage : ContentPage {
     private readonly HomeViewModel _viewModel;
     private bool _pageActive;
+    private readonly IDispatcherTimer _statusTimer;
+    private CancellationTokenSource? _statusCancellation;
+    private bool _statusReading;
     private bool _languageRestorePending;
     private View? _homeContent;
     private SkeletonView? _languageSkeleton;
@@ -14,6 +18,13 @@ public partial class HomePage : ContentPage {
     public HomePage(HomeViewModel viewModel) {
         _viewModel = viewModel;
         InitializeComponent();
+        _statusTimer = Dispatcher.CreateTimer();
+        _statusTimer.Interval = TimeSpan.FromSeconds(5);
+        _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
+        Loaded += (_, _) => {
+            if (_pageActive && !_languageRestorePending && _homeContent == null) { StartStatusUpdates(); }
+        };
+        Unloaded += (_, _) => StopStatusUpdates();
 
         Title = viewModel.Title;
         LimitPicker.ItemDisplayBinding = Binding.Create(static (ReportLimitOption option) => option.Label);
@@ -60,6 +71,7 @@ public partial class HomePage : ContentPage {
             _homeContent = null;
             Content = content;
         }
+        StartStatusUpdates();
         UpdateLoadingSkeleton();
         await _viewModel.ReloadAsync();
         if (_pageActive) { await InjectorTable.LoadNavigationAsync(); }
@@ -67,9 +79,32 @@ public partial class HomePage : ContentPage {
 
     protected override void OnDisappearing() {
         _pageActive = false;
+        StopStatusUpdates();
         if (_languageSkeleton != null) { _languageSkeleton.IsVisible = false; }
         UpdateLoadingSkeleton();
         base.OnDisappearing();
+    }
+
+    private void StartStatusUpdates() {
+        if (!_pageActive || _statusCancellation != null) { return; }
+        _statusCancellation = new();
+        _statusTimer.Start();
+        _ = RefreshStatusAsync();
+    }
+
+    private void StopStatusUpdates() {
+        _statusTimer.Stop();
+        _statusCancellation?.Cancel();
+        _statusCancellation?.Dispose();
+        _statusCancellation = null;
+    }
+
+    private async Task RefreshStatusAsync() {
+        if (_statusReading || _statusCancellation == null) { return; }
+        _statusReading = true;
+        try {
+            await _viewModel.RefreshSynchronizationStatusAsync(_statusCancellation.Token);
+        } finally { _statusReading = false; }
     }
 
     private void UpdateLoadingSkeleton() => LoadingSkeleton.IsVisible = _pageActive && _homeContent == null && _viewModel.ShowLoadingSkeleton;

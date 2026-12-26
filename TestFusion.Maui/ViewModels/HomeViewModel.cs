@@ -18,6 +18,7 @@ public sealed class HomeViewModel : ViewModelBase {
     private readonly ITimeZoneService _timeZoneService;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<HomeViewModel> _logger;
+    private readonly ISynchronizationStatusService _status;
     private TestReportFilter _appliedFilter = new();
     private List<TestReportModel> _reports = [];
     private readonly HashSet<string> _selectedIds = new(StringComparer.Ordinal);
@@ -40,12 +41,14 @@ public sealed class HomeViewModel : ViewModelBase {
     private bool _filtersVisible;
     private string _errorMessage = string.Empty;
     private string _synchronizationMessage = string.Empty;
+    private string _workerStatusText = string.Empty;
 
-    public HomeViewModel(IServiceScopeFactory scopeFactory, ITimeZoneService timeZoneService, IStringLocalizer<SharedResource> localizer, ILogger<HomeViewModel> logger) {
+    public HomeViewModel(IServiceScopeFactory scopeFactory, ITimeZoneService timeZoneService, IStringLocalizer<SharedResource> localizer, ILogger<HomeViewModel> logger, ISynchronizationStatusService status) {
         _scopeFactory = scopeFactory;
         _timeZoneService = timeZoneService;
         _localizer = localizer;
         _logger = logger;
+        _status = status;
         _filter = new ReportFilterInput(localizer);
 
         _savedLimit = ReadSavedLimit();
@@ -187,6 +190,25 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     public bool HasSynchronizationMessage => !string.IsNullOrEmpty(SynchronizationMessage);
+
+    public string WorkerStatusText {
+        get => string.IsNullOrEmpty(_workerStatusText) ? LoadingText : _workerStatusText;
+        private set => SetProperty(ref _workerStatusText, value);
+    }
+
+    public async Task RefreshSynchronizationStatusAsync(CancellationToken cancellationToken = default) {
+        try {
+            var status = await _status.GetAsync(cancellationToken);
+            if (!cancellationToken.IsCancellationRequested) {
+                DesktopLanguage.ApplyCurrentCulture();
+                WorkerStatusText = SynchronizationStatusDisplay.Format(status, _localizer, _timeZoneService);
+            }
+        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (Exception exception) {
+            _logger.LogWarning(exception, "Could not display synchronization status");
+            if (!cancellationToken.IsCancellationRequested) { WorkerStatusText = $"{_localizer["SynchronizationWorkerStatus"]}: {_localizer["SynchronizationWorkerUnavailable"]}"; }
+        }
+    }
 
     public Task ReloadAsync() => LoadAsync(_appliedFilter, showSkeleton: !HasLoaded);
 

@@ -12,12 +12,14 @@ public class SyncService : ISyncService {
     private readonly ILogger<SyncService> _logger;
     private readonly JSONService _jsonService;
     private readonly IRuntimeSettingsReader _runtimeSettings;
+    private readonly ISynchronizationStatusService? _status;
 
-    public SyncService(IServiceScopeFactory scopeFactory, ILogger<SyncService> logger, JSONService jsonService, IRuntimeSettingsReader runtimeSettings) {
+    public SyncService(IServiceScopeFactory scopeFactory, ILogger<SyncService> logger, JSONService jsonService, IRuntimeSettingsReader runtimeSettings, ISynchronizationStatusService? status = null) {
         _scopeFactory = scopeFactory;
         _logger = logger;
         _jsonService = jsonService;
         _runtimeSettings = runtimeSettings;
+        _status = status;
     }
 
     public async Task<int> RunSync(CancellationToken ct = default, bool automatic = false) {
@@ -94,6 +96,7 @@ public class SyncService : ISyncService {
     }
 
     private async Task LogCompletionAsync(int storedCount, long durationMs) {
+        if (_status != null) { await _status.RecordSuccessfulSyncAsync(DateTimeOffset.UtcNow); }
         var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
         using var scope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = durationMs });
         if (durationMs >= diagnostics.SynchronizationMs) _logger.LogWarning("Synchronization completed with {Count} reports stored, but took longer than expected", storedCount);
