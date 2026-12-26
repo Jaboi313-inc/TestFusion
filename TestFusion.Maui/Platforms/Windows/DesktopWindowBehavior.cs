@@ -13,6 +13,7 @@ using WinRT.Interop;
 namespace TestFusion.Maui.Platforms.Windows;
 
 internal sealed class DesktopWindowBehavior {
+    private const uint WmSize = 0x0005;
     private const uint WmSizing = 0x0214;
     private const uint WmExitSizeMove = 0x0232;
     private const uint WmCancelMode = 0x001F;
@@ -22,18 +23,25 @@ internal sealed class DesktopWindowBehavior {
     private const uint DwmCaptionColor = 35;
     private const uint DwmTextColor = 36;
     private const uint SubclassId = 1;
+    private const int LiveResizeIntervalMs = 40;
 
     private readonly NativeWindow _window;
     private readonly nint _handle;
+    private readonly DispatcherQueueTimer _resizeTimer;
     private static readonly ConcurrentDictionary<nint, DesktopWindowBehavior> Instances = new();
     private static readonly SubclassProc Subclass = DispatchWindowMessage;
     private bool _subclassInstalled;
     private bool _closed;
     private FrozenLayout? _frozen;
+    private long _lastResizeLayout;
 
     private DesktopWindowBehavior(NativeWindow window) {
         _window = window;
         _handle = WindowNative.GetWindowHandle(window);
+        _resizeTimer = window.DispatcherQueue.CreateTimer();
+        _resizeTimer.Interval = TimeSpan.FromMilliseconds(LiveResizeIntervalMs);
+        _resizeTimer.IsRepeating = true;
+        _resizeTimer.Tick += OnResizeTimerTick;
         _window.Closed += OnClosed;
         _window.Activated += OnActivated;
         ApplyAppearance();
@@ -107,6 +115,9 @@ internal sealed class DesktopWindowBehavior {
                 case WmSizing when !_closed:
                     FreezeLayout();
                     break;
+                case WmSize when !_closed && _frozen != null:
+                    UpdateResizeLayout();
+                    break;
                 case WmExitSizeMove:
                 case WmCancelMode:
                     RestoreLayout();
@@ -119,6 +130,7 @@ internal sealed class DesktopWindowBehavior {
                     _frozen = null;
                     RemoveSubclass();
                     Instances.TryRemove(hwnd, out _);
+                    StopResizeUpdates();
                     break;
             }
         } catch (Exception exception) {
@@ -131,21 +143,63 @@ internal sealed class DesktopWindowBehavior {
         if (_frozen != null) { return; }
         var page = global::Microsoft.Maui.Controls.Application.Current?.Windows
             .FirstOrDefault(window => ReferenceEquals(window.Handler?.PlatformView, _window))?.Page;
-        if (page?.Handler?.PlatformView is not NativeFrameworkElement element || element.XamlRoot == null
+        if (page?.Handler?.PlatformView is not NativeFrameworkElement element || element.XamlRoot is not { } root
             || !double.IsFinite(element.ActualWidth) || !double.IsFinite(element.ActualHeight)
             || element.ActualWidth <= 0 || element.ActualHeight <= 0) { return; }
 
-        _frozen = new FrozenLayout(element, element.Width, element.Height, element.HorizontalAlignment, element.VerticalAlignment);
-        // Keep the content at its measured size while Windows handles the window frame.
+        var scale = root.RasterizationScale;
+        if (!TryGetClientSize(scale, out var clientWidth, out var clientHeight)) { return; }
         var width = element.ActualWidth;
         var height = element.ActualHeight;
+        _frozen = new FrozenLayout(element, element.Width, element.Height, element.HorizontalAlignment, element.VerticalAlignment,
+            clientWidth - width, clientHeight - height, scale);
+        _lastResizeLayout = Environment.TickCount64;
+
+        // Limit live layout passes without waiting for the user to release the window.
         element.Width = width;
         element.Height = height;
         element.HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left;
         element.VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Top;
+        _resizeTimer.Start();
+    }
+
+    private bool TryGetClientSize(double scale, out double width, out double height) {
+        width = height = 0;
+        if (!double.IsFinite(scale) || scale <= 0 || !GetClientRect(_handle, out var rect)) { return false; }
+        width = (rect.Right - rect.Left) / scale;
+        height = (rect.Bottom - rect.Top) / scale;
+        return double.IsFinite(width) && double.IsFinite(height) && width > 0 && height > 0;
+    }
+
+    private void OnResizeTimerTick(DispatcherQueueTimer sender, object args) {
+        try {
+            UpdateResizeLayout();
+        } catch (Exception exception) {
+            Debug.WriteLine($"TestFusion live resize: {exception}");
+            StopResizeUpdates();
+        }
+    }
+
+    private void UpdateResizeLayout() {
+        if (_closed || _frozen is not { } frozen || Environment.TickCount64 - _lastResizeLayout < LiveResizeIntervalMs
+            || frozen.Element.XamlRoot == null || !TryGetClientSize(frozen.Scale, out var clientWidth, out var clientHeight)) { return; }
+
+        var width = Math.Max(1, clientWidth - frozen.WidthOffset);
+        var height = Math.Max(1, clientHeight - frozen.HeightOffset);
+        var widthChanged = Math.Abs(frozen.Element.Width - width) >= 0.5;
+        var heightChanged = Math.Abs(frozen.Element.Height - height) >= 0.5;
+        if (!widthChanged && !heightChanged) { return; }
+        _lastResizeLayout = Environment.TickCount64;
+        if (widthChanged) { frozen.Element.Width = width; }
+        if (heightChanged) { frozen.Element.Height = height; }
+    }
+
+    private void StopResizeUpdates() {
+        if (_resizeTimer.IsRunning) { _resizeTimer.Stop(); }
     }
 
     private void RestoreLayout() {
+        StopResizeUpdates();
         var frozen = _frozen;
         _frozen = null;
         if (_closed || frozen == null || frozen.Element.XamlRoot == null) { return; }
@@ -158,7 +212,9 @@ internal sealed class DesktopWindowBehavior {
 
     private void OnClosed(object sender, WindowEventArgs e) {
         _closed = true;
+        StopResizeUpdates();
         _frozen = null;
+        _resizeTimer.Tick -= OnResizeTimerTick;
         _window.Activated -= OnActivated;
         _window.Closed -= OnClosed;
         RemoveSubclass();
@@ -172,7 +228,20 @@ internal sealed class DesktopWindowBehavior {
         }
     }
 
-    private sealed record FrozenLayout(NativeFrameworkElement Element, double Width, double Height, Microsoft.UI.Xaml.HorizontalAlignment Horizontal, Microsoft.UI.Xaml.VerticalAlignment Vertical);
+    private sealed record FrozenLayout(NativeFrameworkElement Element, double Width, double Height, Microsoft.UI.Xaml.HorizontalAlignment Horizontal,
+        Microsoft.UI.Xaml.VerticalAlignment Vertical, double WidthOffset, double HeightOffset, double Scale);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ClientRect {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetClientRect(nint hwnd, out ClientRect rect);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data);

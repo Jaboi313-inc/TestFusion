@@ -21,7 +21,9 @@ public partial class App : Application {
         var window = new Window(_services.GetRequiredService<AppShell>()) {
             Title = "TestFusion",
             Width = 1200,
-            Height = 800
+            Height = 800,
+            MinimumWidth = 900,
+            MinimumHeight = 600
         };
         var retention = _services.GetRequiredService<LogRetentionService>();
         window.Created += async (_, _) => {
