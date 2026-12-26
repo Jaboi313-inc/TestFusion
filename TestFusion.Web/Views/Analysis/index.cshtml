@@ -74,7 +74,7 @@
                 <form asp-controller="Analysis"
                       asp-action="GeneratePdf"
                       method="post"
-                      class="analysis-pdf-form">
+                      class="analysis-pdf-form" data-loading-export="@Localizer["PDFExportFailed"]">
 
                     @foreach (var id in Model.SelectedIds)
                     {

@@ -21,6 +21,9 @@
           href="~/css/nav-bar.css" />
 
     <link rel="stylesheet"
+          href="~/css/loading.css" asp-append-version="true" />
+
+    <link rel="stylesheet"
           href="~/css/floating-navigation.css"
           asp-append-version="true" />
 </head>
@@ -28,14 +31,14 @@
 <body>
     <header>
         <nav class="nav-bar">
-            <a id="nav-home"
+            <a id="nav-home" data-loading="reports"
                asp-controller="Home"
                asp-action="Index">
                 @Localizer["AppName"]
             </a>
 
             <div class="nav-right">
-                <a id="nav-settings"
+                <a id="nav-settings" data-loading="settings"
                    asp-controller="Settings"
                    asp-action="Index"
                    asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")">
@@ -45,7 +48,7 @@
                 <form asp-controller="Language"
                       asp-action="SetLanguage"
                       method="post"
-                      id="language-form">
+                      id="language-form" data-loading="current">
 
                     <input type="hidden"
                            name="returnUrl"
@@ -53,7 +56,7 @@
 
                     <select name="culture"
                             class="language-select"
-                            onchange="this.form.submit()">
+                            data-submit-on-change>
 
                         @if (CultureInfo.CurrentUICulture.Name.StartsWith("nl"))
                         {
@@ -86,18 +89,25 @@
 
     <div class="container">
         <main role="main"
-              class="pb-3">
+              class="pb-3" data-page-kind="@(ViewContext.RouteData.Values["controller"]?.ToString()?.ToLowerInvariant())">
             @RenderBody()
         </main>
     </div>
 
     <partial name="_FloatingNavigation" />
 
+    <div id="loading-status" class="loading-status" role="status" aria-live="polite" hidden>
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span id="loading-status-text" data-default-message="@Localizer["Loading"]"></span>
+    </div>
+
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     <script src="~/js/floating-navigation.js"
             asp-append-version="true">
     </script>
+
+    <script src="~/js/loading.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync(
         "Scripts",

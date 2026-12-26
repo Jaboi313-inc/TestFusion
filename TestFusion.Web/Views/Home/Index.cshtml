@@ -107,21 +107,24 @@
       asp-append-version="true" />
 
 
-<form id="refresh-form"
+<form data-loading="reports" data-loading-target="#test-results-list" data-loading-message="@Localizer["SynchronizationInProgress"]"
+      id="refresh-form"
       asp-controller="Home"
       asp-action="Refresh"
       method="post">
 </form>
 
 
-<form id="result-limit-form"
+<form data-loading="reports" data-loading-target="#test-results-list"
+      id="result-limit-form"
       asp-controller="Home"
       asp-action="Index"
       method="get">
 </form>
 
 
-<form id="filter-form"
+<form data-loading="reports" data-loading-target="#test-results-list"
+      id="filter-form"
       asp-controller="Home"
       asp-action="Index"
       method="get">
@@ -137,7 +140,7 @@
 
 
 
-<form id="injector-analysis-form" asp-controller="Analysis"
+<form data-loading="analysis" id="injector-analysis-form" asp-controller="Analysis"
       asp-action="Generate"
       method="post">
 
@@ -169,7 +172,7 @@
                             name="resultLimit"
                             form="result-limit-form"
                             class="result-limit-select"
-                            onchange="this.form.submit()">
+                            data-submit-on-change>
 
                         @foreach (var option in resultLimitOptions)
                         {

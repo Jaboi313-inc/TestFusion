@@ -80,7 +80,7 @@
             <p>@Localizer["DebugSettingsDescription"]@Localizer["SymbolDot"]</p>
         </div>
 
-        <form asp-controller="Debug" asp-action="UpdateDebugSettings" method="post" class="debug-settings-form">
+        <form asp-controller="Debug" asp-action="UpdateDebugSettings" method="post" class="debug-settings-form" data-loading="status">
 
             @Html.AntiForgeryToken()
 
@@ -204,7 +204,7 @@
             <p>@Localizer["DebugJsonViewerDescription"]@Localizer["SymbolDot"]</p>
         </div>
 
-        <form asp-controller="Debug" asp-action="Index" method="get" class="json-viewer-form">
+        <form action="@(Url.Action("Index", "Debug") + "#json-viewer")" method="get" class="json-viewer-form" data-loading="json" data-loading-target="#json-viewer-results">
 
             <label for="json-id">
                 @Localizer["DebugTestId"]
@@ -220,76 +220,96 @@
             </div>
         </form>
 
-        @if (!string.IsNullOrWhiteSpace(Model.JsonId)) {
-            @if (!string.IsNullOrWhiteSpace(Model.JsonError)) {
-                <div class="json-status json-status-error">
-                    @Localizer["DebugRawProcessedLoadError", Model.JsonError]@Localizer["SymbolDot"]
-                </div>
-            }
-
-            @if (!Model.StoredJsonFound) {
-                <div class="json-status json-status-warning">
-                    @Localizer["DebugStoredJsonNotFound", Model.JsonId]@Localizer["SymbolDot"]
-                </div>
-            }
-            else if (Model.ProcessedMatchesStored == true) {
-                <div class="json-status json-status-equal">
-                    @Localizer["DebugProcessedStoredEqual"]@Localizer["SymbolDot"]
-                </div>
-            }
-            else if (Model.ProcessedMatchesStored == false) {
-                <div class="json-status json-status-different">
-                    @Localizer["DebugProcessedStoredDifferent"]@Localizer["SymbolDot"]
-                </div>
-            }
-
-            <div class="json-preview-grid">
-
-                <div class="json-preview-card">
-
-                    <div class="json-preview-header">
-
-                        <h4>@Localizer["DebugRawJson"]</h4>
-
-                        <a asp-controller="Debug" asp-action="DownloadRawJson" asp-route-id="@Model.JsonId" class="btn">
-                            @Localizer["DebugDownload"]
-                        </a>
+        <div id="json-viewer-results">
+            @if (!string.IsNullOrWhiteSpace(Model.JsonId)) {
+                @if (!string.IsNullOrWhiteSpace(Model.JsonError)) {
+                    <div class="json-status json-status-error">
+                        @Localizer["DebugRawProcessedLoadError", Model.JsonError]@Localizer["SymbolDot"]
                     </div>
+                }
 
-                    <pre>@(Model.RawJson ?? $"{Localizer["DebugRawJsonLoadFailed"]}{Localizer["SymbolDot"]}")</pre>
-                </div>
-
-                <div class="json-preview-card">
-
-                    <div class="json-preview-header">
-
-                        <h4>@Localizer["DebugProcessedJson"]</h4>
-
-                        <a asp-controller="Debug" asp-action="DownloadProcessedJson" asp-route-id="@Model.JsonId" class="btn">
-                            @Localizer["DebugDownload"]
-                        </a>
+                @if (!Model.StoredJsonFound) {
+                    <div class="json-status json-status-warning">
+                        @Localizer["DebugStoredJsonNotFound", Model.JsonId]@Localizer["SymbolDot"]
                     </div>
+                }
+                else if (Model.ProcessedMatchesStored == true) {
+                    <div class="json-status json-status-equal">
+                        @Localizer["DebugProcessedStoredEqual"]@Localizer["SymbolDot"]
+                    </div>
+                }
+                else if (Model.ProcessedMatchesStored == false) {
+                    <div class="json-status json-status-different">
+                        @Localizer["DebugProcessedStoredDifferent"]@Localizer["SymbolDot"]
+                    </div>
+                }
 
-                    <pre>@(Model.ProcessedJson ?? $"{Localizer["DebugProcessedJsonLoadFailed"]}{Localizer["SymbolDot"]}")</pre>
-                </div>
+                <div class="json-preview-grid">
 
-                <div class="json-preview-card">
+                    <div class="json-preview-card">
 
-                    <div class="json-preview-header">
+                        <div class="json-preview-header">
 
-                        <h4>@Localizer["DebugStoredJson"]</h4>
+                            <h4>@Localizer["DebugRawJson"]</h4>
 
-                        @if (Model.StoredJsonFound) {
-                            <a asp-controller="Debug" asp-action="DownloadStoredJson" asp-route-id="@Model.JsonId" class="btn">
+                            <a asp-controller="Debug" asp-action="DownloadRawJson" data-loading-export="@Localizer["DebugExportFailed"]" asp-route-id="@Model.JsonId" class="btn">
                                 @Localizer["DebugDownload"]
                             </a>
-                        }
+                        </div>
+
+                        <pre>@(Model.RawJson ?? $"{Localizer["DebugRawJsonLoadFailed"]}{Localizer["SymbolDot"]}")</pre>
                     </div>
 
-                    <pre>@(Model.StoredJson ?? $"{Localizer["DebugStoredJsonNotAvailable"]}{Localizer["SymbolDot"]}")</pre>
+                    <div class="json-preview-card">
+
+                        <div class="json-preview-header">
+
+                            <h4>@Localizer["DebugProcessedJson"]</h4>
+
+                            <a asp-controller="Debug" asp-action="DownloadProcessedJson" data-loading-export="@Localizer["DebugExportFailed"]" asp-route-id="@Model.JsonId" class="btn">
+                                @Localizer["DebugDownload"]
+                            </a>
+                        </div>
+
+                        <pre>@(Model.ProcessedJson ?? $"{Localizer["DebugProcessedJsonLoadFailed"]}{Localizer["SymbolDot"]}")</pre>
+                    </div>
+
+                    <div class="json-preview-card">
+
+                        <div class="json-preview-header">
+
+                            <h4>@Localizer["DebugStoredJson"]</h4>
+
+                            @if (Model.StoredJsonFound) {
+                                <a asp-controller="Debug" asp-action="DownloadStoredJson" data-loading-export="@Localizer["DebugExportFailed"]" asp-route-id="@Model.JsonId" class="btn">
+                                    @Localizer["DebugDownload"]
+                                </a>
+                            }
+                        </div>
+
+                        <pre>@(Model.StoredJson ?? $"{Localizer["DebugStoredJsonNotAvailable"]}{Localizer["SymbolDot"]}")</pre>
+                    </div>
                 </div>
+            }
+        </div>
+
+        <template id="json-loading-template">
+            <div class="json-preview-grid" aria-hidden="true">
+                @foreach (var key in new[] { "DebugRawJson", "DebugProcessedJson", "DebugStoredJson" }) {
+                    <div class="json-preview-card">
+                        <div class="json-preview-header">
+                            <h4>@Localizer[key]</h4>
+                            <button type="button" class="btn" disabled>@Localizer["DebugDownload"]</button>
+                        </div>
+                        <div class="skeleton-json-code">
+                            @for (var line = 0; line < 38; line++) {
+                                <span class="skeleton-bar" style="--indent: @(line == 0 ? 0 : (1 + line % 4) * 9)px; --line-width: @(line == 0 ? 8 : 24 + line * 17 % 49)%"></span>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
-        }
+        </template>
     </section>
 
     <section class="debug-section" id="fake-reports">
@@ -306,7 +326,7 @@
             </div>
 
             <div class="debug-actions">
-                <form asp-controller="Debug" asp-action="GenerateFakeTestReport" method="post">
+                <form asp-controller="Debug" asp-action="GenerateFakeTestReport" method="post" data-loading="analysis" data-loading-columns="1">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn">@Localizer["DebugGenerateFakeReport"]</button>
                 </form>
@@ -335,18 +355,18 @@
                 </div>
 
                 <div class="debug-actions">
-                    <a asp-controller="Debug" asp-action="DownloadUniqueTests" class="btn">@Localizer["DebugDownloadUniqueTests"]</a>
-                    <a asp-controller="Debug" asp-action="DownloadTestDescriptions" class="btn">@Localizer["DebugDownloadTestDescriptions"]</a>
-                    <a asp-controller="Debug" asp-action="DownloadTestDescriptionsPdf" class="btn">@Localizer["DebugDownloadTestDescriptionsPdf"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadUniqueTests" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadUniqueTests"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadTestDescriptions" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadTestDescriptions"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadTestDescriptionsPdf" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadTestDescriptionsPdf"]</a>
                 </div>
             </div>
 
             <div class="debug-settings-block">
                 <div class="debug-settings-block-header">
                     <div class="debug-actions">
-                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(!Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["All"] (@Model.UniqueTests.Count)</a>
-                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="true" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" aria-current="@(Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["DebugTestDescriptionsOnlyMissing"] (@missingTestCount)</a>
-                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="true" asp-fragment="unique-tests" class="btn" aria-current="@(Model.NotSeenOnly && !Model.MissingOnly ? "true" : null)">@Localizer["DebugTestsOnlyNotSeen"] (@notSeenTestCount)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" data-loading="database" data-loading-target="#unique-tests .debug-table-wrapper" aria-current="@(!Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["All"] (@Model.UniqueTests.Count)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="true" asp-route-notSeenOnly="false" asp-fragment="unique-tests" class="btn" data-loading="database" data-loading-target="#unique-tests .debug-table-wrapper" aria-current="@(Model.MissingOnly && !Model.NotSeenOnly ? "true" : null)">@Localizer["DebugTestDescriptionsOnlyMissing"] (@missingTestCount)</a>
+                        <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" asp-route-missingOnly="false" asp-route-notSeenOnly="true" asp-fragment="unique-tests" class="btn" data-loading="database" data-loading-target="#unique-tests .debug-table-wrapper" aria-current="@(Model.NotSeenOnly && !Model.MissingOnly ? "true" : null)">@Localizer["DebugTestsOnlyNotSeen"] (@notSeenTestCount)</a>
                     </div>
                 </div>
 
@@ -393,8 +413,8 @@
                 </div>
 
                 <div class="debug-actions">
-                    <a asp-controller="Debug" asp-action="DownloadDescriptionResources" class="btn">@Localizer["DebugDownloadDescriptionResourcesJson"]</a>
-                    <a asp-controller="Debug" asp-action="DownloadDescriptionResourcesPdf" class="btn">@Localizer["DebugDownloadDescriptionResourcesPdf"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResources" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadDescriptionResourcesJson"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResourcesPdf" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadDescriptionResourcesPdf"]</a>
                 </div>
 
                 <div class="debug-table-wrapper">
@@ -449,7 +469,7 @@
                     @Localizer["DebugDeleteSelected"]
                 </button>
 
-                <form asp-controller="Debug" asp-action="ClearTestReports" method="post" data-confirm="@confirmDeleteAll">
+                <form asp-controller="Debug" asp-action="ClearTestReports" method="post" data-loading="database" data-loading-target="#database .debug-table-wrapper" data-confirm="@confirmDeleteAll">
 
                     @Html.AntiForgeryToken()
 
@@ -468,7 +488,7 @@
             </p>
         }
         else {
-            <form asp-controller="Debug" asp-action="DeleteSelectedTestReports" method="post" id="database-selection-form" data-confirm="@confirmDeleteSelected">
+            <form asp-controller="Debug" asp-action="DeleteSelectedTestReports" method="post" id="database-selection-form" data-loading="database" data-loading-target="#database .debug-table-wrapper" data-confirm="@confirmDeleteSelected">
 
                 @Html.AntiForgeryToken()
 
@@ -558,7 +578,7 @@
                                                     <small>@report.Id</small>
                                                 </div>
 
-                                                <a asp-controller="Debug" asp-action="DownloadStoredJson" asp-route-id="@report.Id" class="btn">
+                                                <a asp-controller="Debug" asp-action="DownloadStoredJson" data-loading-export="@Localizer["DebugExportFailed"]" asp-route-id="@report.Id" class="btn">
                                                     @Localizer["DebugDownloadJson"]
                                                 </a>
                                             </div>
@@ -588,7 +608,7 @@
                 </p>
             </div>
 
-            <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" class="btn">
+            <a asp-controller="Debug" asp-action="Index" asp-route-id="@Model.JsonId" class="btn" data-loading="logs" data-loading-target="#log-list">
                 @Localizer["ButtonRefresh"]
             </a>
         </div>
@@ -634,8 +654,8 @@
         <div class="log-toolbar">
             <div class="log-count">@Localizer["DebugLogShowing"] <span id="visible-log-count">@Model.Logs.Count</span> @Localizer["DebugLogOf"] @Model.Logs.Count @Localizer["DebugLogEntries"]</div>
             <div class="log-export-actions">
-                <a id="export-logs-txt" class="btn" data-export-base="@Url.Action("ExportLogs", "Debug", new { format = "txt" })">@Localizer["DebugLogExportTxt"]</a>
-                <a id="export-logs-json" class="btn" data-export-base="@Url.Action("ExportLogs", "Debug", new { format = "json" })">@Localizer["DebugLogExportJson"]</a>
+                <a id="export-logs-txt" class="btn" data-loading-export="@Localizer["DebugExportFailed"]" data-export-base="@Url.Action("ExportLogs", "Debug", new { format = "txt" })">@Localizer["DebugLogExportTxt"]</a>
+                <a id="export-logs-json" class="btn" data-loading-export="@Localizer["DebugExportFailed"]" data-export-base="@Url.Action("ExportLogs", "Debug", new { format = "json" })">@Localizer["DebugLogExportJson"]</a>
             </div>
         </div>
 

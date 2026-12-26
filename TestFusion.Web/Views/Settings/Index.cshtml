@@ -48,7 +48,7 @@
 
     <form asp-action="Index"
           method="post"
-          class="settings-form"
+          class="settings-form" data-loading="status"
           novalidate>
         @Html.AntiForgeryToken()
 
@@ -132,14 +132,14 @@
 
                     @if (!string.IsNullOrWhiteSpace(Model.ReturnUrl))
                     {
-                        <a href="@Model.ReturnUrl"
+                        <a href="@Model.ReturnUrl" data-loading="route"
                            class="btn settings-button-secondary">
                             @Localizer["ButtonBack"]
                         </a>
                     }
                     else
                     {
-                        <a asp-controller="Home"
+                        <a asp-controller="Home" data-loading="reports"
                            asp-action="Index"
                            class="btn settings-button-secondary">
                             @Localizer["ButtonBack"]

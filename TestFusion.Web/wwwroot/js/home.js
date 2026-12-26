@@ -266,7 +266,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     clearFiltersButton?.addEventListener("click", function () {
         if (hasAppliedFilters) {
-            window.location.href = clearFiltersUrl;
+            if (window.TestFusionLoading) { window.TestFusionLoading.navigate(clearFiltersUrl, "reports", "#test-results-list"); }
+            else { window.location.href = clearFiltersUrl; }
             return;
         }
 
