@@ -2,6 +2,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using TestFusion.Core;
 using TestFusion.Maui.Configuration;
+using TestFusion.Maui.Controls;
 using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Views;
 
@@ -15,6 +16,7 @@ public partial class AppShell : Shell {
     private readonly ILogger<AppShell> _logger;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly SemaphoreSlim _navigationGate = new(1, 1);
+    private HomePage? _languageRestoreHome;
 
     static AppShell() {
         Routing.RegisterRoute(SettingsRoute, typeof(SettingsPage));
@@ -50,8 +52,7 @@ public partial class AppShell : Shell {
 
             var navigation = CaptureLanguageNavigation(pages);
             try {
-                await CloseDebugIfOpenAsync();
-                var shell = app.ChangeLanguage(window, culture);
+                var shell = app.ChangeLanguage(window, culture, navigation.LastOrDefault()?.Route);
                 await shell.RestoreLanguageNavigationAsync(navigation);
             } catch (Exception exception) {
                 _logger.LogError(exception, "Failed to change the desktop language");
@@ -80,19 +81,38 @@ public partial class AppShell : Shell {
         return entries;
     }
 
+    internal void PrepareLanguageRestore(HomePage home, string route) {
+        var (layout, titleKey) = route switch {
+            SettingsRoute => (SkeletonLayout.Settings, "PageTitleSettings"),
+            DebugRoute => (SkeletonLayout.Debug, "PageTitleDebug"),
+            AnalysisRoute => (SkeletonLayout.Analysis, "InjectorComparison"),
+            _ => (SkeletonLayout.Reports, "TestResultsOverview")
+        };
+        home.PrepareLanguageRestore(layout, _localizer[titleKey]);
+        _languageRestoreHome = home;
+        HomeContent.ContentTemplate = null;
+        HomeContent.Content = home;
+    }
+
     private Task RestoreLanguageNavigationAsync(IReadOnlyList<LanguageNavigationEntry> entries) {
         if (entries.Count == 0) { return Task.CompletedTask; }
 
         return NavigateAsync(async () => {
-            await WaitForShellLoadedAsync();
-            DesktopLanguage.Apply(DesktopLanguage.Current);
+            try {
+                await WaitForShellLoadedAsync();
+                DesktopLanguage.ApplyCurrentCulture();
 
-            foreach (var entry in entries) {
-                if (entry.SelectedIds != null) {
-                    await GoToAsync(entry.Route, false, new ShellNavigationQueryParameters { ["SelectedIds"] = entry.SelectedIds });
-                } else {
-                    await GoToAsync(entry.Route, false);
+                foreach (var entry in entries) {
+                    if (entry.SelectedIds != null) {
+                        await GoToAsync(entry.Route, false, new ShellNavigationQueryParameters { ["SelectedIds"] = entry.SelectedIds });
+                    } else {
+                        await GoToAsync(entry.Route, false);
+                    }
                 }
+            } finally {
+                var home = _languageRestoreHome;
+                _languageRestoreHome = null;
+                if (home != null) { await home.CompleteLanguageRestoreAsync(CurrentPage == home && Window?.Page == this); }
             }
         });
     }
@@ -195,6 +215,7 @@ public partial class AppShell : Shell {
     private async Task NavigateAsync(Func<Task> navigate) {
         await _navigationGate.WaitAsync();
         try {
+            DesktopLanguage.ApplyCurrentCulture();
             await navigate();
         } finally {
             _navigationGate.Release();

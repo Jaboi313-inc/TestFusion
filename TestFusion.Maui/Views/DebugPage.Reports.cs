@@ -28,7 +28,7 @@ public partial class DebugPage {
         var loading = new VerticalStackLayout { Spacing = 8, IsVisible = false };
         var load = new Button { Text = T("DebugViewJson"), Style = (Style)Application.Current!.Resources["PrimaryButton"], IsEnabled = !string.IsNullOrWhiteSpace(entry.Text) };
         load.Clicked += async (_, _) => await LoadJsonAsync();
-        entry.TextChanged += (_, e) => load.IsEnabled = !_busy && !string.IsNullOrWhiteSpace(e.NewTextValue);
+        entry.TextChanged += (_, e) => { if (CanUpdateView) { load.IsEnabled = !_busy && !string.IsNullOrWhiteSpace(e.NewTextValue); } };
         entry.Completed += async (_, _) => await LoadJsonAsync();
         var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center };
         entry.Margin = new Thickness(0, 0, 10, 4);
@@ -41,7 +41,7 @@ public partial class DebugPage {
         JsonSection.Children.Add(results);
 
         async Task LoadJsonAsync() {
-            if (_busy || string.IsNullOrWhiteSpace(entry.Text)) { return; }
+            if (!CanUpdateView || _busy || string.IsNullOrWhiteSpace(entry.Text)) { return; }
             var id = entry.Text.Trim();
             load.IsEnabled = false;
             try {
@@ -59,7 +59,7 @@ public partial class DebugPage {
                     results.IsVisible = false;
                     var acceptProgress = true;
                     var progress = new Progress<ReportJsonLoadStage>(stage => {
-                        if (acceptProgress) { progressText.Text = T(stage switch {
+                        if (acceptProgress && CanUpdateView) { progressText.Text = T(stage switch {
                             ReportJsonLoadStage.FetchRaw => "DebugJsonProgressFetchRaw",
                             ReportJsonLoadStage.Process => "DebugJsonProgressProcess",
                             ReportJsonLoadStage.CompareStored => "DebugJsonProgressCompareStored",
@@ -69,16 +69,19 @@ public partial class DebugPage {
                     try {
                         await Task.Run(() => services.GetRequiredService<ReportJsonService>().LoadJsonViewerAsync(json, progress));
                         acceptProgress = false;
+                        if (!CanUpdateView) { return; }
                         _model.JsonId = id;
                         RenderJsonResults(results, json);
                     } finally {
                         acceptProgress = false;
-                        loading.IsVisible = false;
-                        loading.Children.Clear();
-                        results.IsVisible = true;
+                        if (CanUpdateView) {
+                            loading.IsVisible = false;
+                            loading.Children.Clear();
+                            results.IsVisible = true;
+                        }
                     }
                 });
-            } finally { load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text); }
+            } finally { if (CanUpdateView) { load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text); } }
         }
     }
 
@@ -140,11 +143,14 @@ public partial class DebugPage {
                 preview.IsVisible = false;
                 try {
                     var report = await Task.Run(() => services.GetRequiredService<DebugOverviewService>().GenerateTemporaryReportAsync(services.GetRequiredService<ITemporaryReportStore>()));
+                    if (!CanUpdateView) { return; }
                     if (report.Tests.Count == 0) { SetMessage(Sentence("DebugNoTestReports"), true); return; }
                     if (Shell.Current is AppShell shell) { await shell.OpenDebugAnalysisAsync(this, report.Id); }
                 } finally {
-                    loading.IsVisible = false;
-                    preview.IsVisible = true;
+                    if (CanUpdateView) {
+                        loading.IsVisible = false;
+                        preview.IsVisible = true;
+                    }
                 }
             })),
             ButtonFor("DebugPreviewFakeReport", () => RunAsync(async services => {
@@ -155,11 +161,14 @@ public partial class DebugPage {
                         var report = await services.GetRequiredService<DebugOverviewService>().CreateFakeTestReportAsync();
                         return Encoding.UTF8.GetString(JsonHelper.SerializeIndented(report));
                     });
+                    if (!CanUpdateView) { return; }
                     preview.Children.Clear();
                     preview.Children.Add(JsonEditor(json));
                 } finally {
-                    loading.IsVisible = false;
-                    preview.IsVisible = true;
+                    if (CanUpdateView) {
+                        loading.IsVisible = false;
+                        preview.IsVisible = true;
+                    }
                 }
             })));
         block.Children.Add(loading);
@@ -167,8 +176,10 @@ public partial class DebugPage {
     }
 
     private void BuildDatabase() {
-        DatabaseSection.Children.Clear();
+        _resizePagedSections.Remove(DatabaseSection);
         _databaseChecks.Clear();
+        _selectAll = null;
+        DatabaseSection.Children.Clear();
         _selectedIds.IntersectWith(_model.TestReports.Select(report => report.Id));
         var heading = new VerticalStackLayout { Spacing = 4 };
         HeadingFor(heading, "DebugDatabase");
@@ -182,8 +193,8 @@ public partial class DebugPage {
         _selectAll = new TestFusion.Maui.Controls.CompactCheckBox();
         SemanticProperties.SetDescription(_selectAll, T("DebugSelectAllRows"));
         _selectAll.IsEnabled = _model.TestReports.Count > 0;
-        _selectAll.CheckedChanged += (_, e) => {
-            if (_updatingChecks) { return; }
+        _selectAll.CheckedChanged += (sender, e) => {
+            if (!CanUpdateView || _updatingChecks || !ReferenceEquals(sender, _selectAll)) { return; }
             _selectedIds.Clear();
             if (e.Value) { _selectedIds.UnionWith(_model.TestReports.Select(report => report.Id)); }
             UpdateDatabaseSelection();
@@ -212,7 +223,7 @@ public partial class DebugPage {
         SemanticProperties.SetDescription(checkbox, T("DebugSelectTestReport", report.Id));
         _databaseChecks[report.Id] = checkbox;
         checkbox.CheckedChanged += (_, e) => {
-            if (_updatingChecks) { return; }
+            if (!CanUpdateView || _updatingChecks || !_databaseChecks.TryGetValue(report.Id, out var current) || !ReferenceEquals(current, checkbox)) { return; }
             if (e.Value) { _selectedIds.Add(report.Id); } else { _selectedIds.Remove(report.Id); }
             UpdateDatabaseSelection();
         };
@@ -223,6 +234,7 @@ public partial class DebugPage {
             FontSize = 12, Padding = new Thickness(4), BackgroundColor = Colors.Transparent, BorderWidth = 0
         };
         show.Clicked += (_, _) => {
+            if (!CanUpdateView) { return; }
             if (details.Children.Count == 0) {
                 var heading = new VerticalStackLayout { Spacing = 3 };
                 heading.Children.Add(TextLabel(T("DebugJson"), true));
@@ -274,14 +286,15 @@ public partial class DebugPage {
     }
 
     private async Task DeleteReportsAsync(bool all) {
-        if (_busy || (!all && _selectedIds.Count == 0)) { return; }
+        if (!CanUpdateView || _busy || (!all && _selectedIds.Count == 0)) { return; }
         var confirmation = await DisplayAlertAsync(T("DebugDatabase"), T(all ? "DebugConfirmDeleteAll" : "DebugConfirmDeleteSelected") + T("SymbolQuestionmark"), T(all ? "DebugDeleteAll" : "DebugDeleteSelected"), T("ButtonCancel"));
-        if (!confirmation) { return; }
+        if (!confirmation || !CanUpdateView) { return; }
         await RunAsync(async services => {
             var reports = services.GetRequiredService<TestReportService>();
             var count = all ? await reports.DeleteAllAsync() : await reports.DeleteAsync(_selectedIds.ToArray());
             _selectedIds.Clear();
             var overview = await services.GetRequiredService<DebugOverviewService>().GetOverviewAsync();
+            if (!CanUpdateView) { return; }
             _model.TestReports = overview.TestReports;
             _model.UniqueTests = overview.UniqueTests;
             _model.DescriptionResources = overview.DescriptionResources;

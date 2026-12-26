@@ -7,6 +7,7 @@ public sealed class AdaptiveColumns : Grid {
     private readonly View[] _items;
     private int _columns;
     private GridLength _columnWidth = GridLength.Star;
+    private bool _layoutQueued;
 
     public AdaptiveColumns(double minimumColumnWidth, int maximumColumns, params View[] items)
         : this(minimumColumnWidth, maximumColumns, null, items) { }
@@ -19,17 +20,33 @@ public sealed class AdaptiveColumns : Grid {
         ColumnSpacing = 12;
         RowSpacing = 12;
         foreach (var item in items) { Children.Add(item); }
-        SizeChanged += (_, _) => UpdateColumns();
+        SizeChanged += (_, _) => QueueUpdateColumns();
+        Loaded += (_, _) => QueueUpdateColumns();
         UpdateColumns();
+    }
+
+    private void QueueUpdateColumns() {
+        if (_layoutQueued || !IsLoaded || Handler == null || !double.IsFinite(Width) || Width <= 0) { return; }
+        _layoutQueued = true;
+        if (!Dispatcher.Dispatch(() => {
+            _layoutQueued = false;
+            if (IsLoaded && Handler != null && double.IsFinite(Width) && Width > 0) { UpdateColumns(); }
+        })) { _layoutQueued = false; }
     }
 
     private void UpdateColumns() {
         var hasWidth = double.IsFinite(Width) && Width > 0;
         var columns = hasWidth ? Math.Clamp((int)Math.Floor((Width + ColumnSpacing) / (_minimumColumnWidth + ColumnSpacing)), 1, _maximumColumns) : 1;
-        var columnWidth = hasWidth && _maximumColumnWidth is double maximum
-            ? new GridLength(Math.Min(maximum, (Width - (columns - 1) * ColumnSpacing) / columns))
+        var availableWidth = hasWidth ? (Width - (columns - 1) * ColumnSpacing) / columns : 0;
+        var columnWidth = hasWidth && _maximumColumnWidth is double maximum && availableWidth >= maximum
+            ? new GridLength(maximum)
             : GridLength.Star;
-        if (columns == _columns && columnWidth.Equals(_columnWidth)) { return; }
+        if (columns == _columns) {
+            if (columnWidth.Equals(_columnWidth)) { return; }
+            _columnWidth = columnWidth;
+            foreach (var column in ColumnDefinitions) { column.Width = columnWidth; }
+            return;
+        }
         _columns = columns;
         _columnWidth = columnWidth;
         ColumnDefinitions.Clear();

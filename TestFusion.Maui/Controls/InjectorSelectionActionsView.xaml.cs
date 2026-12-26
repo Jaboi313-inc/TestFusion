@@ -19,13 +19,15 @@ public partial class InjectorSelectionActionsView : ContentView {
         _host = host;
         _viewModel = viewModel;
         _drag = new DraggableOverlay(host, this, DragHandle, "TestFusion.InjectorPanelPosition");
-        host.SizeChanged += (_, _) => UpdateLayout();
+        host.SizeChanged += (_, _) => { if (host.IsLoaded && host.Handler != null) { UpdateLayout(); } };
+        host.Loaded += (_, _) => UpdateLayout();
         viewModel.PropertyChanged += OnViewModelChanged;
         UpdateLayout();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName is nameof(HomeViewModel.ActionMode) or nameof(HomeViewModel.SelectedCount) or nameof(HomeViewModel.IsBusy)) {
+        if (_host?.IsLoaded == true && _host.Handler != null &&
+            e.PropertyName is (nameof(HomeViewModel.ActionMode) or nameof(HomeViewModel.SelectedCount) or nameof(HomeViewModel.IsBusy))) {
             UpdateLayout();
         }
     }

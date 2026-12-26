@@ -7,6 +7,7 @@ using TestFusion.Core.Enums;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Core.Models.ViewModels;
+using TestFusion.Maui.Configuration;
 using TestFusion.Services.Services;
 
 namespace TestFusion.Maui.ViewModels;
@@ -154,6 +155,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
     }
 
     public async Task LoadAsync() {
+        DesktopLanguage.ApplyCurrentCulture();
         var version = ++_loadVersion;
         var ids = _selectedIds.ToList();
         IsBusy = ids.Count > 0;
@@ -200,6 +202,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
     }
 
     public async Task ExportPdfAsync(Func<byte[], string, Task<bool>> saveAsync) {
+        DesktopLanguage.ApplyCurrentCulture();
         if (!CanExportPdf || _model == null || SelectedPdfLayout == null) { return; }
 
         var model = _model;

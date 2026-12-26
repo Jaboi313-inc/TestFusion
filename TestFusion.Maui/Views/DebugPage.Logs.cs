@@ -13,8 +13,11 @@ public partial class DebugPage {
     private string? _logCategory;
     private string? _logLevel;
     private string? _logSearch;
+    private int _logsBuildVersion;
 
     private void BuildLogs() {
+        var version = ++_logsBuildVersion;
+        _resizePagedSections.Remove(LogsSection);
         LogsSection.Children.Clear();
         var heading = new VerticalStackLayout { Spacing = 4 };
         HeadingFor(heading, "Logs", "DebugLogsDescription");
@@ -27,11 +30,15 @@ public partial class DebugPage {
             rows.IsVisible = false;
             try {
                 var overview = services.GetRequiredService<DebugOverviewService>();
-                _model.Logs = await Task.Run(() => overview.LoadLogs(_logDirectory, 500));
+                var refreshedLogs = await Task.Run(() => overview.LoadLogs(_logDirectory, 500));
+                if (!CanUpdateView) { return; }
+                _model.Logs = refreshedLogs;
                 BuildLogs();
             } finally {
-                loading.IsVisible = false;
-                rows.IsVisible = true;
+                if (CanUpdateView && version == _logsBuildVersion) {
+                    loading.IsVisible = false;
+                    rows.IsVisible = true;
+                }
             }
         }));
         refresh.HorizontalOptions = LayoutOptions.Start;
@@ -47,14 +54,14 @@ public partial class DebugPage {
         if (!levels.Contains(_logLevel)) { _logLevel = null; }
 
         var count = TextLabel(string.Empty, color: Color.FromArgb("#666666"));
-        var application = FilterPicker("DebugLogApplication", applications, _logApplication, value => $"{value} ({logs.Count(log => log.Application == value)})", value => { _logApplication = value; Render(); });
-        var category = FilterPicker("DebugLogCategory", categories, _logCategory, value => $"{LogDisplayHelper.GetLogCategoryLabel(value, _localizer)} ({logs.Count(log => log.Category == value)})", value => { _logCategory = value; Render(); });
-        var level = FilterPicker("Level", levels, _logLevel, value => $"{LogDisplayHelper.GetLogLevelLabel(value, _localizer)} ({logs.Count(log => log.Level == value)})", value => { _logLevel = value; Render(); });
+        var application = FilterPicker("DebugLogApplication", applications, _logApplication, value => $"{value} ({logs.Count(log => log.Application == value)})", value => { if (CanRender()) { _logApplication = value; Render(); } });
+        var category = FilterPicker("DebugLogCategory", categories, _logCategory, value => $"{LogDisplayHelper.GetLogCategoryLabel(value, _localizer)} ({logs.Count(log => log.Category == value)})", value => { if (CanRender()) { _logCategory = value; Render(); } });
+        var level = FilterPicker("Level", levels, _logLevel, value => $"{LogDisplayHelper.GetLogLevelLabel(value, _localizer)} ({logs.Count(log => log.Level == value)})", value => { if (CanRender()) { _logLevel = value; Render(); } });
         var search = new Entry { Text = _logSearch, Placeholder = T("DebugLogSearchPlaceholder") };
         var searchField = new VerticalStackLayout { Spacing = 4 };
         searchField.Children.Add(TextLabel(T("Search"), true));
         searchField.Children.Add(search);
-        search.TextChanged += (_, e) => { _logSearch = e.NewTextValue; Render(); };
+        search.TextChanged += (_, e) => { if (CanRender()) { _logSearch = e.NewTextValue; Render(); } };
         LogsSection.Children.Add(new AdaptiveColumns(215, 4, 240, application, category, level, searchField));
         var exports = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center };
         Actions(exports, ButtonFor("DebugLogExportTxt", () => ExportLogsAsync(false)), ButtonFor("DebugLogExportJson", () => ExportLogsAsync(true)));
@@ -62,7 +69,10 @@ public partial class DebugPage {
         LogsSection.Children.Add(loading);
         LogsSection.Children.Add(rows);
 
+        bool CanRender() => CanUpdateView && version == _logsBuildVersion;
+
         void Render() {
+            if (!CanRender()) { return; }
             var filtered = DebugLogService.FilterLogs(logs, _logApplication, _logCategory, _logLevel, _logSearch);
             count.Text = $"{T("DebugLogShowing")} {filtered.Count} {T("DebugLogOf")} {logs.Count} {T("DebugLogEntries")}";
             PagedRows(rows, filtered, RenderLog, emptyKey: "DebugLogNoEntries", fitSection: LogsSection, rowHeight: LogRowHeight);
@@ -74,7 +84,10 @@ public partial class DebugPage {
         var field = new VerticalStackLayout { Spacing = 4 };
         field.Children.Add(TextLabel(T(key), true));
         var picker = new Picker { ItemsSource = new[] { $"{T("All")} ({_model.Logs.Count})" }.Concat(options.Select(label)).ToArray(), SelectedIndex = Array.IndexOf(options, current) + 1 };
-        picker.SelectedIndexChanged += (_, _) => update(picker.SelectedIndex > 0 && picker.SelectedIndex <= options.Length ? options[picker.SelectedIndex - 1] : null);
+        picker.SelectedIndexChanged += (_, _) => {
+            if (!CanUpdateView || !picker.IsLoaded || picker.Handler == null || picker.SelectedIndex < 0) { return; }
+            update(picker.SelectedIndex > 0 && picker.SelectedIndex <= options.Length ? options[picker.SelectedIndex - 1] : null);
+        };
         field.Children.Add(picker);
         return field;
     }
@@ -88,6 +101,7 @@ public partial class DebugPage {
         var details = new VerticalStackLayout { Spacing = 5, IsVisible = false, Padding = 12 };
         var button = new Button { Text = $"{T("SymbolTriangleRight")} {T("DebugLogDetails")}", FontAttributes = FontAttributes.Bold, BackgroundColor = Colors.Transparent, BorderWidth = 0, Padding = new Thickness(6), VerticalOptions = LayoutOptions.Center };
         button.Clicked += (_, _) => {
+            if (!CanUpdateView) { return; }
             if (details.Children.Count == 0) {
                 details.Children.Add(TextLabel(log.Message, true));
                 if (log.DurationMs.HasValue) { details.Children.Add(TextLabel($"{T("DebugLogDuration")}: {log.DurationMs} ms")); }
@@ -112,20 +126,23 @@ public partial class DebugPage {
             Grid.SetColumn((BindableObject)fields[index], index);
             main.Children.Add(fields[index]);
         }
-        bool? wide = null;
+        var widths = new[] { (155, 1.3), (150, 1.1), (105, .8) };
+        foreach (var (_, weight) in widths) { main.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(weight, GridUnitType.Star))); }
+        main.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(3, GridUnitType.Star)));
+        main.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        var wide = false;
         void LayoutLog() {
+            if (!CanUpdateView || !main.IsLoaded || main.Handler == null || main.Width <= 0) { return; }
             var next = main.Width >= 780;
             if (next == wide) { return; }
             wide = next;
-            main.ColumnDefinitions.Clear();
-            foreach (var (width, weight) in new[] { (155, 1.3), (150, 1.1), (105, .8) }) {
-                main.ColumnDefinitions.Add(new ColumnDefinition(next ? new GridLength(width) : new GridLength(weight, GridUnitType.Star)));
+            for (var index = 0; index < widths.Length; index++) {
+                var (width, weight) = widths[index];
+                main.ColumnDefinitions[index].Width = next ? new GridLength(width) : new GridLength(weight, GridUnitType.Star);
             }
-            main.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(3, GridUnitType.Star)));
-            main.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         }
         main.SizeChanged += (_, _) => LayoutLog();
-        LayoutLog();
+        main.Loaded += (_, _) => LayoutLog();
         content.Children.Add(main);
         content.Children.Add(details);
 
@@ -142,7 +159,7 @@ public partial class DebugPage {
             var logs = DebugLogService.FilterLogs(overview.LoadLogs(_logDirectory, 5000), _logApplication, _logCategory, _logLevel, _logSearch);
             return Encoding.UTF8.GetBytes(json ? DebugLogService.ExportJson(logs) : DebugLogService.ExportText(logs));
         });
-        if (Window is { } window) {
+        if (CanUpdateView && Window is { } window) {
             var fileName = $"testfusion-logs-{DateTime.Now:yyyyMMdd-HHmmss}.{(json ? "json" : "txt")}";
             await TestFusion.Maui.Platforms.Windows.DesktopFileSaver.SaveAsync(window, fileName, bytes);
         }

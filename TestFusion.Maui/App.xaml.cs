@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TestFusion.Services.Services;
 using TestFusion.Maui.Configuration;
+using TestFusion.Maui.Views;
 
 namespace TestFusion.Maui;
 
@@ -16,13 +17,9 @@ public partial class App : Application {
     }
 
     protected override Window CreateWindow(IActivationState? activationState) {
-        var titleBar = new TitleBar { Title = "TestFusion" };
-        titleBar.SetAppThemeColor(TitleBar.BackgroundColorProperty, (Color)Resources["NavigationBackground"], (Color)Resources["NavigationBackgroundDark"]);
-        titleBar.SetAppThemeColor(TitleBar.ForegroundColorProperty, (Color)Resources["TextPrimary"], (Color)Resources["TextPrimaryDark"]);
-
+        DesktopLanguage.ApplyCurrentCulture();
         var window = new Window(_services.GetRequiredService<AppShell>()) {
             Title = "TestFusion",
-            TitleBar = titleBar,
             Width = 1200,
             Height = 800
         };
@@ -35,13 +32,14 @@ public partial class App : Application {
         return window;
     }
 
-    internal AppShell ChangeLanguage(Window window, string culture) {
+    internal AppShell ChangeLanguage(Window window, string culture, string? targetRoute) {
         var previous = DesktopLanguage.Current;
         if (previous == culture && window.Page is AppShell current) { return current; }
 
         try {
             DesktopLanguage.Apply(culture);
             var shell = _services.GetRequiredService<AppShell>();
+            if (targetRoute != null) { shell.PrepareLanguageRestore(_services.GetRequiredService<HomePage>(), targetRoute); }
             DesktopLanguage.Save(culture);
             window.Page = shell;
             return shell;

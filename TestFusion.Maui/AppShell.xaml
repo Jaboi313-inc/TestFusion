@@ -10,6 +10,6 @@
        Shell.TitleColor="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}">
 
     <FlyoutItem Route="home">
-        <ShellContent Route="overview" ContentTemplate="{DataTemplate views:HomePage}" />
+        <ShellContent x:Name="HomeContent" Route="overview" ContentTemplate="{DataTemplate views:HomePage}" />
     </FlyoutItem>
 </Shell>

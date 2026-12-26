@@ -50,7 +50,7 @@ public partial class DebugPage {
         }
         for (var index = 0; index < buttons.Length; index++) {
             var next = index;
-            buttons[index].Clicked += (_, _) => { selectedFilter = next; RenderTests(); };
+            buttons[index].Clicked += (_, _) => { if (CanUpdateView) { selectedFilter = next; RenderTests(); } };
         }
         RenderTests();
 

@@ -13,6 +13,7 @@ internal static class DesktopLanguage {
     ];
 
     public static string Current { get; private set; } = "nl-NL";
+    public static CultureInfo Culture => CultureInfo.GetCultureInfo(Current);
 
     public static void Initialize(ILogger logger) {
         var fallback = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "nl" ? "nl-NL" : "en-US";
@@ -38,9 +39,14 @@ internal static class DesktopLanguage {
         var culture = CultureInfo.GetCultureInfo(name);
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
+        Current = name;
+        ApplyCurrentCulture();
+    }
+
+    public static void ApplyCurrentCulture() {
+        var culture = Culture;
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
-        Current = name;
     }
 
     internal sealed record LanguageOption(string Culture, string Label);

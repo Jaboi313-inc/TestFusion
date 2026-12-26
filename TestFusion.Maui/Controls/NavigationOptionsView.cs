@@ -38,7 +38,8 @@ public sealed class NavigationOptionsView : Border {
             Grid.SetColumn(options, next ? 1 : 0);
             Grid.SetRow(options, next ? 0 : 1);
         }
-        grid.SizeChanged += (_, _) => Layout();
+        grid.SizeChanged += (_, _) => { if (grid.IsLoaded && grid.Handler != null && grid.Width > 0) { Layout(); } };
+        grid.Loaded += (_, _) => Layout();
         Layout();
     }
 

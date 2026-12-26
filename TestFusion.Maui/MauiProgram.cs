@@ -1,11 +1,14 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Localization;
 using Microsoft.Maui.LifecycleEvents;
 using Microsoft.Maui.Storage;
 using Serilog;
 using Serilog.Formatting.Compact;
 using TestFusion.Core.Interfaces;
+using TestFusion.Core;
+using TestFusion.Core.Helpers;
 using TestFusion.Services.Services;
 using TestFusion.Data.Extensions;
 using TestFusion.Maui.Configuration;
@@ -22,14 +25,7 @@ public static class MauiProgram {
         builder.UseMauiApp<App>();
         DesktopTextSelection.Register();
 
-        builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(window => {
-            window.SystemBackdrop = null;
-            if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported()) {
-                var titleBar = window.AppWindow.TitleBar;
-                titleBar.ButtonForegroundColor = Microsoft.UI.Colors.Black;
-                titleBar.ButtonInactiveForegroundColor = Microsoft.UI.Colors.Gray;
-            }
-        })));
+        builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(DesktopWindowBehavior.Attach)));
 
         DesktopConfiguration.Load(builder.Configuration);
 
@@ -48,6 +44,8 @@ public static class MauiProgram {
 
         builder.Services.AddTestFusionData(connectionString);
         builder.Services.AddTestFusionServices(builder.Configuration, dataProtectionKeysPath, useStandaloneDataProtection: true);
+        builder.Services.AddSingleton<IStringLocalizer<SharedResource>>(services => new SelectedCultureStringLocalizer<SharedResource>(
+            services.GetRequiredService<IStringLocalizerFactory>().Create(typeof(SharedResource)), () => DesktopLanguage.Culture));
         builder.Services.AddTestFusionSynchronization(builder.Configuration, Path.Combine(FileSystem.AppDataDirectory, "playwright-session"));
 
         builder.Services.AddSingleton(services => new LogRetentionService(

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -8,6 +7,7 @@ using TestFusion.Core.Helpers;
 using TestFusion.Core.Enums;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
+using TestFusion.Maui.Configuration;
 using TestFusion.Services.Services;
 
 namespace TestFusion.Maui.ViewModels;
@@ -191,6 +191,7 @@ public sealed class HomeViewModel : ViewModelBase {
     public Task ReloadAsync() => LoadAsync(_appliedFilter, showSkeleton: !HasLoaded);
 
     private async Task RefreshAsync() {
+        DesktopLanguage.ApplyCurrentCulture();
         if (IsBusy) {
             return;
         }
@@ -247,6 +248,7 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     private async Task LoadAsync(TestReportFilter filter, int? requestedLimit = null, bool showSkeleton = true) {
+        DesktopLanguage.ApplyCurrentCulture();
         if (IsBusy) {
             return;
         }
@@ -286,7 +288,7 @@ public sealed class HomeViewModel : ViewModelBase {
                 _sortDescending = false;
             }
 
-            Limits = result.AllowedLimits.Select(value => new ReportLimitOption(value, value.ToString(CultureInfo.CurrentCulture)))
+            Limits = result.AllowedLimits.Select(value => new ReportLimitOption(value, value.ToString(DesktopLanguage.Culture)))
                 .Append(new ReportLimitOption(0, $"{_localizer["All"]} ({result.TotalCount})")).ToList();
             SelectedLimit = Limits.FirstOrDefault(option => option.Value == result.SelectedLimit);
 
@@ -327,6 +329,7 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     private void UpdateDisplay() {
+        DesktopLanguage.ApplyCurrentCulture();
         var sortColumn = _visibleColumns.FirstOrDefault(column => column.Key == _sortColumn);
         var sorted = InjectorOverviewSortHelper.Sort(_reports, sortColumn, _sortDescending);
 

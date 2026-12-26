@@ -15,6 +15,7 @@ internal sealed class DraggableOverlay {
     private Point _grabOffset;
     private uint? _pointerId;
     private bool _enabled;
+    private bool _positionQueued;
 
     public DraggableOverlay(VisualElement host, VisualElement overlay, VisualElement handle, string preferenceKey) {
         _host = host;
@@ -28,6 +29,7 @@ internal sealed class DraggableOverlay {
         _handle.Unloaded += (_, _) => DetachHandle();
         _host.SizeChanged += (_, _) => QueuePosition();
         _overlay.SizeChanged += (_, _) => QueuePosition();
+        _overlay.Loaded += (_, _) => QueuePosition();
         AttachHandle();
     }
 
@@ -107,11 +109,16 @@ internal sealed class DraggableOverlay {
     }
 
     private void QueuePosition() {
-        if (_enabled) { _overlay.Dispatcher.Dispatch(ApplyPosition); }
+        if (!_enabled || _positionQueued || !_overlay.IsLoaded || _overlay.Handler == null) { return; }
+        _positionQueued = true;
+        if (!_overlay.Dispatcher.Dispatch(() => {
+            _positionQueued = false;
+            ApplyPosition();
+        })) { _positionQueued = false; }
     }
 
     private void ApplyPosition() {
-        if (!_enabled || !_overlay.IsVisible || _overlay.Width <= 0 || _overlay.Height <= 0
+        if (!_enabled || !_overlay.IsLoaded || _overlay.Handler == null || !_overlay.IsVisible || _overlay.Width <= 0 || _overlay.Height <= 0
             || _host.Width <= 0 || _host.Height <= 0) { return; }
 
         if (_position is not { } position) {

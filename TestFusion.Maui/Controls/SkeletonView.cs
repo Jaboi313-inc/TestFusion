@@ -46,25 +46,27 @@ public sealed class SkeletonView : ContentView {
         if (propertyName == nameof(IsVisible)) { UpdateAnimation(); }
     }
 
+    protected override void OnHandlerChanging(HandlerChangingEventArgs args) {
+        if (args.OldHandler != null) {
+            _loaded = false;
+            StopAnimation();
+        }
+        base.OnHandlerChanging(args);
+    }
+
     private void UpdateAnimation() {
-        if (!_loaded || !IsVisible) {
-            if (_timer != null) {
-                _timer.Stop();
-                _timer.Tick -= OnTick;
-                _timer = null;
-            }
-            if (_graphics != null) {
-                _graphics = null;
-                Content = null;
-            }
+        if (!_loaded || !IsVisible || Handler == null) {
+            StopAnimation();
             return;
         }
 
         if (_timer != null) { return; }
-        _graphics = new GraphicsView { Drawable = new SkeletonDrawable(this), InputTransparent = true };
-        if (Kind == SkeletonLayout.JsonCode) { _graphics.BackgroundColor = Color.FromArgb("#1E1E1E"); }
-        else { _graphics.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#202020")); }
-        Content = _graphics;
+        if (_graphics == null) {
+            _graphics = new GraphicsView { Drawable = new SkeletonDrawable(this), InputTransparent = true };
+            if (Kind == SkeletonLayout.JsonCode) { _graphics.BackgroundColor = Color.FromArgb("#1E1E1E"); }
+            else { _graphics.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#202020")); }
+            Content = _graphics;
+        }
         _timer = Dispatcher.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(50);
         _timer.Tick += OnTick;
@@ -72,9 +74,20 @@ public sealed class SkeletonView : ContentView {
         Invalidate();
     }
 
-    private void Invalidate() => _graphics?.Invalidate();
+    private void StopAnimation() {
+        if (_timer == null) { return; }
+        _timer.Stop();
+        _timer.Tick -= OnTick;
+        _timer = null;
+    }
 
-    private void OnTick(object? sender, EventArgs e) => Invalidate();
+    private void Invalidate() {
+        if (_loaded && IsVisible && Handler != null && _graphics?.Handler != null) { _graphics.Invalidate(); }
+    }
+
+    private void OnTick(object? sender, EventArgs e) {
+        if (_timer != null) { Invalidate(); }
+    }
 
     private sealed class SkeletonDrawable(SkeletonView view) : IDrawable {
         public void Draw(ICanvas canvas, RectF dirtyRect) {

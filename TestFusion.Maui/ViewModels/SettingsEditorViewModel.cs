@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using TestFusion.Core;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
+using TestFusion.Maui.Configuration;
 
 namespace TestFusion.Maui.ViewModels;
 
@@ -61,6 +62,7 @@ public sealed class SettingsEditorViewModel {
     }
 
     private async Task<bool> ExecuteAsync(Func<ISettingsService, Task<bool>> operation, string errorKey, bool loading = false) {
+        DesktopLanguage.ApplyCurrentCulture();
         if (IsBusy) { return false; }
         IsBusy = true;
         IsLoading = loading;

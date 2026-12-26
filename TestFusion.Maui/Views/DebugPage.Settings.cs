@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Maui.Controls;
+using TestFusion.Maui.Configuration;
 using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Views;
@@ -58,10 +59,10 @@ public partial class DebugPage {
     private void AddCheck(VerticalStackLayout parent, string key, bool current, Action<bool> update, string? descriptionKey = null) {
         var checkbox = new TestFusion.Maui.Controls.CompactCheckBox { IsChecked = current };
         SemanticProperties.SetDescription(checkbox, T(key));
-        checkbox.CheckedChanged += (_, e) => update(e.Value);
+        checkbox.CheckedChanged += (_, e) => { if (CanUpdateView) { update(e.Value); } };
         var label = TextLabel(T(key), true);
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) => { if (!DesktopTextSelection.HasSelectedText(label)) { checkbox.IsChecked = !checkbox.IsChecked; } };
+        tap.Tapped += (_, _) => { if (CanUpdateView && !DesktopTextSelection.HasSelectedText(label)) { checkbox.IsChecked = !checkbox.IsChecked; } };
         label.GestureRecognizers.Add(tap);
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 6 };
         row.Children.Add(checkbox);
@@ -98,14 +99,15 @@ public partial class DebugPage {
     private void DurationField(VerticalStackLayout parent, string key, int baseValue, DurationUnit baseUnit, int maximum, Action<int> update) {
         var selection = DurationSelection.ToDisplay(baseValue, baseUnit, maximum);
         var units = DurationSelection.GetOptions(baseUnit, maximum).Select(option => option.Unit).ToArray();
-        var entry = new Entry { Text = selection.Value.ToString(CultureInfo.CurrentCulture), Keyboard = Keyboard.Numeric };
+        var entry = new Entry { Text = selection.Value.ToString(DesktopLanguage.Culture), Keyboard = Keyboard.Numeric };
         var picker = new Picker { ItemsSource = units.Select(unit => T("Time" + unit)).ToArray(), SelectedIndex = Array.IndexOf(units, selection.Unit) };
         SemanticProperties.SetDescription(entry, T(key) + " " + T("SettingsSelectionWindowValue"));
         SemanticProperties.SetDescription(picker, T(key) + " " + T("SettingsSelectionWindowUnit"));
 
         void Changed() {
+            if (!CanUpdateView) { return; }
             var converted = 0;
-            var valid = int.TryParse(entry.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var value) &&
+            var valid = int.TryParse(entry.Text, NumberStyles.Integer, DesktopLanguage.Culture, out var value) &&
                 picker.SelectedIndex >= 0 && picker.SelectedIndex < units.Length &&
                 new DurationSelection(value, units[picker.SelectedIndex]).TryToBaseValue(baseUnit, maximum, out converted);
             update(valid ? converted : 0);
@@ -113,14 +115,14 @@ public partial class DebugPage {
         }
 
         entry.TextChanged += (_, _) => Changed();
-        picker.SelectedIndexChanged += (_, _) => Changed();
+        picker.SelectedIndexChanged += (_, _) => { if (picker.IsLoaded && picker.SelectedIndex >= 0) { Changed(); } };
         parent.Children.Add(DurationRow(TextLabel(T(key)), entry, picker));
     }
 
     private string SettingsSnapshot() => JsonSerializer.Serialize(new { _model.ShowDebugInformation, _model.NavigationPages, _model.Diagnostics });
 
     private void SettingsEdited() {
-        if (_saveSettings == null || _settingsValidation == null) { return; }
+        if (!CanUpdateView || _saveSettings == null || _settingsValidation == null) { return; }
         var errors = new List<ValidationResult>();
         var valid = Validator.TryValidateObject(_model.Diagnostics, new ValidationContext(_model.Diagnostics), errors, true);
         _settingsValidation.Text = string.Join(Environment.NewLine, errors.Select(error => T(error.ErrorMessage ?? "SettingsSaveFailed")).Distinct());
@@ -131,6 +133,7 @@ public partial class DebugPage {
     private Task SaveSettingsAsync() => RunAsync(async services => {
         var settings = services.GetRequiredService<ISettingsService>();
         await settings.UpdateDebugAsync(_model.ShowDebugInformation, _model.NavigationPages, _model.Diagnostics);
+        if (!CanUpdateView) { return; }
         _savedSettings = SettingsSnapshot();
         SettingsEdited();
         ApplyNavigationSettings();

@@ -3,6 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Dispatching;
+using NativeAppWindow = Microsoft.UI.Windowing.AppWindow;
+using NativeClosingEventArgs = Microsoft.UI.Windowing.AppWindowClosingEventArgs;
 using TestFusion.Maui.Controls;
 using TestFusion.Core;
 using TestFusion.Core.Models;
@@ -24,12 +27,18 @@ public partial class DebugPage : ContentPage {
     private readonly Button _retryLoad;
     private readonly Dictionary<VerticalStackLayout, Action> _resizePagedSections = [];
     private readonly Dictionary<VerticalStackLayout, int> _pagedSectionSizes = [];
-    private bool _resizePagesQueued;
+    private IDispatcherTimer? _resizePageTimer;
+    private Window? _activeWindow;
+    private NativeAppWindow? _nativeWindow;
+    private bool _pageActive;
+    private bool _viewUnloaded;
+    private bool _windowClosing;
     private static readonly Color Success = Color.FromArgb("#087C3D");
     private static readonly Color Error = Color.FromArgb("#B42318");
     private static readonly Color Warning = Color.FromArgb("#8A5800");
 
     internal bool IsProcessing => _busy;
+    private bool CanUpdateView => _pageActive && !_viewUnloaded && !_windowClosing;
 
     public DebugPage(IStringLocalizer<SharedResource> localizer, IServiceScopeFactory scopeFactory, ILogger<DebugPage> logger, IConfiguration configuration) {
         _localizer = localizer;
@@ -40,6 +49,18 @@ public partial class DebugPage : ContentPage {
         DebugScroll.SizeChanged += (_, _) => QueueResizePagedSections();
         DatabaseSection.SizeChanged += (_, _) => QueueResizePagedSections();
         LogsSection.SizeChanged += (_, _) => QueueResizePagedSections();
+        Loaded += async (_, _) => {
+            _viewUnloaded = false;
+            if (!CanUpdateView) { return; }
+            AttachWindowLifetime();
+            UpdateBusyState();
+            if (!_loaded && !_busy) { await LoadAsync(); }
+            else if (_loaded) { ApplyNavigationSettings(); }
+        };
+        Unloaded += (_, _) => {
+            _viewUnloaded = true;
+            StopPageUpdates();
+        };
 
         Title = T("PageTitleDebug");
         Heading.Text = Title;
@@ -57,13 +78,74 @@ public partial class DebugPage : ContentPage {
     }
 
     protected override async void OnAppearing() {
+        DesktopLanguage.ApplyCurrentCulture();
         base.OnAppearing();
+        _pageActive = true;
+        _viewUnloaded = false;
+        AttachWindowLifetime();
+        UpdateBusyState();
         if (!_loaded) { await LoadAsync(); }
+        else {
+            ApplyNavigationSettings();
+            QueueResizePagedSections();
+        }
+    }
+
+    protected override void OnDisappearing() {
+        _pageActive = false;
+        StopPageUpdates();
+        base.OnDisappearing();
+    }
+
+    protected override void OnHandlerChanging(HandlerChangingEventArgs args) {
+        if (args.OldHandler != null) {
+            _viewUnloaded = true;
+            StopPageUpdates();
+        }
+        base.OnHandlerChanging(args);
+    }
+
+    private void AttachWindowLifetime() {
+        if (!CanUpdateView || Window is not { } window) { return; }
+        if (!ReferenceEquals(window, _activeWindow)) {
+            DetachWindowLifetime();
+            _activeWindow = window;
+            _activeWindow.Destroying += OnWindowDestroying;
+        }
+        if (_nativeWindow == null && window.Handler?.PlatformView is Microsoft.UI.Xaml.Window nativeWindow) {
+            _nativeWindow = nativeWindow.AppWindow;
+            _nativeWindow.Closing += OnNativeWindowClosing;
+        }
+    }
+
+    private void OnWindowDestroying(object? sender, EventArgs e) {
+        _windowClosing = true;
+        StopPageUpdates();
+    }
+
+    private void OnNativeWindowClosing(NativeAppWindow sender, NativeClosingEventArgs e) {
+        _windowClosing = true;
+        StopPageUpdates();
+    }
+
+    private void StopPageUpdates() {
+        StopResizePagedSections();
+        FloatingNavigation.Detach();
+        DetachWindowLifetime();
+    }
+
+    private void DetachWindowLifetime() {
+        if (_activeWindow != null) { _activeWindow.Destroying -= OnWindowDestroying; }
+        if (_nativeWindow != null) { _nativeWindow.Closing -= OnNativeWindowClosing; }
+        _activeWindow = null;
+        _nativeWindow = null;
     }
 
     private Task LoadAsync() => RunAsync(async services => {
         var overview = services.GetRequiredService<DebugOverviewService>();
-        _model = await Task.Run(() => overview.GetOverviewAsync(logDirectory: _logDirectory));
+        var model = await Task.Run(() => overview.GetOverviewAsync(logDirectory: _logDirectory));
+        if (!CanUpdateView) { return; }
+        _model = model;
         _selectedIds.Clear();
         BuildSettings();
         BuildJsonViewer();
@@ -77,32 +159,38 @@ public partial class DebugPage : ContentPage {
     }, "DebugLoadFailed");
 
     private async Task RunAsync(Func<IServiceProvider, Task> action, string errorKey = "DebugActionFailed") {
-        if (_busy) { return; }
+        if (_busy || !CanUpdateView) { return; }
+        DesktopLanguage.ApplyCurrentCulture();
         _busy = true;
-        LoadingSkeleton.IsVisible = !_loaded;
-        BusyIndicator.IsRunning = BusyIndicator.IsVisible = _loaded;
-        DebugContent.IsEnabled = false;
-        QuickNavigation.IsEnabled = false;
-        BackButton.IsEnabled = false;
-        SetMessage(string.Empty);
         try {
+            UpdateBusyState();
+            SetMessage(string.Empty);
             await using var scope = _scopeFactory.CreateAsyncScope();
             await action(scope.ServiceProvider);
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to process desktop debug operation {Operation}", errorKey);
-            SetMessage(T(errorKey), true);
+            if (CanUpdateView) { SetMessage(T(errorKey), true); }
         } finally {
             _busy = false;
-            LoadingSkeleton.IsVisible = false;
-            BusyIndicator.IsRunning = BusyIndicator.IsVisible = false;
-            DebugContent.IsEnabled = true;
-            QuickNavigation.IsEnabled = true;
-            BackButton.IsEnabled = true;
+            if (CanUpdateView) { UpdateBusyState(); }
+            else { _loaded = false; }
         }
     }
 
+    private void UpdateBusyState() {
+        if (!CanUpdateView) { return; }
+        LoadingSkeleton.IsVisible = _busy && !_loaded;
+        BusyIndicator.IsRunning = BusyIndicator.IsVisible = _busy && _loaded;
+        DebugContent.IsVisible = _loaded;
+        DebugContent.IsEnabled = !_busy;
+        QuickNavigation.IsEnabled = !_busy;
+        BackButton.IsEnabled = !_busy;
+        _retryLoad.IsVisible = !_loaded;
+        if (!_busy && _loaded) { QueueResizePagedSections(); }
+    }
+
     private async void OnBackClicked(object? sender, EventArgs e) {
-        if (!_busy && Shell.Current is AppShell shell) { await shell.GoBackAsync(this); }
+        if (CanUpdateView && !_busy && Shell.Current is AppShell shell) { await shell.GoBackAsync(this); }
     }
 
     private void AddNavigation(string key, VisualElement target) {
@@ -148,7 +236,14 @@ public partial class DebugPage : ContentPage {
     private Button ButtonFor(string key, Func<Task> click, string? style = null) {
         var button = new Button { Text = T(key) };
         if (style != null) { button.Style = (Style)Application.Current!.Resources[style]; }
-        button.Clicked += async (_, _) => await click();
+        button.Clicked += async (_, _) => {
+            if (!CanUpdateView) { return; }
+            try { await click(); }
+            catch (Exception exception) {
+                _logger.LogError(exception, "Failed to perform desktop debug action {Action}", key);
+                if (CanUpdateView) { SetMessage(T("DebugActionFailed"), true); }
+            }
+        };
         return button;
     }
 
@@ -164,7 +259,7 @@ public partial class DebugPage : ContentPage {
 
     private Task ExportAsync(string fileName, Func<byte[]> data) => RunAsync(async _ => {
         var bytes = await Task.Run(data);
-        if (Window is { } window) { await DesktopFileSaver.SaveAsync(window, fileName, bytes); }
+        if (CanUpdateView && Window is { } window) { await DesktopFileSaver.SaveAsync(window, fileName, bytes); }
     }, "DebugExportFailed");
 
     private static Grid TableRow(double[] widths, params View[] cells) {
@@ -251,13 +346,14 @@ public partial class DebugPage : ContentPage {
             next.IsEnabled = start + visiblePageSize < rows.Count;
         }
 
-        previous.Clicked += (_, _) => { if (page > 0) { page--; Render(); } };
-        next.Clicked += (_, _) => { if ((page + 1) * visiblePageSize < rows.Count) { page++; Render(); } };
+        previous.Clicked += (_, _) => { if (CanUpdateView && page > 0) { page--; Render(); } };
+        next.Clicked += (_, _) => { if (CanUpdateView && (page + 1) * visiblePageSize < rows.Count) { page++; Render(); } };
         Render();
 
         if (fitSection != null && rowHeight > 0) {
             _resizePagedSections[fitSection] = () => {
-                if (fitSection.Parent is not VisualElement card || DebugScroll.Height <= 0 || card.Height <= 0 || list.Height <= 0) { return; }
+                if (!CanUpdateView || !fitSection.IsLoaded || !list.IsLoaded || fitSection.Parent is not VisualElement card ||
+                    !double.IsFinite(DebugScroll.Height) || DebugScroll.Height <= 0 || card.Height <= 0 || list.Height <= 0) { return; }
                 var overhead = card.Height - list.Height;
                 if (!double.IsFinite(overhead) || overhead < 0) { return; }
                 var availableHeight = DebugScroll.Height - overhead - 12;
@@ -276,12 +372,27 @@ public partial class DebugPage : ContentPage {
     }
 
     private void QueueResizePagedSections() {
-        if (_resizePagesQueued || _resizePagedSections.Count == 0) { return; }
-        _resizePagesQueued = true;
-        Dispatcher.Dispatch(() => {
-            _resizePagesQueued = false;
-            foreach (var resize in _resizePagedSections.Values.ToArray()) { resize(); }
-        });
+        if (!CanUpdateView || _busy || !IsLoaded || Handler == null || _resizePagedSections.Count == 0) { return; }
+        if (_resizePageTimer == null) {
+            _resizePageTimer = Dispatcher.CreateTimer();
+            _resizePageTimer.Interval = TimeSpan.FromMilliseconds(180);
+            _resizePageTimer.IsRepeating = false;
+            _resizePageTimer.Tick += OnResizePagedSections;
+        }
+        _resizePageTimer.Stop();
+        _resizePageTimer.Start();
+    }
+
+    private void OnResizePagedSections(object? sender, EventArgs e) {
+        if (_resizePageTimer == null || !CanUpdateView || _busy || !IsLoaded || Handler == null) { return; }
+        foreach (var resize in _resizePagedSections.Values.ToArray()) { resize(); }
+    }
+
+    private void StopResizePagedSections() {
+        if (_resizePageTimer == null) { return; }
+        _resizePageTimer.Stop();
+        _resizePageTimer.Tick -= OnResizePagedSections;
+        _resizePageTimer = null;
     }
 
     private static Editor JsonEditor(string text, double height = 420) => new() {

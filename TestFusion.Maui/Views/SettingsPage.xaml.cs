@@ -1,5 +1,7 @@
+using TestFusion.Maui.Configuration;
 using System.Globalization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Maui.Dispatching;
 using TestFusion.Core;
 using TestFusion.Core.Enums;
 using TestFusion.Core.Helpers;
@@ -26,6 +28,7 @@ public partial class SettingsPage : ContentPage {
     private bool _building;
     private bool _pageActive;
     private bool? _compactLayout;
+    private readonly IDispatcherTimer _bottomSpaceTimer;
     private Button? _activeNavigationButton;
 
     internal bool IsProcessing => _viewModel.IsBusy;
@@ -43,8 +46,14 @@ public partial class SettingsPage : ContentPage {
         BackButton.Text = localizer["ButtonBack"];
         ResetButton.Text = localizer["ButtonResetDefaults"];
         SettingsScroll.Scrolled += OnSettingsScrolled;
-        SettingsScroll.SizeChanged += (_, _) => UpdateBottomScrollSpace();
-        CarbonXCard.SizeChanged += (_, _) => UpdateBottomScrollSpace();
+        _bottomSpaceTimer = Dispatcher.CreateTimer();
+        _bottomSpaceTimer.Interval = TimeSpan.FromMilliseconds(120);
+        _bottomSpaceTimer.IsRepeating = false;
+        _bottomSpaceTimer.Tick += (_, _) => {
+            if (_pageActive && IsLoaded && Handler != null) { UpdateBottomScrollSpace(); }
+        };
+        SettingsScroll.SizeChanged += (_, _) => QueueBottomScrollSpace();
+        CarbonXCard.SizeChanged += (_, _) => QueueBottomScrollSpace();
         PageLayout.SizeChanged += (_, _) => UpdateLayout();
         SettingsContent.SizeChanged += (_, _) => {
             if (!_building) { UpdateQuickNavigation(SettingsScroll.ScrollY); }
@@ -53,14 +62,17 @@ public partial class SettingsPage : ContentPage {
     }
 
     protected override async void OnAppearing() {
+        DesktopLanguage.ApplyCurrentCulture();
         base.OnAppearing();
         _pageActive = true;
         UpdateState();
+        QueueBottomScrollSpace();
         if (_viewModel.Session == null && await _viewModel.LoadAsync()) { BuildForm(); }
     }
 
     protected override void OnDisappearing() {
         _pageActive = false;
+        _bottomSpaceTimer.Stop();
         LoadingSkeleton.IsVisible = false;
         base.OnDisappearing();
     }
@@ -248,9 +260,9 @@ public partial class SettingsPage : ContentPage {
         var header = PreviewRow(_localizer["SettingsResultLimitsPreviewTotal"], _localizer["SettingsResultLimitsPreviewDropdown"], true);
         _previewRows.Children.Add(header);
         foreach (var row in SettingsValidationHelper.GetResultLimitPreview(model.CurrentTestReportCount, model.ResultLimitSettings)) {
-            var total = row.Total.ToString("N0", CultureInfo.CurrentCulture);
+            var total = row.Total.ToString("N0", DesktopLanguage.Culture);
             if (row.Total == model.CurrentTestReportCount) { total += $" ({_localizer["SettingsResultLimitsPreviewCurrent"]})"; }
-            var options = string.Join(", ", row.Options.Select(value => value.ToString(CultureInfo.CurrentCulture)).Append(_localizer["All"].Value));
+            var options = string.Join(", ", row.Options.Select(value => value.ToString(DesktopLanguage.Culture)).Append(_localizer["All"].Value));
             _previewRows.Children.Add(PreviewRow(total, options));
         }
     }
@@ -393,7 +405,7 @@ public partial class SettingsPage : ContentPage {
     }
 
     private Entry NumberEntry(string key, int value, Action<int> update, bool compact = false) {
-        var entry = new Entry { Keyboard = Keyboard.Numeric, Text = value.ToString(CultureInfo.CurrentCulture) };
+        var entry = new Entry { Keyboard = Keyboard.Numeric, Text = value.ToString(DesktopLanguage.Culture) };
         if (compact) { entry.WidthRequest = 140; entry.HorizontalOptions = LayoutOptions.Start; }
         SemanticProperties.SetDescription(entry, _localizer[key]);
         entry.TextChanged += (_, e) => {
@@ -403,7 +415,7 @@ public partial class SettingsPage : ContentPage {
         return entry;
     }
 
-    private static int ParseNumber(string? value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) ? parsed : -1;
+    private static int ParseNumber(string? value) => int.TryParse(value, NumberStyles.Integer, DesktopLanguage.Culture, out var parsed) ? parsed : -1;
 
     private void AddPicker<T>(VerticalStackLayout parent, string key, T[] options, T current, Func<T, string> optionKey, Action<T> update, string descriptionKey, double width = 300) where T : struct, Enum {
         var field = new VerticalStackLayout { Spacing = 6 };
@@ -500,6 +512,12 @@ public partial class SettingsPage : ContentPage {
         };
         _navigation.Add((sectionCard, button));
         QuickNavigation.Children.Add(button);
+    }
+
+    private void QueueBottomScrollSpace() {
+        if (!_pageActive) { return; }
+        _bottomSpaceTimer.Stop();
+        _bottomSpaceTimer.Start();
     }
 
     private void UpdateBottomScrollSpace() {

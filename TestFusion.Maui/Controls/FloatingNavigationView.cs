@@ -81,7 +81,7 @@ public sealed class FloatingNavigationView : HorizontalStackLayout {
         UpdateVisibility();
     }
 
-    private void Detach() {
+    internal void Detach() {
         if (_scroll != null) { _scroll.Scrolled -= OnScrolled; }
         if (_collection != null) { _collection.Scrolled -= OnCollectionScrolled; }
         _scroll = null;
@@ -97,12 +97,14 @@ public sealed class FloatingNavigationView : HorizontalStackLayout {
     }
 
     private void OnScrolled(object? sender, ScrolledEventArgs e) {
+        if (!IsLoaded || _scroll == null || !ReferenceEquals(sender, _scroll)) { return; }
         _x = e.ScrollX;
         _y = e.ScrollY;
         UpdateVisibility();
     }
 
     private void OnCollectionScrolled(object? sender, ItemsViewScrolledEventArgs e) {
+        if (!IsLoaded || _collection == null || !ReferenceEquals(sender, _collection)) { return; }
         _y = e.VerticalOffset;
         UpdateVisibility();
     }
