@@ -12,6 +12,7 @@ public partial class InjectorSelectionActionsView : ContentView {
 
     public InjectorSelectionActionsView() {
         InitializeComponent();
+        DesktopTextSelection.Disable(DragHandle);
     }
 
     internal void Attach(Grid host, HomeViewModel viewModel) {

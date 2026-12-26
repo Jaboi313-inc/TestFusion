@@ -20,6 +20,7 @@ public sealed class SettingsEditorViewModel {
 
     public GeneralSettingsEditSession? Session { get; private set; }
     public bool IsBusy { get; private set; }
+    public bool IsLoading { get; private set; }
     public string Message { get; private set; } = string.Empty;
     public bool HasError { get; private set; }
     public event EventHandler? StateChanged;
@@ -27,7 +28,7 @@ public sealed class SettingsEditorViewModel {
     public Task<bool> LoadAsync() => ExecuteAsync(async service => {
         await LoadSessionAsync(service);
         return true;
-    }, "SettingsLoadFailed");
+    }, "SettingsLoadFailed", loading: true);
 
     public async Task<bool> SaveAsync() {
         if (IsBusy || Session is not { } session || !session.HasChanges || session.Validate().Count != 0) { return false; }
@@ -59,9 +60,10 @@ public sealed class SettingsEditorViewModel {
         Session = new GeneralSettingsEditSession(model);
     }
 
-    private async Task<bool> ExecuteAsync(Func<ISettingsService, Task<bool>> operation, string errorKey) {
+    private async Task<bool> ExecuteAsync(Func<ISettingsService, Task<bool>> operation, string errorKey, bool loading = false) {
         if (IsBusy) { return false; }
         IsBusy = true;
+        IsLoading = loading;
         Message = string.Empty;
         HasError = false;
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -75,6 +77,7 @@ public sealed class SettingsEditorViewModel {
             HasError = true;
             return false;
         } finally {
+            IsLoading = false;
             IsBusy = false;
             StateChanged?.Invoke(this, EventArgs.Empty);
         }

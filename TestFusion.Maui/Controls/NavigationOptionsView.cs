@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Localization;
 using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Layouts;
+using TestFusion.Maui.Platforms.Windows;
 using TestFusion.Core;
 using TestFusion.Core.Models;
 
@@ -57,7 +58,7 @@ public sealed class NavigationOptionsView : Border {
         checkbox.CheckedChanged += (_, e) => update(e.Value);
         var text = new Label { Text = $"{symbol}  {label}", VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) => checkbox.IsChecked = !checkbox.IsChecked;
+        tap.Tapped += (_, _) => { if (!DesktopTextSelection.HasSelectedText(text)) { checkbox.IsChecked = !checkbox.IsChecked; } };
         text.GestureRecognizers.Add(tap);
         var content = new HorizontalStackLayout { Spacing = 2 };
         content.Children.Add(checkbox);

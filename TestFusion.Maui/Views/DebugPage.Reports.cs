@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using TestFusion.Core.Enums;
 using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
@@ -11,6 +12,7 @@ namespace TestFusion.Maui.Views;
 
 public partial class DebugPage {
     private const double DatabaseRowHeight = 98;
+    private const double JsonViewerHeight = 430;
     private readonly HashSet<string> _selectedIds = new(StringComparer.Ordinal);
     private Button? _deleteSelected;
     private CheckBox? _selectAll;
@@ -23,25 +25,11 @@ public partial class DebugPage {
         HeadingFor(JsonSection, "DebugJsonViewer", "DebugJsonViewerDescription");
         var entry = new Entry { Text = _model.JsonId, Placeholder = T("DebugTestId"), WidthRequest = 400 };
         var results = new VerticalStackLayout { Spacing = 8 };
-        var loading = new SkeletonView { Kind = SkeletonLayout.Json, HeightRequest = 180, IsVisible = false };
-        SemanticProperties.SetDescription(loading, T("Loading"));
-        var load = ButtonFor("DebugViewJson", () => RunAsync(async services => {
-            var id = entry.Text?.Trim() ?? string.Empty;
-            if (id.Length == 0) { SetMessage(Sentence("DebugIdRequired"), true); return; }
-            var json = new DebugViewModel { JsonId = id, TestReports = _model.TestReports };
-            loading.IsVisible = true;
-            results.IsVisible = false;
-            try {
-                await Task.Run(() => services.GetRequiredService<ReportJsonService>().LoadJsonViewerAsync(json));
-                _model.JsonId = id;
-                RenderJsonResults(results, json);
-            } finally {
-                loading.IsVisible = false;
-                results.IsVisible = true;
-            }
-        }));
-        load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text);
-        entry.TextChanged += (_, _) => load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text);
+        var loading = new VerticalStackLayout { Spacing = 8, IsVisible = false };
+        var load = new Button { Text = T("DebugViewJson"), Style = (Style)Application.Current!.Resources["PrimaryButton"], IsEnabled = !string.IsNullOrWhiteSpace(entry.Text) };
+        load.Clicked += async (_, _) => await LoadJsonAsync();
+        entry.TextChanged += (_, e) => load.IsEnabled = !_busy && !string.IsNullOrWhiteSpace(e.NewTextValue);
+        entry.Completed += async (_, _) => await LoadJsonAsync();
         var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center };
         entry.Margin = new Thickness(0, 0, 10, 4);
         load.Margin = new Thickness(0, 0, 0, 4);
@@ -51,6 +39,47 @@ public partial class DebugPage {
         JsonSection.Children.Add(row);
         JsonSection.Children.Add(loading);
         JsonSection.Children.Add(results);
+
+        async Task LoadJsonAsync() {
+            if (_busy || string.IsNullOrWhiteSpace(entry.Text)) { return; }
+            var id = entry.Text.Trim();
+            load.IsEnabled = false;
+            try {
+                await RunAsync(async services => {
+                    var json = new DebugViewModel { JsonId = id, TestReports = _model.TestReports };
+                    var progressText = TextLabel(T("DebugJsonProgressReadStored"), true, Color.FromArgb("#555555"));
+                    progressText.Padding = new Thickness(10, 8);
+                    progressText.BackgroundColor = Color.FromArgb("#EEEEEE");
+                    loading.Children.Add(progressText);
+                    loading.Children.Add(new AdaptiveColumns(300, 3,
+                        CreateJsonSkeletonBlock("DebugRawJson"),
+                        CreateJsonSkeletonBlock("DebugProcessedJson"),
+                        CreateJsonSkeletonBlock("DebugStoredJson")));
+                    loading.IsVisible = true;
+                    results.IsVisible = false;
+                    var acceptProgress = true;
+                    var progress = new Progress<ReportJsonLoadStage>(stage => {
+                        if (acceptProgress) { progressText.Text = T(stage switch {
+                            ReportJsonLoadStage.FetchRaw => "DebugJsonProgressFetchRaw",
+                            ReportJsonLoadStage.Process => "DebugJsonProgressProcess",
+                            ReportJsonLoadStage.CompareStored => "DebugJsonProgressCompareStored",
+                            _ => "DebugJsonProgressReadStored"
+                        }); }
+                    });
+                    try {
+                        await Task.Run(() => services.GetRequiredService<ReportJsonService>().LoadJsonViewerAsync(json, progress));
+                        acceptProgress = false;
+                        _model.JsonId = id;
+                        RenderJsonResults(results, json);
+                    } finally {
+                        acceptProgress = false;
+                        loading.IsVisible = false;
+                        loading.Children.Clear();
+                        results.IsVisible = true;
+                    }
+                });
+            } finally { load.IsEnabled = !string.IsNullOrWhiteSpace(entry.Text); }
+        }
     }
 
     private void RenderJsonResults(VerticalStackLayout results, DebugViewModel json) {
@@ -68,15 +97,26 @@ public partial class DebugPage {
     }
 
     private Border CreateJsonBlock(string titleKey, string? json, string unavailableKey, string fileName) {
-        var block = new VerticalStackLayout { Spacing = 10 };
         var download = ButtonFor("DebugDownload", () => ExportAsync(SafeJsonFileName(fileName), () => Encoding.UTF8.GetBytes(json!)));
         download.IsEnabled = json != null;
+        return CreateJsonPanel(titleKey, download, JsonEditor(json ?? Sentence(unavailableKey), JsonViewerHeight));
+    }
+
+    private Border CreateJsonSkeletonBlock(string titleKey) {
+        var download = new Button { Text = T("DebugDownload"), IsEnabled = false };
+        var skeleton = new SkeletonView { Kind = SkeletonLayout.JsonCode, HeightRequest = JsonViewerHeight };
+        SemanticProperties.SetDescription(skeleton, T("Loading"));
+        return CreateJsonPanel(titleKey, download, skeleton);
+    }
+
+    private Border CreateJsonPanel(string titleKey, Button download, View editor) {
+        var block = new VerticalStackLayout { Spacing = 10 };
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
         row.Children.Add(TextLabel(T(titleKey), true));
         Grid.SetColumn(download, 1);
         row.Children.Add(download);
         block.Children.Add(row);
-        block.Children.Add(JsonEditor(json ?? Sentence(unavailableKey), 430));
+        block.Children.Add(editor);
         return new Border { Style = (Style)Resources["DebugBlock"], Padding = 12, Content = block };
     }
 

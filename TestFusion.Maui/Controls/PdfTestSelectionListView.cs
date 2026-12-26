@@ -1,6 +1,7 @@
 using TestFusion.Core.Helpers;
 using TestFusion.Core.Models.ViewModels;
 using TestFusion.Maui.ViewModels;
+using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Controls;
 
@@ -62,7 +63,7 @@ public sealed class PdfTestSelectionListView : ContentView {
 
             var name = new Label { Text = row.Test.Key, Margin = new Thickness(0, 7, 0, 0), LineBreakMode = LineBreakMode.WordWrap };
             var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) => row.IsSelected = !row.IsSelected;
+            tap.Tapped += (_, _) => { if (!DesktopTextSelection.HasSelectedText(name)) { row.IsSelected = !row.IsSelected; } };
             name.GestureRecognizers.Add(tap);
             Grid.SetColumn(name, 1);
             grid.Children.Add(name);

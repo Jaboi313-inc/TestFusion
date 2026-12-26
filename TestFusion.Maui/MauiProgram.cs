@@ -9,6 +9,7 @@ using TestFusion.Core.Interfaces;
 using TestFusion.Services.Services;
 using TestFusion.Data.Extensions;
 using TestFusion.Maui.Configuration;
+using TestFusion.Maui.Platforms.Windows;
 using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Views;
 using TestFusion.Services.Extensions;
@@ -19,6 +20,7 @@ public static class MauiProgram {
     public static MauiApp CreateMauiApp() {
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+        DesktopTextSelection.Register();
 
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(window => {
             window.SystemBackdrop = null;

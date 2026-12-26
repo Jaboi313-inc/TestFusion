@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Maui.Controls;
+using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Views;
 
@@ -60,7 +61,7 @@ public partial class DebugPage {
         checkbox.CheckedChanged += (_, e) => update(e.Value);
         var label = TextLabel(T(key), true);
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) => checkbox.IsChecked = !checkbox.IsChecked;
+        tap.Tapped += (_, _) => { if (!DesktopTextSelection.HasSelectedText(label)) { checkbox.IsChecked = !checkbox.IsChecked; } };
         label.GestureRecognizers.Add(tap);
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 6 };
         row.Children.Add(checkbox);

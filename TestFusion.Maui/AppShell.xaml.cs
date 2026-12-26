@@ -38,7 +38,7 @@ public partial class AppShell : Shell {
             if (page == null) { return; }
 
             var pages = Navigation.NavigationStack.Append(CurrentPage).Concat(Navigation.ModalStack).Append(page).OfType<Page>().Distinct().ToArray();
-            if (pages.Any(IsBusy)) {
+            if (pages.Any(IsPageBusy)) {
                 await page.DisplayAlertAsync(_localizer["DesktopLanguage"], _localizer["DesktopLanguageBusy"], _localizer["ButtonCancel"]);
                 return;
             }
@@ -46,7 +46,7 @@ public partial class AppShell : Shell {
             var hasWork = pages.Any(item => item is not HomePage || item.BindingContext is HomeViewModel { HasWorkingState: true });
             if (hasWork && !await page.DisplayAlertAsync(_localizer["DesktopLanguage"], _localizer["DesktopLanguageReloadConfirm"], _localizer["DesktopLanguageChange"], _localizer["ButtonCancel"])) { return; }
 
-            if (pages.Any(IsBusy)) { return; }
+            if (pages.Any(IsPageBusy)) { return; }
 
             var navigation = CaptureLanguageNavigation(pages);
             try {
@@ -118,7 +118,7 @@ public partial class AppShell : Shell {
 
     private sealed record LanguageNavigationEntry(string Route, List<string>? SelectedIds = null);
 
-    private static bool IsBusy(Page page) => page switch {
+    private static bool IsPageBusy(Page page) => page switch {
         SettingsPage settings => settings.IsProcessing,
         DebugPage debug => debug.IsProcessing,
         _ => page.BindingContext switch {

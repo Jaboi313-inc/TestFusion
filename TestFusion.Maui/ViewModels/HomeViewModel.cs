@@ -35,6 +35,7 @@ public sealed class HomeViewModel : ViewModelBase {
     private List<ReportLimitOption> _limits = [];
     private ReportLimitOption? _selectedLimit;
     private bool _isBusy;
+    private bool _showLoadingSkeleton;
     private bool _hasLoaded;
     private bool _filtersVisible;
     private string _errorMessage = string.Empty;
@@ -138,6 +139,11 @@ public sealed class HomeViewModel : ViewModelBase {
         }
     }
 
+    public bool ShowLoadingSkeleton {
+        get => _showLoadingSkeleton;
+        private set => SetProperty(ref _showLoadingSkeleton, value);
+    }
+
     public bool IsNotBusy => !IsBusy;
     internal bool HasWorkingState => _selectedIds.Count > 0 || _sortColumn != null || _appliedFilter.HasActiveFilters || Filter.ToFilter().HasActiveFilters || FiltersVisible;
 
@@ -182,7 +188,7 @@ public sealed class HomeViewModel : ViewModelBase {
 
     public bool HasSynchronizationMessage => !string.IsNullOrEmpty(SynchronizationMessage);
 
-    public Task ReloadAsync() => LoadAsync(_appliedFilter);
+    public Task ReloadAsync() => LoadAsync(_appliedFilter, showSkeleton: !HasLoaded);
 
     private async Task RefreshAsync() {
         if (IsBusy) {
@@ -190,6 +196,7 @@ public sealed class HomeViewModel : ViewModelBase {
         }
 
         IsBusy = true;
+        ShowLoadingSkeleton = true;
         ErrorMessage = string.Empty;
         SynchronizationMessage = _localizer["SynchronizationInProgress"];
 
@@ -206,6 +213,7 @@ public sealed class HomeViewModel : ViewModelBase {
             SynchronizationMessage = string.Empty;
             ErrorMessage = _localizer["SynchronizationFailed"];
         } finally {
+            ShowLoadingSkeleton = false;
             IsBusy = false;
         }
     }
@@ -238,18 +246,20 @@ public sealed class HomeViewModel : ViewModelBase {
         return LoadAsync(Filter.ToFilter());
     }
 
-    private async Task LoadAsync(TestReportFilter filter, int? requestedLimit = null) {
+    private async Task LoadAsync(TestReportFilter filter, int? requestedLimit = null, bool showSkeleton = true) {
         if (IsBusy) {
             return;
         }
 
         IsBusy = true;
+        ShowLoadingSkeleton = showSkeleton;
         ErrorMessage = string.Empty;
         SynchronizationMessage = string.Empty;
 
         try {
             await LoadReportsAsync(filter, requestedLimit);
         } finally {
+            ShowLoadingSkeleton = false;
             IsBusy = false;
         }
     }

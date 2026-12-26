@@ -6,6 +6,7 @@ using TestFusion.Core.Helpers;
 using TestFusion.Core.Models;
 using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Controls;
+using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Views;
 
@@ -23,6 +24,7 @@ public partial class SettingsPage : ContentPage {
     private Button? _addRuleButton;
     private string? _previewSignature;
     private bool _building;
+    private bool _pageActive;
     private bool? _compactLayout;
     private Button? _activeNavigationButton;
 
@@ -52,7 +54,15 @@ public partial class SettingsPage : ContentPage {
 
     protected override async void OnAppearing() {
         base.OnAppearing();
+        _pageActive = true;
+        UpdateState();
         if (_viewModel.Session == null && await _viewModel.LoadAsync()) { BuildForm(); }
+    }
+
+    protected override void OnDisappearing() {
+        _pageActive = false;
+        LoadingSkeleton.IsVisible = false;
+        base.OnDisappearing();
     }
 
     private async void OnSaveClicked(object? sender, EventArgs e) {
@@ -308,14 +318,16 @@ public partial class SettingsPage : ContentPage {
 
     private void UpdateState() {
         var busy = _viewModel.IsBusy;
-        var ready = _session != null && ReferenceEquals(_session, _viewModel.Session);
-        LoadingSkeleton.IsVisible = busy && !ready;
-        BusyIndicator.IsRunning = busy && ready;
-        BusyIndicator.IsVisible = busy && ready;
+        var hasForm = _session != null;
+        var ready = hasForm && ReferenceEquals(_session, _viewModel.Session);
+        var showSkeleton = _pageActive && _viewModel.IsLoading && !hasForm;
+        LoadingSkeleton.IsVisible = showSkeleton;
+        BusyIndicator.IsRunning = _pageActive && busy && !showSkeleton;
+        BusyIndicator.IsVisible = _pageActive && busy && !showSkeleton;
         BackButton.IsEnabled = !busy;
-        SettingsContent.IsVisible = ready;
+        SettingsContent.IsVisible = hasForm;
         SettingsContent.IsEnabled = ready && !busy;
-        NavigationCard.IsVisible = ready;
+        NavigationCard.IsVisible = hasForm;
         NavigationCard.IsEnabled = ready && !busy;
         ResetButton.IsEnabled = ready && !busy;
 
@@ -359,7 +371,10 @@ public partial class SettingsPage : ContentPage {
         labels.Children.Add(FieldLabel(key));
         if (descriptionKey != null) { labels.Children.Add(DescriptionLabel(sentence ? Sentence(descriptionKey) : _localizer[descriptionKey].Value)); }
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) => { if (!check.IsEnabled || _viewModel.IsBusy) { return; } check.IsChecked = !check.IsChecked; };
+        tap.Tapped += (_, _) => {
+            if (!check.IsEnabled || _viewModel.IsBusy || labels.Children.OfType<Label>().Any(DesktopTextSelection.HasSelectedText)) { return; }
+            check.IsChecked = !check.IsChecked;
+        };
         labels.GestureRecognizers.Add(tap);
 
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(32)), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 8, Padding = new Thickness(0, 2) };

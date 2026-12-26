@@ -342,6 +342,18 @@
   <data name="DebugViewJson" xml:space="preserve">
     <value>JSON bekijken</value>
   </data>
+  <data name="DebugJsonProgressReadStored" xml:space="preserve">
+    <value>Opgeslagen JSON controleren…</value>
+  </data>
+  <data name="DebugJsonProgressFetchRaw" xml:space="preserve">
+    <value>Ruwe JSON ophalen uit CarbonX…</value>
+  </data>
+  <data name="DebugJsonProgressProcess" xml:space="preserve">
+    <value>JSON verwerken…</value>
+  </data>
+  <data name="DebugJsonProgressCompareStored" xml:space="preserve">
+    <value>Verwerkte en opgeslagen JSON vergelijken…</value>
+  </data>
   <data name="DebugRawJson" xml:space="preserve">
     <value>Ruwe JSON</value>
   </data>

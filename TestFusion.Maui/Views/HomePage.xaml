@@ -160,8 +160,8 @@
                                         IsEnabled="{Binding IsNotBusy}" />
 
             <controls:InjectorSelectionActionsView x:Name="SelectionActions" IsVisible="False" ZIndex="1" />
-            <controls:SkeletonView Kind="Reports" ColumnCount="{Binding Columns.Count}"
-                                   IsVisible="{Binding IsBusy}" ZIndex="2"
+            <controls:SkeletonView x:Name="LoadingSkeleton" Kind="Reports" ColumnCount="{Binding Columns.Count}"
+                                   IsVisible="False" ZIndex="2"
                                    SemanticProperties.Description="{Binding LoadingText}" />
         </Grid>
     </Grid>

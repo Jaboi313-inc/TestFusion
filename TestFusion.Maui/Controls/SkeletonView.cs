@@ -9,22 +9,22 @@ public enum SkeletonLayout {
     Settings,
     Debug,
     Logs,
-    Json
+    Json,
+    JsonCode
 }
 
-public sealed class SkeletonView : GraphicsView {
+public sealed class SkeletonView : ContentView {
     public static readonly BindableProperty KindProperty = BindableProperty.Create(nameof(Kind), typeof(SkeletonLayout), typeof(SkeletonView), SkeletonLayout.Reports,
         propertyChanged: (bindable, _, _) => ((SkeletonView)bindable).Invalidate());
     public static readonly BindableProperty ColumnCountProperty = BindableProperty.Create(nameof(ColumnCount), typeof(int), typeof(SkeletonView), 4,
         propertyChanged: (bindable, _, _) => ((SkeletonView)bindable).Invalidate());
 
     private IDispatcherTimer? _timer;
+    private GraphicsView? _graphics;
     private bool _loaded;
 
     public SkeletonView() {
-        Drawable = new SkeletonDrawable(this);
         InputTransparent = true;
-        this.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#202020"));
         HorizontalOptions = LayoutOptions.Fill;
         VerticalOptions = LayoutOptions.Fill;
         Loaded += (_, _) => { _loaded = true; UpdateAnimation(); };
@@ -53,16 +53,26 @@ public sealed class SkeletonView : GraphicsView {
                 _timer.Tick -= OnTick;
                 _timer = null;
             }
+            if (_graphics != null) {
+                _graphics = null;
+                Content = null;
+            }
             return;
         }
 
         if (_timer != null) { return; }
+        _graphics = new GraphicsView { Drawable = new SkeletonDrawable(this), InputTransparent = true };
+        if (Kind == SkeletonLayout.JsonCode) { _graphics.BackgroundColor = Color.FromArgb("#1E1E1E"); }
+        else { _graphics.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#202020")); }
+        Content = _graphics;
         _timer = Dispatcher.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(50);
         _timer.Tick += OnTick;
         _timer.Start();
         Invalidate();
     }
+
+    private void Invalidate() => _graphics?.Invalidate();
 
     private void OnTick(object? sender, EventArgs e) => Invalidate();
 
@@ -110,9 +120,24 @@ public sealed class SkeletonView : GraphicsView {
                         Bar(12 + i % 3 * 12, 12 + i * 24, Math.Min(width - 48, 180 + i % 5 * 28));
                     }
                     break;
+                case SkeletonLayout.JsonCode:
+                    DrawJsonCode();
+                    break;
                 default:
                     DrawReports();
                     break;
+            }
+
+            void DrawJsonCode() {
+                Fill(Color.FromArgb("#1E1E1E"), 0, 0, width, height, 4);
+                var codeShade = (int)(65 + 18 * phase);
+                var codePlaceholder = Color.FromRgb(codeShade, codeShade, codeShade);
+                float[] lineWidths = [.08f, .52f, .34f, .62f, .40f, .57f, .25f, .70f, .45f, .30f, .53f, .37f];
+                for (var i = 0; 10 + i * 14 + 8 <= height - 8; i++) {
+                    var x = 10 + (i == 0 ? 0 : 1 + i % 4) * 9;
+                    var availableWidth = Math.Min(460, width - x - 10);
+                    Fill(codePlaceholder, x, 10 + i * 14, availableWidth * lineWidths[i % lineWidths.Length], 8, 3);
+                }
             }
 
             void DrawReports() {

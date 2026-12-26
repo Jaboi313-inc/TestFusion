@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TestFusion.Core.Enums;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.ViewModels;
 using static TestFusion.Core.Helpers.JsonHelper;
@@ -15,7 +16,8 @@ public class ReportJsonService(IPlaywright playwright, JSONService jsonService, 
 
     public async Task<string?> GetStoredJsonAsync(string id) => (await repository.GetByIdAsync(id))?.Json;
 
-    public async Task LoadJsonViewerAsync(DebugViewModel viewModel) {
+    public async Task LoadJsonViewerAsync(DebugViewModel viewModel, IProgress<ReportJsonLoadStage>? progress = null) {
+        progress?.Report(ReportJsonLoadStage.ReadStored);
         var storedReport = viewModel.TestReports.FirstOrDefault(x => x.Id == viewModel.JsonId);
 
         if (storedReport != null) {
@@ -28,7 +30,9 @@ public class ReportJsonService(IPlaywright playwright, JSONService jsonService, 
         }
 
         try {
+            progress?.Report(ReportJsonLoadStage.FetchRaw);
             var rawJson = await playwright.GetDataForId(viewModel.JsonId);
+            progress?.Report(ReportJsonLoadStage.Process);
             var processedModel = jsonService.ConvertToTestResultModel(rawJson);
             var processedJson = jsonService.ConvertToJson(processedModel, prettyJson: true, useUnicodeSymbols: false);
 
@@ -36,6 +40,7 @@ public class ReportJsonService(IPlaywright playwright, JSONService jsonService, 
             viewModel.ProcessedJson = FormatJson(processedJson);
 
             if (storedReport != null) {
+                progress?.Report(ReportJsonLoadStage.CompareStored);
                 viewModel.ProcessedMatchesStored = JsonEquals(processedJson, storedReport.Json);
             }
         }
