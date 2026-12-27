@@ -735,6 +735,48 @@
   <data name="SettingsResetDefaultsConfirm" xml:space="preserve">
     <value>Are you sure you want to restore the default settings{0} CarbonX credentials, Worker settings and debug settings are preserved{1}</value>
   </data>
+  <data name="SettingsBackupDescription" xml:space="preserve">
+    <value>Export or import saved settings. Sign-in details are not included.</value>
+  </data>
+  <data name="SettingsBackupExport" xml:space="preserve">
+    <value>Export settings</value>
+  </data>
+  <data name="SettingsBackupImport" xml:space="preserve">
+    <value>Import settings</value>
+  </data>
+  <data name="SettingsBackupSaveFirst" xml:space="preserve">
+    <value>Save or discard your changes before importing.</value>
+  </data>
+  <data name="SettingsBackupImportConfirm" xml:space="preserve">
+    <value>Do you want to replace the current settings? Your sign-in details will be preserved.</value>
+  </data>
+  <data name="SettingsBackupImporting" xml:space="preserve">
+    <value>Importing settings…</value>
+  </data>
+  <data name="SettingsBackupImported" xml:space="preserve">
+    <value>Settings imported successfully.</value>
+  </data>
+  <data name="SettingsBackupExported" xml:space="preserve">
+    <value>Settings exported successfully.</value>
+  </data>
+  <data name="SettingsBackupImportFailed" xml:space="preserve">
+    <value>The settings could not be imported.</value>
+  </data>
+  <data name="SettingsBackupExportFailed" xml:space="preserve">
+    <value>The settings could not be exported.</value>
+  </data>
+  <data name="SettingsBackupInvalid" xml:space="preserve">
+    <value>The file is not a valid or complete TestFusion settings file.</value>
+  </data>
+  <data name="SettingsBackupVersionUnsupported" xml:space="preserve">
+    <value>This version of the settings file is not supported.</value>
+  </data>
+  <data name="SettingsBackupFileTooLarge" xml:space="preserve">
+    <value>The settings file must not exceed 64 KB.</value>
+  </data>
+  <data name="SettingsBackupValuesInvalid" xml:space="preserve">
+    <value>The settings file contains invalid values. No settings have been changed.</value>
+  </data>
   <data name="SettingsSaved" xml:space="preserve">
     <value>Settings have been saved</value>
   </data>

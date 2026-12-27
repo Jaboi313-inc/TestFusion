@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using TestFusion.Core;
 using TestFusion.Core.Interfaces;
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Models;
 using TestFusion.Maui.Configuration;
 using TestFusion.Services.Services;
@@ -50,6 +51,26 @@ public sealed class SettingsEditorViewModel {
         Message = _localizer["SettingsDefaultsRestored"].Value + _localizer["SymbolDot"].Value;
         return true;
     }, "SettingsResetFailed");
+
+    public Task<bool> ExportAsync(Func<byte[], string, Task<bool>> saveAsync) => ExecuteAsync(async service => {
+        var data = await service.ExportSettingsAsync();
+        if (!await saveAsync(data, SettingsBackupHelper.GetFileName(DateTime.Now))) { return false; }
+        Message = _localizer["SettingsBackupExported"].Value;
+        return true;
+    }, "SettingsBackupExportFailed");
+
+    public Task<bool> ImportAsync(Func<Task<Stream?>> openAsync) {
+        if (IsBusy || Session == null || Session.HasChanges) { return Task.FromResult(false); }
+        return ExecuteAsync(async service => {
+            await using var stream = await openAsync();
+            if (stream == null) { return false; }
+            await service.ImportSettingsAsync(stream);
+            Session = null;
+            await LoadSessionAsync(service);
+            Message = _localizer["SettingsBackupImported"].Value;
+            return true;
+        }, "SettingsBackupImportFailed");
+    }
 
     public void NotifyEdited() {
         if (!DatabaseUnavailable) {
@@ -101,6 +122,10 @@ public sealed class SettingsEditorViewModel {
         try {
             await using var scope = _scopeFactory.CreateAsyncScope();
             return await operation(scope.ServiceProvider.GetRequiredService<ISettingsService>());
+        } catch (SettingsBackupException exception) {
+            Message = _localizer[exception.ResourceKey].Value;
+            HasError = true;
+            return false;
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to process desktop settings operation {Operation}", errorKey);
             DatabaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception);

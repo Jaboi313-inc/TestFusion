@@ -735,6 +735,48 @@
   <data name="SettingsResetDefaultsConfirm" xml:space="preserve">
     <value>Weet je zeker dat je de standaardinstellingen wilt herstellen{0} CarbonX-inloggegevens, Worker- en debuginstellingen blijven behouden{1}</value>
   </data>
+  <data name="SettingsBackupDescription" xml:space="preserve">
+    <value>Exporteer of importeer opgeslagen instellingen. Inloggegevens worden niet meegenomen.</value>
+  </data>
+  <data name="SettingsBackupExport" xml:space="preserve">
+    <value>Instellingen exporteren</value>
+  </data>
+  <data name="SettingsBackupImport" xml:space="preserve">
+    <value>Instellingen importeren</value>
+  </data>
+  <data name="SettingsBackupSaveFirst" xml:space="preserve">
+    <value>Sla je wijzigingen op of maak ze ongedaan voordat je importeert.</value>
+  </data>
+  <data name="SettingsBackupImportConfirm" xml:space="preserve">
+    <value>Wil je de huidige instellingen vervangen? Je inloggegevens blijven behouden.</value>
+  </data>
+  <data name="SettingsBackupImporting" xml:space="preserve">
+    <value>Instellingen worden geïmporteerd…</value>
+  </data>
+  <data name="SettingsBackupImported" xml:space="preserve">
+    <value>Instellingen zijn geïmporteerd.</value>
+  </data>
+  <data name="SettingsBackupExported" xml:space="preserve">
+    <value>Instellingen zijn geëxporteerd.</value>
+  </data>
+  <data name="SettingsBackupImportFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden geïmporteerd.</value>
+  </data>
+  <data name="SettingsBackupExportFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden geëxporteerd.</value>
+  </data>
+  <data name="SettingsBackupInvalid" xml:space="preserve">
+    <value>Dit is geen geldig of volledig TestFusion-instellingenbestand.</value>
+  </data>
+  <data name="SettingsBackupVersionUnsupported" xml:space="preserve">
+    <value>Deze versie van het instellingenbestand wordt niet ondersteund.</value>
+  </data>
+  <data name="SettingsBackupFileTooLarge" xml:space="preserve">
+    <value>Het instellingenbestand mag maximaal 64 KB groot zijn.</value>
+  </data>
+  <data name="SettingsBackupValuesInvalid" xml:space="preserve">
+    <value>Het instellingenbestand bevat ongeldige waarden. Er zijn geen instellingen gewijzigd.</value>
+  </data>
   <data name="SettingsSaved" xml:space="preserve">
     <value>Instellingen zijn opgeslagen</value>
   </data>

@@ -10,5 +10,7 @@ public interface ISettingsService
     Task UpdateDebugAsync(bool showDebugInformation, Dictionary<string, PageNavigationSettings> navigationPages, DiagnosticsSettings? diagnostics = null);
     Task<PageNavigationSettings> GetPageNavigationAsync(string pageKey);
     Task ResetToDefaultsAsync();
+    Task<byte[]> ExportSettingsAsync();
+    Task ImportSettingsAsync(Stream stream, CancellationToken cancellationToken = default);
     Task<CarbonXCredentials> GetCarbonXCredentialsAsync();
 }

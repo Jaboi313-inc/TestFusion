@@ -1,6 +1,7 @@
 @using Microsoft.Extensions.Localization
 @using TestFusion.Core
 @using TestFusion.Core.Enums
+@using TestFusion.Core.Helpers
 @using TestFusion.Core.Models
 @inject IStringLocalizer<SharedResource> Localizer
 @model TestFusion.Core.Models.SettingsViewModel
@@ -45,6 +46,20 @@
             <div class="settings-message-progress"></div>
         </div>
     }
+
+    @if (TempData["SettingsImportError"] is string importError)
+    {
+        <div class="settings-message settings-message-error" role="alert">
+            <div class="settings-message-content">@importError</div>
+        </div>
+    }
+
+    <form id="settings-import-form" asp-action="ImportSettings" method="post" enctype="multipart/form-data"
+          data-confirm="@Localizer["SettingsBackupImportConfirm"]"
+          data-loading="status" data-loading-message="@Localizer["SettingsBackupImporting"]">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    </form>
 
     <form asp-action="Index"
           method="post"
@@ -155,6 +170,24 @@
                             @Localizer["ButtonResetDefaults"]
                         </button>
                     </div>
+                </div>
+
+                <div class="settings-sidebar-actions">
+                    <a asp-action="ExportSettings" class="btn settings-button-secondary"
+                       data-loading-export="@Localizer["SettingsBackupExportFailed"]"
+                       title="@Localizer["SettingsBackupDescription"]">@Localizer["SettingsBackupExport"]</a>
+                    <input type="file" id="settings-import-file" name="file" form="settings-import-form"
+                           accept=".json,application/json" required hidden
+                           data-max-bytes="@SettingsBackupHelper.MaxFileBytes"
+                           aria-label="@Localizer["SettingsBackupImport"]" />
+                    <button type="button" id="settings-import-button" class="btn settings-button-secondary"
+                            title="@Localizer["SettingsBackupDescription"]" disabled>
+                        @Localizer["SettingsBackupImport"]
+                    </button>
+                    <small id="settings-import-dirty" hidden>@Localizer["SettingsBackupSaveFirst"]</small>
+                    <span id="settings-import-size-error" class="settings-field-error" role="alert" hidden
+                          data-size-message="@Localizer["SettingsBackupFileTooLarge"]"
+                          data-empty-message="@Localizer["SettingsBackupInvalid"]"></span>
                 </div>
             </aside>
 

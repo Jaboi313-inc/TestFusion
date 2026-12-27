@@ -2,6 +2,8 @@ using TestFusion.Maui.Configuration;
 using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Maui.Dispatching;
+using Microsoft.Maui.Devices;
+using Microsoft.Maui.Storage;
 using TestFusion.Core;
 using TestFusion.Core.Enums;
 using TestFusion.Core.Helpers;
@@ -46,6 +48,11 @@ public partial class SettingsPage : ContentPage {
         SemanticProperties.SetDescription(LoadingSkeleton, localizer["Loading"]);
         BackButton.Text = localizer["ButtonBack"];
         ResetButton.Text = localizer["ButtonResetDefaults"];
+        ExportSettingsButton.Text = localizer["SettingsBackupExport"];
+        ImportSettingsButton.Text = localizer["SettingsBackupImport"];
+        ImportSettingsHint.Text = localizer["SettingsBackupSaveFirst"];
+        ToolTipProperties.SetText(ExportSettingsButton, localizer["SettingsBackupDescription"]);
+        ToolTipProperties.SetText(ImportSettingsButton, localizer["SettingsBackupDescription"]);
         SettingsScroll.Scrolled += OnSettingsScrolled;
         _bottomSpaceTimer = Dispatcher.CreateTimer();
         _bottomSpaceTimer.Interval = TimeSpan.FromMilliseconds(120);
@@ -69,6 +76,7 @@ public partial class SettingsPage : ContentPage {
         UpdateState();
         QueueBottomScrollSpace();
         if (_viewModel.Session == null && await _viewModel.LoadAsync()) { BuildForm(); }
+        else if (_viewModel.Session != null && !ReferenceEquals(_session, _viewModel.Session)) { BuildForm(); }
     }
 
     protected override void OnDisappearing() {
@@ -312,6 +320,29 @@ public partial class SettingsPage : ContentPage {
         }, _localizer);
     }
 
+    private async void OnExportSettingsClicked(object? sender, EventArgs e) {
+        await _viewModel.ExportAsync(async (data, fileName) => {
+            if (!_pageActive || Window is not { } window) { return false; }
+            return await DesktopFileSaver.SaveAsync(window, fileName, data);
+        });
+    }
+
+    private async void OnImportSettingsClicked(object? sender, EventArgs e) {
+        if (await _viewModel.ImportAsync(OpenSettingsBackupAsync) && _pageActive) { BuildForm(); }
+    }
+
+    private async Task<Stream?> OpenSettingsBackupAsync() {
+        var file = await FilePicker.Default.PickAsync(new PickOptions {
+            FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>> { [DevicePlatform.WinUI] = new[] { ".json" } })
+        });
+        if (file == null || !_pageActive) { return null; }
+
+        if (!await DisplayAlertAsync(_localizer["SettingsBackupImport"], _localizer["SettingsBackupImportConfirm"],
+            _localizer["SettingsBackupImport"], _localizer["ButtonCancel"])) { return null; }
+        if (!_pageActive) { return null; }
+        return await file.OpenReadAsync();
+    }
+
     private void BuildCarbonX(SettingsViewModel model) {
         AddHeading(CarbonXSection, "SettingsSectionCarbonX", Sentence("SettingsCarbonXDescription"), 21);
         AddNavigation("SettingsSectionCarbonX", CarbonXSection);
@@ -347,6 +378,7 @@ public partial class SettingsPage : ContentPage {
         NavigationCard.IsVisible = hasForm;
         NavigationCard.IsEnabled = ready && !busy;
         ResetButton.IsEnabled = ready && !busy;
+        ExportSettingsButton.IsEnabled = ready && !busy;
 
         RetryDatabaseButton.IsVisible = _viewModel.DatabaseUnavailable;
         RetryDatabaseButton.IsEnabled = !busy;
@@ -357,6 +389,8 @@ public partial class SettingsPage : ContentPage {
 
         if (!ready || _session == null) {
             SaveButton.IsEnabled = false;
+            ImportSettingsButton.IsEnabled = false;
+            ImportSettingsHint.IsVisible = false;
             return;
         }
 
@@ -374,7 +408,10 @@ public partial class SettingsPage : ContentPage {
         SetOptionGroupEnabled(_workerOptions, _session.Model.Worker.Enabled);
         SetOptionGroupEnabled(_validationOptions, _session.Model.AnalysisValidationEnabled);
         UpdatePreview(_session.Model, !errors.ContainsKey(nameof(SettingsViewModel.ResultLimitSettings)));
-        SaveButton.IsEnabled = !busy && errors.Count == 0 && _session.HasChanges;
+        var hasChanges = _session.HasChanges;
+        SaveButton.IsEnabled = !busy && errors.Count == 0 && hasChanges;
+        ImportSettingsButton.IsEnabled = !busy && !hasChanges;
+        ImportSettingsHint.IsVisible = hasChanges;
     }
 
     private static void SetOptionGroupEnabled(VerticalStackLayout? options, bool enabled) {
@@ -598,6 +635,7 @@ public partial class SettingsPage : ContentPage {
         QuickNavigation.Orientation = compact ? StackOrientation.Horizontal : StackOrientation.Vertical;
         NavigationScroll.Orientation = compact ? ScrollOrientation.Horizontal : ScrollOrientation.Vertical;
         NavigationScroll.MaximumHeightRequest = compact ? 52 : double.PositiveInfinity;
+        BackupActions.Orientation = compact ? StackOrientation.Horizontal : StackOrientation.Vertical;
     }
 
     private double GetSectionOffset(VisualElement target) {

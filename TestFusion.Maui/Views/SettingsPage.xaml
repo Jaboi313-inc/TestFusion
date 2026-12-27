@@ -54,11 +54,21 @@
         </VerticalStackLayout>
         <Grid x:Name="SettingsBody" Grid.Row="2" ColumnDefinitions="208,*" RowDefinitions="*" ColumnSpacing="18" RowSpacing="12">
             <Border x:Name="NavigationCard" Style="{StaticResource SettingsSection}" Padding="8"
-                    IsVisible="False"
+                    IsVisible="False" VerticalOptions="Start"
                     BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
-                <ScrollView x:Name="NavigationScroll" Orientation="Vertical">
-                    <StackLayout x:Name="QuickNavigation" Orientation="Vertical" Spacing="5" />
-                </ScrollView>
+                <Grid RowDefinitions="*,Auto" RowSpacing="8">
+                    <ScrollView x:Name="NavigationScroll" Orientation="Vertical">
+                        <StackLayout x:Name="QuickNavigation" Orientation="Vertical" Spacing="5" />
+                    </ScrollView>
+                    <VerticalStackLayout Grid.Row="1" Spacing="6">
+                        <BoxView HeightRequest="1" Color="{StaticResource SurfaceBorder}" />
+                        <StackLayout x:Name="BackupActions" Orientation="Vertical" Spacing="6">
+                            <Button x:Name="ExportSettingsButton" Clicked="OnExportSettingsClicked" Padding="8,9" />
+                            <Button x:Name="ImportSettingsButton" Clicked="OnImportSettingsClicked" Padding="8,9" IsEnabled="False" />
+                        </StackLayout>
+                        <Label x:Name="ImportSettingsHint" Style="{StaticResource MutedLabel}" FontSize="13" LineBreakMode="WordWrap" IsVisible="False" />
+                    </VerticalStackLayout>
+                </Grid>
             </Border>
             <ScrollView x:Name="SettingsScroll" Grid.Column="1"
                         BackgroundColor="{AppThemeBinding Light={StaticResource PageBackground}, Dark={StaticResource PageBackgroundDark}}">
