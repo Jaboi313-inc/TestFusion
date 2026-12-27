@@ -6,6 +6,9 @@
              ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False"
              Shell.PresentationMode="ModalNotAnimated">
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior IsVisible="False" IsEnabled="False" />
+    </Shell.BackButtonBehavior>
     <ContentPage.Resources>
         <Style x:Key="DebugSection" TargetType="Border">
             <Setter Property="BackgroundColor" Value="{StaticResource SurfaceSoft}" />

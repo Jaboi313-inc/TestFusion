@@ -7,6 +7,9 @@
              x:DataType="viewModels:AnalysisViewModel"
              ControlTemplate="{StaticResource ApplicationPageTemplate}"
              Shell.NavBarIsVisible="False">
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior IsVisible="False" IsEnabled="False" />
+    </Shell.BackButtonBehavior>
     <ContentPage.Resources>
         <Style x:Key="PdfSelectionButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#242424}" />
