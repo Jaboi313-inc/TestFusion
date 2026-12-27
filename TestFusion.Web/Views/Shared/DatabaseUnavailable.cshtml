@@ -1,9 +1,0 @@
-@using Microsoft.Extensions.Localization
-@using TestFusion.Core
-@inject IStringLocalizer<SharedResource> Localizer
-
-<section class="database-connection-error" role="alert">
-    <strong>@Localizer["DatabaseConnectionUnavailable"]</strong>
-    <p>@Localizer["DatabaseConnectionHint"]</p>
-    <a class="btn" href="@(ViewData["RetryUrl"] as string)">@Localizer["ButtonRetryConnection"]</a>
-</section>

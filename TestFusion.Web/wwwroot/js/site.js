@@ -50,6 +50,10 @@ document.addEventListener("submit", function (event) {
     }
 });
 
+document.addEventListener("change", event => {
+    if (event.target.matches("[data-submit-on-change]")) { event.target.form?.requestSubmit(); }
+});
+
 function validateRuntimeRanges(form) {
     let valid = true;
     form.querySelectorAll("[data-duration-field]").forEach(field => {

@@ -18,7 +18,10 @@ public class RequestLoggingMiddleware {
         var controller = context.Request.RouteValues["controller"]?.ToString();
         var action = context.Request.RouteValues["action"]?.ToString();
 
-        if (string.IsNullOrWhiteSpace(controller) || string.IsNullOrWhiteSpace(action)) {
+        if (string.IsNullOrWhiteSpace(controller) || string.IsNullOrWhiteSpace(action)
+            || controller.Equals("DatabaseConnection", StringComparison.OrdinalIgnoreCase)
+            || controller.Equals("Language", StringComparison.OrdinalIgnoreCase)
+            || (controller.Equals("Home", StringComparison.OrdinalIgnoreCase) && action.Equals("SynchronizationStatus", StringComparison.OrdinalIgnoreCase))) {
             await _next(context);
             return;
         }
@@ -28,6 +31,7 @@ public class RequestLoggingMiddleware {
         try {
             await _next(context);
             stopwatch.Stop();
+            if (context.Response.Headers.ContainsKey(DatabaseUnavailableMiddleware.ErrorHeader)) { return; }
             var durationMs = stopwatch.ElapsedMilliseconds;
             var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
             var isSlow = durationMs >= diagnostics.RequestMs;
