@@ -26,6 +26,7 @@ public partial class DebugPage : ContentPage {
     private bool _busy;
     private bool _loaded;
     private bool _databaseUnavailable;
+    private string _pdfProgressMessage = string.Empty;
     private readonly Button _retryLoad;
     private readonly Dictionary<VerticalStackLayout, Action> _resizePagedSections = [];
     private readonly Dictionary<VerticalStackLayout, int> _pagedSectionSizes = [];
@@ -178,6 +179,7 @@ public partial class DebugPage : ContentPage {
                 SetMessage(_databaseUnavailable ? $"{T("DatabaseConnectionUnavailable")} {T("DatabaseConnectionHint")}" : T(errorKey), true);
             }
         } finally {
+            _pdfProgressMessage = string.Empty;
             _busy = false;
             if (CanUpdateView) { UpdateBusyState(); }
             else { _loaded = false; }
@@ -187,7 +189,8 @@ public partial class DebugPage : ContentPage {
     private void UpdateBusyState() {
         if (!CanUpdateView) { return; }
         LoadingSkeleton.IsVisible = _busy && !_loaded;
-        BusyIndicator.IsRunning = BusyIndicator.IsVisible = _busy && _loaded;
+        PdfProgress.Message = _busy ? _pdfProgressMessage : string.Empty;
+        BusyIndicator.IsRunning = BusyIndicator.IsVisible = _busy && _loaded && string.IsNullOrEmpty(_pdfProgressMessage);
         DebugContent.IsVisible = _loaded;
         DebugContent.IsEnabled = !_busy;
         QuickNavigation.IsEnabled = !_busy;
@@ -291,9 +294,19 @@ public partial class DebugPage : ContentPage {
     }
 
     private Task ExportAsync(string fileName, Func<byte[]> data) => RunAsync(async _ => {
+        var isPdf = System.IO.Path.GetExtension(fileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+        if (isPdf) { SetPdfProgress("PDFProgressGenerating"); }
         var bytes = await Task.Run(data);
-        if (CanUpdateView && Window is { } window) { await DesktopFileSaver.SaveAsync(window, fileName, bytes); }
+        if (CanUpdateView && Window is { } window) {
+            if (isPdf) { SetPdfProgress("PDFProgressReady"); }
+            await DesktopFileSaver.SaveAsync(window, fileName, bytes, isPdf ? () => SetPdfProgress("PDFProgressSaving") : null);
+        }
     }, "DebugExportFailed");
+
+    private void SetPdfProgress(string key) {
+        _pdfProgressMessage = T(key);
+        if (CanUpdateView) { UpdateBusyState(); }
+    }
 
     private static Grid TableRow(double[] widths, params View[] cells) {
         var row = new Grid { ColumnSpacing = 1, BackgroundColor = Color.FromArgb("#DDDDDD") };

@@ -1326,6 +1326,18 @@
   <data name="AnalysisLoadFailed" xml:space="preserve">
     <value>The injector comparison could not be loaded.</value>
   </data>
+  <data name="PDFProgressGenerating" xml:space="preserve">
+    <value>Generating PDF…</value>
+  </data>
+  <data name="PDFProgressReady" xml:space="preserve">
+    <value>PDF ready — choose where to save it.</value>
+  </data>
+  <data name="PDFProgressSaving" xml:space="preserve">
+    <value>Saving PDF…</value>
+  </data>
+  <data name="PDFProgressDownloading" xml:space="preserve">
+    <value>Downloading PDF…</value>
+  </data>
   <data name="PDFExportFailed" xml:space="preserve">
     <value>The PDF could not be exported.</value>
   </data>

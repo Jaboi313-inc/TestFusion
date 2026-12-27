@@ -357,7 +357,7 @@
                 <div class="debug-actions">
                     <a asp-controller="Debug" asp-action="DownloadUniqueTests" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadUniqueTests"]</a>
                     <a asp-controller="Debug" asp-action="DownloadTestDescriptions" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadTestDescriptions"]</a>
-                    <a asp-controller="Debug" asp-action="DownloadTestDescriptionsPdf" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadTestDescriptionsPdf"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadTestDescriptionsPdf" data-loading-pdf="true" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadTestDescriptionsPdf"]</a>
                 </div>
             </div>
 
@@ -414,7 +414,7 @@
 
                 <div class="debug-actions">
                     <a asp-controller="Debug" asp-action="DownloadDescriptionResources" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadDescriptionResourcesJson"]</a>
-                    <a asp-controller="Debug" asp-action="DownloadDescriptionResourcesPdf" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadDescriptionResourcesPdf"]</a>
+                    <a asp-controller="Debug" asp-action="DownloadDescriptionResourcesPdf" data-loading-pdf="true" data-loading-export="@Localizer["DebugExportFailed"]" class="btn">@Localizer["DebugDownloadDescriptionResourcesPdf"]</a>
                 </div>
 
                 <div class="debug-table-wrapper">

@@ -49,9 +49,9 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
     private void OnPdfSelectorOutsideTapped(object? sender, TappedEventArgs e) => _viewModel.ClosePdfSelector();
 
     private async void OnDownloadPdfClicked(object? sender, EventArgs e) {
-        await _viewModel.ExportPdfAsync(async (pdf, fileName) => {
+        await _viewModel.ExportPdfAsync(async (pdf, fileName, onSaving) => {
             if (Window is not { } window || Shell.Current?.CurrentPage != this) { return false; }
-            return await DesktopFileSaver.SaveAsync(window, fileName, pdf);
+            return await DesktopFileSaver.SaveAsync(window, fileName, pdf, onSaving);
         });
     }
 

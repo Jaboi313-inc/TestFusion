@@ -1,6 +1,7 @@
 (() => {
     const status = document.getElementById("loading-status");
     const statusText = document.getElementById("loading-status-text");
+    const elapsedText = document.getElementById("loading-status-elapsed");
     const main = document.querySelector("main[data-page-kind]");
     if (!status || !statusText || !main) { return; }
 
@@ -102,6 +103,8 @@
 
     function reset() {
         if (!active) { return; }
+        if (active.elapsedTimer != null) { window.clearInterval(active.elapsedTimer); }
+        if (elapsedText) { elapsedText.hidden = true; elapsedText.textContent = ""; }
         active.skeleton?.remove();
         active.target?.removeAttribute("data-loading-hidden");
         active.trigger?.removeAttribute("data-loading-busy");
@@ -113,6 +116,22 @@
         active = null;
     }
 
+    function trackElapsed(request) {
+        if (!elapsedText) { return; }
+        const start = performance.now();
+        const tick = () => {
+            if (active !== request) { return; }
+            const totalSeconds = Math.floor((performance.now() - start) / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor(totalSeconds / 60) % 60;
+            const seconds = totalSeconds % 60;
+            elapsedText.textContent = (hours ? hours + ":" : "") + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+        };
+        elapsedText.hidden = false;
+        tick();
+        request.elapsedTimer = window.setInterval(tick, 1000);
+    }
+
     function downloadName(disposition) {
         const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition)?.[1];
         if (encoded) {
@@ -122,15 +141,20 @@
             || /filename\s*=\s*([^;]+)/i.exec(disposition)?.[1].trim() || "download";
     }
 
-    async function download(url, options, errorMessage, trigger) {
-        if (!show("status", null, null, null, trigger)) { return; }
+    async function download(url, options, errorMessage, trigger, isPdf = false) {
+        if (!show("status", null, isPdf ? statusText.dataset.pdfGenerating : null, null, trigger)) { return; }
         const request = active;
+        if (isPdf) { trackElapsed(request); }
         try {
             const response = await fetch(url, options);
+            if (active !== request) { return; }
             if (window.TestFusionDatabase?.showIfUnavailable(response)) { return; }
             const disposition = response.headers.get("Content-Disposition") || "";
             if (!response.ok || !/attachment/i.test(disposition)) { throw new Error("Download failed"); }
-            const fileUrl = URL.createObjectURL(await response.blob());
+            if (isPdf) { statusText.textContent = statusText.dataset.pdfDownloading; }
+            const blob = await response.blob();
+            if (active !== request) { return; }
+            const fileUrl = URL.createObjectURL(blob);
             const anchor = document.createElement("a");
             anchor.href = fileUrl;
             anchor.download = downloadName(disposition).replace(/[\\/]/g, "_");
@@ -139,7 +163,7 @@
             anchor.remove();
             window.setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
         } catch {
-            window.alert(errorMessage);
+            if (active === request) { window.alert(errorMessage); }
         } finally {
             if (active === request) { reset(); }
         }
@@ -152,7 +176,7 @@
             event.preventDefault();
             if (!active) {
                 const data = new URLSearchParams(new FormData(form, event.submitter || undefined));
-                void download(form.action, { method: "POST", body: data }, form.dataset.loadingExport, event.submitter);
+                void download(form.action, { method: "POST", body: data }, form.dataset.loadingExport, event.submitter, form.hasAttribute("data-loading-pdf"));
             }
             return;
         }
@@ -170,7 +194,7 @@
         if (url.origin !== location.origin) { return; }
         if (link.hasAttribute("data-loading-export")) {
             event.preventDefault();
-            if (!active) { void download(url.href, {}, link.dataset.loadingExport, link); }
+            if (!active) { void download(url.href, {}, link.dataset.loadingExport, link, link.hasAttribute("data-loading-pdf")); }
             return;
         }
         // An anchor on the current document requires no server request.

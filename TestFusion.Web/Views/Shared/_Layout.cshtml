@@ -104,7 +104,10 @@
 
     <div id="loading-status" class="loading-status" role="status" aria-live="polite" hidden>
         <span class="loading-spinner" aria-hidden="true"></span>
-        <span id="loading-status-text" data-default-message="@Localizer["Loading"]"></span>
+        <span id="loading-status-text" data-default-message="@Localizer["Loading"]"
+              data-pdf-generating="@Localizer["PDFProgressGenerating"]"
+              data-pdf-downloading="@Localizer["PDFProgressDownloading"]"></span>
+        <span id="loading-status-elapsed" class="loading-status-elapsed" aria-hidden="true" hidden></span>
     </div>
 
     <script src="~/js/site.js" asp-append-version="true"></script>

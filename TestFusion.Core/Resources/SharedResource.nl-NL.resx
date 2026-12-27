@@ -1326,6 +1326,18 @@
   <data name="AnalysisLoadFailed" xml:space="preserve">
     <value>De vergelijking van verstuivers kon niet worden geladen.</value>
   </data>
+  <data name="PDFProgressGenerating" xml:space="preserve">
+    <value>PDF wordt gegenereerd…</value>
+  </data>
+  <data name="PDFProgressReady" xml:space="preserve">
+    <value>PDF is klaar — kies waar je het bestand wilt opslaan.</value>
+  </data>
+  <data name="PDFProgressSaving" xml:space="preserve">
+    <value>PDF wordt opgeslagen…</value>
+  </data>
+  <data name="PDFProgressDownloading" xml:space="preserve">
+    <value>PDF wordt gedownload…</value>
+  </data>
   <data name="PDFExportFailed" xml:space="preserve">
     <value>De PDF kon niet worden geëxporteerd.</value>
   </data>

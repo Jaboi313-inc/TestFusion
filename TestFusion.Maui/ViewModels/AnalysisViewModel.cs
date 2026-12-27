@@ -23,6 +23,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
     private AnalysisComparisonTable? _table;
     private bool _isBusy;
     private bool _isExporting;
+    private string _pdfProgressMessage = string.Empty;
     private string _errorMessage = string.Empty;
     private bool _databaseUnavailable;
     private IReadOnlyList<PdfTestSelectionRow> _pdfTests = [];
@@ -127,6 +128,11 @@ public sealed class AnalysisViewModel : ViewModelBase {
         }
     }
 
+    public string PdfProgressMessage {
+        get => _pdfProgressMessage;
+        private set => SetProperty(ref _pdfProgressMessage, value);
+    }
+
     public string ErrorMessage {
         get => _errorMessage;
         private set {
@@ -214,7 +220,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
         return (model, missingReports, table, tests);
     }
 
-    public async Task ExportPdfAsync(Func<byte[], string, Task<bool>> saveAsync) {
+    public async Task ExportPdfAsync(Func<byte[], string, Action, Task<bool>> saveAsync) {
         DesktopLanguage.ApplyCurrentCulture();
         if (!CanExportPdf || _model == null || SelectedPdfLayout == null) { return; }
 
@@ -227,6 +233,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
         DatabaseUnavailable = false;
         ErrorMessage = string.Empty;
         IsExporting = true;
+        PdfProgressMessage = _localizer["PDFProgressGenerating"];
 
         try {
             var stopwatch = Stopwatch.StartNew();
@@ -241,13 +248,17 @@ public sealed class AnalysisViewModel : ViewModelBase {
                 _logger.LogInformation("PDF generated for {InjectorCount} injectors and {TestCount} tests: {ByteCount} bytes", model.Injectors.Count, selectedTests.Count, pdf.Length);
             }
 
-            if (version == _loadVersion && await saveAsync(pdf, fileName)) {
-                _logger.LogInformation("PDF export saved successfully");
+            if (version == _loadVersion) {
+                PdfProgressMessage = _localizer["PDFProgressReady"];
+                if (await saveAsync(pdf, fileName, () => PdfProgressMessage = _localizer["PDFProgressSaving"])) {
+                    _logger.LogInformation("PDF export saved successfully");
+                }
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to export injector comparison PDF");
             if (version == _loadVersion) { ErrorMessage = _localizer["PDFExportFailed"]; }
         } finally {
+            PdfProgressMessage = string.Empty;
             IsExporting = false;
         }
     }

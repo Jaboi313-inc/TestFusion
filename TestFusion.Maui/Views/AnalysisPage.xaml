@@ -70,9 +70,6 @@
                     Clicked="OnDownloadPdfClicked"
                     IsEnabled="{Binding CanExportPdf}"
                     Margin="0,0,0,4" />
-
-            <ActivityIndicator IsVisible="{Binding IsExporting}" IsRunning="{Binding IsExporting}"
-                               WidthRequest="24" HeightRequest="24" Margin="8,0,0,4" />
         </FlexLayout>
 
         <Grid x:Name="AnalysisBody" Grid.Row="1">
@@ -129,6 +126,8 @@
                            TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}" />
                 </Grid>
             </Border>
+            <controls:PdfExportProgressView Message="{Binding PdfProgressMessage}" ZIndex="3"
+                                            HorizontalOptions="Center" VerticalOptions="Start" Margin="0,8,0,0" />
         </Grid>
     </Grid>
 </ContentPage>

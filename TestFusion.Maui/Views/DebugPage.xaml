@@ -64,6 +64,8 @@
             </ScrollView>
             <controls:FloatingNavigationView x:Name="FloatingNavigation" />
             <controls:SkeletonView x:Name="LoadingSkeleton" Kind="Debug" IsVisible="False" ZIndex="2" />
+            <controls:PdfExportProgressView x:Name="PdfProgress" ZIndex="3"
+                                            HorizontalOptions="Center" VerticalOptions="Start" Margin="0,8,0,0" />
         </Grid>
     </Grid>
 </ContentPage>
