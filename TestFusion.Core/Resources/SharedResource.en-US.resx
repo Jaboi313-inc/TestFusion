@@ -1366,28 +1366,28 @@
     <value>The language could not be changed.</value>
   </data>
   <data name="SynchronizationWorkerStatus" xml:space="preserve">
-    <value>Worker</value>
+    <value>Automatic synchronization</value>
   </data>
   <data name="SynchronizationWorkerUnavailable" xml:space="preserve">
     <value>Unavailable</value>
   </data>
   <data name="SynchronizationWorkerStopped" xml:space="preserve">
-    <value>Stopped</value>
+    <value>Inactive</value>
   </data>
   <data name="SynchronizationWorkerPaused" xml:space="preserve">
-    <value>Paused</value>
+    <value>Disabled</value>
   </data>
   <data name="SynchronizationWorkerRunning" xml:space="preserve">
     <value>Running</value>
   </data>
   <data name="SynchronizationWorkerSynchronizing" xml:space="preserve">
-    <value>Synchronizing</value>
+    <value>In progress</value>
   </data>
   <data name="SynchronizationLastSuccessful" xml:space="preserve">
     <value>Last successful synchronization</value>
   </data>
   <data name="SynchronizationNextAutomatic" xml:space="preserve">
-    <value>Next automatic synchronization</value>
+    <value>Next synchronization</value>
   </data>
   <data name="DatabaseConnectionUnavailable" xml:space="preserve">
     <value>The database is unavailable.</value>

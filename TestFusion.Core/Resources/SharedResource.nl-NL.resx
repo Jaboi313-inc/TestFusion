@@ -1366,28 +1366,28 @@
     <value>De taal kon niet worden gewijzigd.</value>
   </data>
   <data name="SynchronizationWorkerStatus" xml:space="preserve">
-    <value>Worker</value>
+    <value>Automatische synchronisatie</value>
   </data>
   <data name="SynchronizationWorkerUnavailable" xml:space="preserve">
     <value>Niet beschikbaar</value>
   </data>
   <data name="SynchronizationWorkerStopped" xml:space="preserve">
-    <value>Gestopt</value>
+    <value>Niet actief</value>
   </data>
   <data name="SynchronizationWorkerPaused" xml:space="preserve">
-    <value>Gepauzeerd</value>
+    <value>Uitgeschakeld</value>
   </data>
   <data name="SynchronizationWorkerRunning" xml:space="preserve">
     <value>Actief</value>
   </data>
   <data name="SynchronizationWorkerSynchronizing" xml:space="preserve">
-    <value>Synchroniseert</value>
+    <value>Bezig</value>
   </data>
   <data name="SynchronizationLastSuccessful" xml:space="preserve">
     <value>Laatste succesvolle synchronisatie</value>
   </data>
   <data name="SynchronizationNextAutomatic" xml:space="preserve">
-    <value>Volgende automatische synchronisatie</value>
+    <value>Volgende synchronisatie</value>
   </data>
   <data name="DatabaseConnectionUnavailable" xml:space="preserve">
     <value>De database is niet bereikbaar.</value>
