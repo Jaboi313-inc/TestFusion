@@ -1047,6 +1047,12 @@
   <data name="SettingsResultLimitsDragRule" xml:space="preserve">
     <value>Drag to reorder the rule; use the up or down arrow keys with a keyboard</value>
   </data>
+  <data name="SettingsResultLimitsMoveUp" xml:space="preserve">
+    <value>Move rule up</value>
+  </data>
+  <data name="SettingsResultLimitsMoveDown" xml:space="preserve">
+    <value>Move rule down</value>
+  </data>
   <data name="SettingsResultLimitsInsertBelow" xml:space="preserve">
     <value>Insert rule below</value>
   </data>

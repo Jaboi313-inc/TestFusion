@@ -52,7 +52,7 @@ public sealed class HomeViewModel : ViewModelBase {
         _localizer = localizer;
         _logger = logger;
         _status = status;
-        _filter = new ReportFilterInput(localizer);
+        _filter = new ReportFilterInput(localizer, NotifyFilterState);
 
         _savedLimit = ReadSavedLimit();
 
@@ -107,7 +107,9 @@ public sealed class HomeViewModel : ViewModelBase {
 
     public ReportFilterInput Filter {
         get => _filter;
-        private set => SetProperty(ref _filter, value);
+        private set {
+            if (SetProperty(ref _filter, value)) { NotifyFilterState(); }
+        }
     }
 
     public IReadOnlyList<InjectorTableColumn> Columns {
@@ -138,6 +140,7 @@ public sealed class HomeViewModel : ViewModelBase {
         private set {
             if (SetProperty(ref _isBusy, value)) {
                 OnPropertyChanged(nameof(IsNotBusy));
+                NotifyFilterState();
                 OnPropertyChanged(nameof(CanResetSort));
                 OnPropertyChanged(nameof(CanClearSelection));
                 OnPropertyChanged(nameof(CanGenerateAnalysis));
@@ -159,6 +162,8 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     public bool ShowResultLimit => HasLoaded && !_appliedFilter.HasActiveFilters;
+    public bool CanApplyFilters => IsNotBusy && Filter.ToFilter().HasActiveFilters;
+    public bool CanClearFilters => IsNotBusy && (_appliedFilter.HasActiveFilters || Filter.ToFilter().HasActiveFilters);
     public bool CanResetSort => IsNotBusy && _sortColumn != null;
     public bool CanClearSelection => IsNotBusy && _selectedIds.Count > 0;
     public bool CanGenerateAnalysis => CanClearSelection && InjectorSelectionHelper.CanCompare(_reports.Where(report => _selectedIds.Contains(report.Id)));
@@ -279,8 +284,13 @@ public sealed class HomeViewModel : ViewModelBase {
             : LoadAsync(_appliedFilter, limit);
     }
 
+    private void NotifyFilterState() {
+        OnPropertyChanged(nameof(CanApplyFilters));
+        OnPropertyChanged(nameof(CanClearFilters));
+    }
+
     private Task ApplyFiltersAsync() {
-        if (IsBusy) {
+        if (!CanApplyFilters) {
             return Task.CompletedTask;
         }
 
@@ -294,12 +304,12 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     private Task ClearFiltersAsync() {
-        if (IsBusy) {
-            return Task.CompletedTask;
-        }
+        if (!CanClearFilters) { return Task.CompletedTask; }
 
-        Filter = new ReportFilterInput(_localizer);
-        return LoadAsync(Filter.ToFilter());
+        Filter = new ReportFilterInput(_localizer, NotifyFilterState);
+        if (_appliedFilter.HasActiveFilters || DatabaseUnavailable) { return LoadAsync(Filter.ToFilter()); }
+        if (ErrorMessage == _localizer["InjectorOverviewInvalidDateRange"].Value) { ClearError(); }
+        return Task.CompletedTask;
     }
 
     private async Task LoadAsync(TestReportFilter filter, int? requestedLimit = null, bool showSkeleton = true) {

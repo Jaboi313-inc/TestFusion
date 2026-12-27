@@ -1047,6 +1047,12 @@
   <data name="SettingsResultLimitsDragRule" xml:space="preserve">
     <value>Versleep om de regel te verplaatsen; gebruik pijltje omhoog of omlaag met het toetsenbord</value>
   </data>
+  <data name="SettingsResultLimitsMoveUp" xml:space="preserve">
+    <value>Regel omhoog verplaatsen</value>
+  </data>
+  <data name="SettingsResultLimitsMoveDown" xml:space="preserve">
+    <value>Regel omlaag verplaatsen</value>
+  </data>
   <data name="SettingsResultLimitsInsertBelow" xml:space="preserve">
     <value>Regel hieronder toevoegen</value>
   </data>

@@ -241,23 +241,34 @@ public partial class SettingsPage : ContentPage {
             SemanticProperties.SetDescription(remove, _localizer["SettingsResultLimitsRemoveRule"]);
             ToolTipProperties.SetText(remove, _localizer["SettingsResultLimitsRemoveRule"]);
             remove.Clicked += (_, _) => {
-                if (settings.Rules.Count <= 1) { return; }
-                settings.Rules.Remove(rule);
+                if (!ResultLimitRuleEditor.Remove(settings, settings.Rules.IndexOf(rule))) { return; }
                 BuildRuleRows(settings);
                 Edited();
             };
             Place(row, remove, 3, 0);
+            var index = settings.Rules.IndexOf(rule);
+            Place(row, RuleMoveButton(settings, rule, -1, index > 0), 4, 0);
+            Place(row, RuleMoveButton(settings, rule, 1, index < settings.Rules.Count - 1), 5, 0);
             _ruleRows.Children.Add(row);
         }
         if (_addRuleButton != null) { _addRuleButton.IsEnabled = settings.Rules.Count < 20; }
     }
 
+    private Button RuleMoveButton(ResultLimitSettings settings, ResultLimitRule rule, int direction, bool enabled) {
+        var label = _localizer[direction < 0 ? "SettingsResultLimitsMoveUp" : "SettingsResultLimitsMoveDown"].Value;
+        var button = new Button { Text = _localizer[direction < 0 ? "SymbolTriangleUp" : "SymbolTriangleDown"], IsEnabled = enabled, MinimumWidthRequest = 36, Padding = 5 };
+        SemanticProperties.SetDescription(button, label);
+        ToolTipProperties.SetText(button, label);
+        button.Clicked += (_, _) => {
+            if (!ResultLimitRuleEditor.Move(settings, settings.Rules.IndexOf(rule), direction)) { return; }
+            BuildRuleRows(settings);
+            Edited();
+        };
+        return button;
+    }
+
     private void InsertRule(ResultLimitSettings settings, int index) {
-        if (settings.Rules.Count >= 20) { return; }
-        var from = settings.Rules.Count == 0 ? 0 : (long)settings.Rules.Max(rule => rule.FromTotal) + Math.Max(1, settings.Rules.Last().Step);
-        if (from < 0 || from > int.MaxValue) { from = 0; }
-        while (settings.Rules.Any(rule => rule.FromTotal == from)) { from++; }
-        settings.Rules.Insert(index, new ResultLimitRule { FromTotal = (int)from, Step = 250 });
+        if (!ResultLimitRuleEditor.Insert(settings, index)) { return; }
         BuildRuleRows(settings);
         Edited();
     }
@@ -657,7 +668,7 @@ public partial class SettingsPage : ContentPage {
     }
 
     private static Grid RuleGrid() => new() {
-        ColumnDefinitions = { new ColumnDefinition(new GridLength(180)), new ColumnDefinition(new GridLength(120)), new ColumnDefinition(new GridLength(46)), new ColumnDefinition(new GridLength(46)) },
+        ColumnDefinitions = { new ColumnDefinition(new GridLength(180)), new ColumnDefinition(new GridLength(120)), new ColumnDefinition(new GridLength(46)), new ColumnDefinition(new GridLength(46)), new ColumnDefinition(new GridLength(40)), new ColumnDefinition(new GridLength(40)) },
         ColumnSpacing = 8
     };
 

@@ -133,8 +133,8 @@
                 </ScrollView>
 
                 <HorizontalStackLayout Grid.Row="1" Spacing="8">
-                    <Button Text="{Binding ApplyFiltersText}" Command="{Binding ApplyFiltersCommand}" />
-                    <Button Text="{Binding ClearFiltersText}" Command="{Binding ClearFiltersCommand}" />
+                    <Button Text="{Binding ApplyFiltersText}" Command="{Binding ApplyFiltersCommand}" IsEnabled="{Binding CanApplyFilters}" />
+                    <Button Text="{Binding ClearFiltersText}" Command="{Binding ClearFiltersCommand}" IsEnabled="{Binding CanClearFilters}" />
                 </HorizontalStackLayout>
             </Grid>
         </Border>
