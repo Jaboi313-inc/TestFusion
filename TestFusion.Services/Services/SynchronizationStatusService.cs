@@ -22,7 +22,7 @@ public sealed class SynchronizationStatusService(IServiceScopeFactory scopeFacto
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception exception) {
             if (Interlocked.Exchange(ref _readFailed, 1) == 0) { logger.LogWarning(exception, "Synchronization status unavailable"); }
-            return SynchronizationStatus.Unavailable;
+            return SynchronizationStatus.Unavailable with { DatabaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception) || exception is OperationCanceledException };
         }
     }
 

@@ -109,6 +109,15 @@ public partial class HomePage : ContentPage {
 
     private void UpdateLoadingSkeleton() => LoadingSkeleton.IsVisible = _pageActive && _homeContent == null && _viewModel.ShowLoadingSkeleton;
 
+    private async void OnRetryConnectionClicked(object? sender, EventArgs e) {
+        if (!_pageActive) { return; }
+        await _viewModel.RetryConnectionAsync();
+        if (_pageActive && IsLoaded && Handler != null) {
+            await RefreshStatusAsync();
+            if (_pageActive && IsLoaded && Handler != null) { await InjectorTable.LoadNavigationAsync(); }
+        }
+    }
+
     private async void OnLimitChanged(object? sender, EventArgs e) {
         if (_pageActive && !_languageRestorePending && _homeContent == null && sender is Picker { SelectedItem: ReportLimitOption option }) {
             await _viewModel.ChangeLimitAsync(option.Value);

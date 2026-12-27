@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     const response = await fetch(synchronizationStatus.dataset.url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
                     if (!response.ok) { throw new Error("Synchronization status unavailable"); }
                     const result = await response.json();
+                    if (result.databaseUnavailable) { window.TestFusionDatabase?.show(false); }
                     if (synchronizationStatus.textContent !== result.text) { synchronizationStatus.textContent = result.text; }
                 } catch {
                     if (synchronizationStatus.textContent !== synchronizationStatus.dataset.unavailable) {

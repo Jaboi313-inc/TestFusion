@@ -74,10 +74,11 @@
 
         <Grid x:Name="AnalysisBody" Grid.Row="1">
             <Grid RowDefinitions="Auto,*" RowSpacing="12">
-                <Label Text="{Binding ErrorMessage}"
-                       IsVisible="{Binding HasError}"
-                       TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}"
-                       LineBreakMode="WordWrap" />
+                <VerticalStackLayout Spacing="6" IsVisible="{Binding HasError}">
+                    <Label Text="{Binding ErrorMessage}" TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}" LineBreakMode="WordWrap" />
+                    <Button Text="{Binding RetryConnectionText}" IsVisible="{Binding DatabaseUnavailable}"
+                            HorizontalOptions="Start" Clicked="OnRetryConnectionClicked" />
+                </VerticalStackLayout>
 
                 <Grid Grid.Row="1">
                     <controls:AnalysisComparisonView x:Name="ComparisonView" Table="{Binding Table}"

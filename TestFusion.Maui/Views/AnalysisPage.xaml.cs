@@ -33,6 +33,11 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
         await ComparisonView.LoadNavigationAsync();
     }
 
+    private async void OnRetryConnectionClicked(object? sender, EventArgs e) {
+        await _viewModel.RetryConnectionAsync();
+        if (IsLoaded && Handler != null) { await ComparisonView.LoadNavigationAsync(); }
+    }
+
     private void ResizePdfSelectionPanel() {
         if (!_viewModel.PdfSelectorVisible || AnalysisBody.Width <= 0 || AnalysisBody.Height <= 0) { return; }
         var width = Math.Min(800, AnalysisBody.Width);

@@ -82,6 +82,7 @@ app.UseRequestLocalization(localizationOptions);
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseMiddleware<DatabaseUnavailableMiddleware>();
 
 app.MapStaticAssets();
 

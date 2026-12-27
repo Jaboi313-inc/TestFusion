@@ -92,3 +92,31 @@ function updateRuntimeFieldValidation(input, error, message, isValid) {
     }
     input.setAttribute("aria-invalid", String(!isValid));
 }
+
+
+window.TestFusionDatabase = {
+    show(scroll = true) {
+        const banner = document.getElementById("database-connection-error");
+        if (!banner) { return false; }
+        banner.hidden = false;
+        if (scroll) { banner.scrollIntoView({ block: "nearest" }); }
+        return true;
+    },
+    showIfUnavailable(response) {
+        if (response.status !== 503 || response.headers.get("X-TestFusion-Database-Unavailable") !== "1") { return false; }
+        return this.show();
+    }
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+    const banner = document.getElementById("database-connection-error");
+    const retry = banner?.querySelector("button");
+    retry?.addEventListener("click", async () => {
+        retry.disabled = true;
+        try {
+            const response = await fetch(banner.dataset.checkUrl, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+            if (response.status === 204) { banner.hidden = true; }
+        } catch { }
+        finally { retry.disabled = false; }
+    });
+});

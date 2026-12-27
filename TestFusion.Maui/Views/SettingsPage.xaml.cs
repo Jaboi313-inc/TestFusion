@@ -42,6 +42,7 @@ public partial class SettingsPage : ContentPage {
         Heading.Text = Title;
         Description.Text = Sentence("SettingsDescription");
         SaveButton.Text = localizer["ButtonSave"];
+        RetryDatabaseButton.Text = localizer["ButtonRetryConnection"];
         SemanticProperties.SetDescription(LoadingSkeleton, localizer["Loading"]);
         BackButton.Text = localizer["ButtonBack"];
         ResetButton.Text = localizer["ButtonResetDefaults"];
@@ -75,6 +76,10 @@ public partial class SettingsPage : ContentPage {
         _bottomSpaceTimer.Stop();
         LoadingSkeleton.IsVisible = false;
         base.OnDisappearing();
+    }
+
+    private async void OnRetryConnectionClicked(object? sender, EventArgs e) {
+        if (await _viewModel.RetryConnectionAsync() && _pageActive) { BuildForm(); }
     }
 
     private async void OnSaveClicked(object? sender, EventArgs e) {
@@ -343,7 +348,10 @@ public partial class SettingsPage : ContentPage {
         NavigationCard.IsEnabled = ready && !busy;
         ResetButton.IsEnabled = ready && !busy;
 
+        RetryDatabaseButton.IsVisible = _viewModel.DatabaseUnavailable;
+        RetryDatabaseButton.IsEnabled = !busy;
         Message.Text = _viewModel.Message;
+        Message.FontAttributes = _viewModel.HasError ? FontAttributes.None : FontAttributes.Bold;
         Message.IsVisible = !string.IsNullOrEmpty(Message.Text);
         Message.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb(_viewModel.HasError ? "#B42318" : "#087C3D"), Color.FromArgb(_viewModel.HasError ? "#FFB4AB" : "#90E5A8"));
 

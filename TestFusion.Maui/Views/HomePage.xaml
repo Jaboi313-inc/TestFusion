@@ -147,6 +147,8 @@
                    IsVisible="{Binding HasError}"
                    TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}"
                    LineBreakMode="WordWrap" />
+            <Button Text="{Binding RetryConnectionText}" IsVisible="{Binding DatabaseUnavailable}"
+                    IsEnabled="{Binding IsNotBusy}" HorizontalOptions="Start" Clicked="OnRetryConnectionClicked" />
         </VerticalStackLayout>
 
         <Grid x:Name="TableArea" Grid.Row="3">

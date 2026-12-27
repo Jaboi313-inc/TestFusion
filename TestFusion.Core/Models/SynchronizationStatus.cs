@@ -18,6 +18,7 @@ public enum WorkerStatus {
 }
 
 public sealed record SynchronizationStatus(WorkerStatus Worker, DateTimeOffset? LastSuccessfulSyncUtc, DateTimeOffset? NextAutomaticSyncUtc) {
+    public bool DatabaseUnavailable { get; init; }
     public static SynchronizationStatus Unavailable { get; } = new(WorkerStatus.Unavailable, null, null);
 
     public static SynchronizationStatus From(SynchronizationStatusRecord? record, bool automaticEnabled, DateTimeOffset now) {

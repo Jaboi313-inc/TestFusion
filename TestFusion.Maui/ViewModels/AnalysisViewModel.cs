@@ -24,6 +24,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
     private bool _isBusy;
     private bool _isExporting;
     private string _errorMessage = string.Empty;
+    private bool _databaseUnavailable;
     private IReadOnlyList<PdfTestSelectionRow> _pdfTests = [];
     private PdfLayoutOption? _selectedPdfLayout;
     private bool _pdfSelectorVisible;
@@ -137,6 +138,13 @@ public sealed class AnalysisViewModel : ViewModelBase {
     }
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+    public bool DatabaseUnavailable {
+        get => _databaseUnavailable;
+        private set => SetProperty(ref _databaseUnavailable, value);
+    }
+    public string RetryConnectionText => _localizer["ButtonRetryConnection"];
+
+    public Task RetryConnectionAsync() => IsBusy || IsExporting || !DatabaseUnavailable ? Task.CompletedTask : LoadAsync();
     public bool ShowEmpty => !IsBusy && !HasError && Table == null;
     public bool CanEditPdfOptions => !IsBusy && !IsExporting && _model != null && PdfTests.Count > 0;
     public bool CanExportPdf => CanEditPdfOptions && SelectedPdfLayout != null && PdfTests.Any(row => row.IsSelected);
@@ -150,6 +158,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
         IsBusy = _selectedIds.Count > 0;
         OnPropertyChanged(nameof(SelectedInjectorCount));
         Table = null;
+        DatabaseUnavailable = false;
         ErrorMessage = string.Empty;
         ResetPdfOptions();
     }
@@ -159,6 +168,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
         var version = ++_loadVersion;
         var ids = _selectedIds.ToList();
         IsBusy = ids.Count > 0;
+        DatabaseUnavailable = false;
         ErrorMessage = string.Empty;
         Table = null;
         ResetPdfOptions();
@@ -183,7 +193,10 @@ public sealed class AnalysisViewModel : ViewModelBase {
             _logger.LogError(exception, "Failed to load injector comparison");
             if (version == _loadVersion) {
                 ResetPdfOptions();
-                ErrorMessage = _localizer["AnalysisLoadFailed"];
+                DatabaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception);
+                ErrorMessage = DatabaseUnavailable
+                    ? $"{_localizer["DatabaseConnectionUnavailable"]} {_localizer["DatabaseConnectionHint"]}"
+                    : _localizer["AnalysisLoadFailed"].Value;
             }
         } finally {
             if (version == _loadVersion) { IsBusy = false; }
@@ -211,6 +224,7 @@ public sealed class AnalysisViewModel : ViewModelBase {
         var version = _loadVersion;
 
         PdfSelectorVisible = false;
+        DatabaseUnavailable = false;
         ErrorMessage = string.Empty;
         IsExporting = true;
 

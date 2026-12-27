@@ -45,7 +45,10 @@
                 </HorizontalStackLayout>
             </Grid>
         </Border>
-        <Label x:Name="Message" Grid.Row="1" IsVisible="False" FontAttributes="Bold" />
+        <VerticalStackLayout Grid.Row="1" Spacing="6">
+            <Label x:Name="Message" IsVisible="False" FontAttributes="Bold" LineBreakMode="WordWrap" />
+            <Button x:Name="RetryDatabaseButton" HorizontalOptions="Start" IsVisible="False" Clicked="OnRetryConnectionClicked" />
+        </VerticalStackLayout>
         <Grid x:Name="SettingsBody" Grid.Row="2" ColumnDefinitions="208,*" RowDefinitions="*" ColumnSpacing="18" RowSpacing="12">
             <Border x:Name="NavigationCard" Style="{StaticResource SettingsSection}" Padding="8"
                     IsVisible="False"

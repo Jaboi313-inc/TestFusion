@@ -9,6 +9,7 @@ using NativeClosingEventArgs = Microsoft.UI.Windowing.AppWindowClosingEventArgs;
 using TestFusion.Maui.Controls;
 using TestFusion.Core;
 using TestFusion.Core.Models;
+using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models.ViewModels;
 using TestFusion.Maui.Configuration;
 using TestFusion.Maui.Platforms.Windows;
@@ -24,6 +25,7 @@ public partial class DebugPage : ContentPage {
     private DebugViewModel _model = new();
     private bool _busy;
     private bool _loaded;
+    private bool _databaseUnavailable;
     private readonly Button _retryLoad;
     private readonly Dictionary<VerticalStackLayout, Action> _resizePagedSections = [];
     private readonly Dictionary<VerticalStackLayout, int> _pagedSectionSizes = [];
@@ -65,6 +67,7 @@ public partial class DebugPage : ContentPage {
         Title = T("PageTitleDebug");
         Heading.Text = Title;
         BackButton.Text = T("ButtonBack");
+        RetryDatabaseButton.Text = T("ButtonRetryConnection");
         SemanticProperties.SetDescription(LoadingSkeleton, T("Loading"));
         AddNavigation("Settings", SettingsSection);
         AddNavigation("DebugJsonViewer", JsonSection);
@@ -163,13 +166,17 @@ public partial class DebugPage : ContentPage {
         DesktopLanguage.ApplyCurrentCulture();
         _busy = true;
         try {
+            _databaseUnavailable = false;
             UpdateBusyState();
             SetMessage(string.Empty);
             await using var scope = _scopeFactory.CreateAsyncScope();
             await action(scope.ServiceProvider);
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to process desktop debug operation {Operation}", errorKey);
-            if (CanUpdateView) { SetMessage(T(errorKey), true); }
+            if (CanUpdateView) {
+                _databaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception);
+                SetMessage(_databaseUnavailable ? $"{T("DatabaseConnectionUnavailable")} {T("DatabaseConnectionHint")}" : T(errorKey), true);
+            }
         } finally {
             _busy = false;
             if (CanUpdateView) { UpdateBusyState(); }
@@ -185,8 +192,30 @@ public partial class DebugPage : ContentPage {
         DebugContent.IsEnabled = !_busy;
         QuickNavigation.IsEnabled = !_busy;
         BackButton.IsEnabled = !_busy;
-        _retryLoad.IsVisible = !_loaded;
+        _retryLoad.IsVisible = !_loaded && !_databaseUnavailable;
+        RetryDatabaseButton.IsVisible = _databaseUnavailable;
+        RetryDatabaseButton.IsEnabled = !_busy;
         if (!_busy && _loaded) { QueueResizePagedSections(); }
+    }
+
+    private async void OnRetryConnectionClicked(object? sender, EventArgs e) {
+        if (_busy || !CanUpdateView || !_databaseUnavailable) { return; }
+        if (!_loaded) { await LoadAsync(); return; }
+
+        _busy = true;
+        try {
+            UpdateBusyState();
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            if (await scope.ServiceProvider.GetRequiredService<IDatabaseConnectionCheck>().CanConnectAsync() && CanUpdateView) {
+                _databaseUnavailable = false;
+                SetMessage(string.Empty);
+            }
+        } catch (Exception exception) {
+            _logger.LogWarning(exception, "Could not retry the debug database connection");
+        } finally {
+            _busy = false;
+            if (CanUpdateView) { UpdateBusyState(); }
+        }
     }
 
     private async void OnBackClicked(object? sender, EventArgs e) {
@@ -241,7 +270,11 @@ public partial class DebugPage : ContentPage {
             try { await click(); }
             catch (Exception exception) {
                 _logger.LogError(exception, "Failed to perform desktop debug action {Action}", key);
-                if (CanUpdateView) { SetMessage(T("DebugActionFailed"), true); }
+                if (CanUpdateView) {
+                    _databaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception);
+                    SetMessage(_databaseUnavailable ? $"{T("DatabaseConnectionUnavailable")} {T("DatabaseConnectionHint")}" : T("DebugActionFailed"), true);
+                    UpdateBusyState();
+                }
             }
         };
         return button;

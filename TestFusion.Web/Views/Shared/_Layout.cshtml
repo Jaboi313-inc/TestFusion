@@ -41,7 +41,7 @@
                 <a id="nav-settings" data-loading="settings"
                    asp-controller="Settings"
                    asp-action="Index"
-                   asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")">
+                   asp-route-returnUrl="@(ViewData["RetryUrl"] as string ?? $"{Context.Request.Path}{Context.Request.QueryString}")">
                     @Localizer["Settings"]
                 </a>
 
@@ -52,7 +52,7 @@
 
                     <input type="hidden"
                            name="returnUrl"
-                           value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
+                           value="@(ViewData["RetryUrl"] as string ?? $"{Context.Request.Path}{Context.Request.QueryString}")" />
 
                     <select name="culture"
                             class="language-select"
@@ -90,11 +90,23 @@
     <div class="container">
         <main role="main"
               class="pb-3" data-page-kind="@(ViewContext.RouteData.Values["controller"]?.ToString()?.ToLowerInvariant())">
+            @if (ViewData["DatabaseUnavailable"] is not true)
+            {
+                <section id="database-connection-error" class="database-connection-error" role="alert"
+                         data-check-url="@Url.Action("Check", "DatabaseConnection")" hidden>
+                    <strong>@Localizer["DatabaseConnectionUnavailable"]</strong>
+                    <p>@Localizer["DatabaseConnectionHint"]</p>
+                    <button type="button" class="btn">@Localizer["ButtonRetryConnection"]</button>
+                </section>
+            }
             @RenderBody()
         </main>
     </div>
 
-    <partial name="_FloatingNavigation" />
+    @if (ViewData["DatabaseUnavailable"] is not true)
+    {
+        <partial name="_FloatingNavigation" />
+    }
 
     <div id="loading-status" class="loading-status" role="status" aria-live="polite" hidden>
         <span class="loading-spinner" aria-hidden="true"></span>

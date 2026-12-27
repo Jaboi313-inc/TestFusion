@@ -76,7 +76,7 @@ internal sealed class SynchronizationLease : IAsyncDisposable {
 
     public void EnsureHeld() {
         if (_connectionOpened && (_db.Database.GetDbConnection() is not NpgsqlConnection { State: ConnectionState.Open } connection || connection.ProcessID != _backendProcessId)) {
-            throw new InvalidOperationException("The locked PostgreSQL synchronization connection was lost");
+            throw new NpgsqlException("The locked PostgreSQL synchronization connection was lost");
         }
     }
 

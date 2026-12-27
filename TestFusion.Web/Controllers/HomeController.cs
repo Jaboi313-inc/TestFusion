@@ -72,7 +72,7 @@ public class HomeController : Controller {
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> SynchronizationStatus([FromServices] ISynchronizationStatusService statusService, [FromServices] IStringLocalizer<SharedResource> localizer, [FromServices] ITimeZoneService timeZoneService, CancellationToken cancellationToken) {
         var status = await statusService.GetAsync(cancellationToken);
-        return Json(new { text = SynchronizationStatusDisplay.Format(status, localizer, timeZoneService) });
+        return Json(new { text = SynchronizationStatusDisplay.Format(status, localizer, timeZoneService), databaseUnavailable = status.DatabaseUnavailable });
     }
 
     [HttpPost]

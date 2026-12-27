@@ -127,6 +127,7 @@
         const request = active;
         try {
             const response = await fetch(url, options);
+            if (window.TestFusionDatabase?.showIfUnavailable(response)) { return; }
             const disposition = response.headers.get("Content-Disposition") || "";
             if (!response.ok || !/attachment/i.test(disposition)) { throw new Error("Download failed"); }
             const fileUrl = URL.createObjectURL(await response.blob());

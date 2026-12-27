@@ -40,6 +40,9 @@ public sealed class HomeViewModel : ViewModelBase {
     private bool _hasLoaded;
     private bool _filtersVisible;
     private string _errorMessage = string.Empty;
+    private bool _databaseUnavailable;
+    private TestReportFilter? _retryFilter;
+    private int? _retryLimit;
     private string _synchronizationMessage = string.Empty;
     private string _workerStatusText = string.Empty;
 
@@ -179,6 +182,29 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+    public bool DatabaseUnavailable {
+        get => _databaseUnavailable;
+        private set => SetProperty(ref _databaseUnavailable, value);
+    }
+    public string RetryConnectionText => _localizer["ButtonRetryConnection"];
+
+    private void ClearError() {
+        DatabaseUnavailable = false;
+        ErrorMessage = string.Empty;
+    }
+
+    private void SetError(Exception exception, string fallback, TestReportFilter filter, int? limit = null) {
+        DatabaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception);
+        _retryFilter = DatabaseUnavailable ? filter : null;
+        _retryLimit = DatabaseUnavailable ? limit : null;
+        ErrorMessage = DatabaseUnavailable
+            ? $"{_localizer["DatabaseConnectionUnavailable"]} {_localizer["DatabaseConnectionHint"]}"
+            : _localizer[fallback].Value;
+    }
+
+    public Task RetryConnectionAsync() => IsBusy || !DatabaseUnavailable
+        ? Task.CompletedTask
+        : LoadAsync(_retryFilter ?? _appliedFilter, _retryLimit);
 
     public string SynchronizationMessage {
         get => _synchronizationMessage;
@@ -202,6 +228,12 @@ public sealed class HomeViewModel : ViewModelBase {
             if (!cancellationToken.IsCancellationRequested) {
                 DesktopLanguage.ApplyCurrentCulture();
                 WorkerStatusText = SynchronizationStatusDisplay.Format(status, _localizer, _timeZoneService);
+                if (status.DatabaseUnavailable && !IsBusy && !HasError) {
+                    _retryFilter = _appliedFilter;
+                    _retryLimit = _currentLimit;
+                    DatabaseUnavailable = true;
+                    ErrorMessage = $"{_localizer["DatabaseConnectionUnavailable"]} {_localizer["DatabaseConnectionHint"]}";
+                }
             }
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         catch (Exception exception) {
@@ -220,7 +252,7 @@ public sealed class HomeViewModel : ViewModelBase {
 
         IsBusy = true;
         ShowLoadingSkeleton = true;
-        ErrorMessage = string.Empty;
+        ClearError();
         SynchronizationMessage = _localizer["SynchronizationInProgress"];
 
         try {
@@ -234,7 +266,7 @@ public sealed class HomeViewModel : ViewModelBase {
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to synchronize reports");
             SynchronizationMessage = string.Empty;
-            ErrorMessage = _localizer["SynchronizationFailed"];
+            SetError(exception, "SynchronizationFailed", _appliedFilter);
         } finally {
             ShowLoadingSkeleton = false;
             IsBusy = false;
@@ -253,6 +285,7 @@ public sealed class HomeViewModel : ViewModelBase {
         }
 
         if (Filter.DateFrom.HasValue && Filter.DateTo.HasValue && Filter.DateFrom.Value.Date > Filter.DateTo.Value.Date) {
+            DatabaseUnavailable = false;
             ErrorMessage = _localizer["InjectorOverviewInvalidDateRange"];
             return Task.CompletedTask;
         }
@@ -277,7 +310,7 @@ public sealed class HomeViewModel : ViewModelBase {
 
         IsBusy = true;
         ShowLoadingSkeleton = showSkeleton;
-        ErrorMessage = string.Empty;
+        ClearError();
         SynchronizationMessage = string.Empty;
 
         try {
@@ -325,7 +358,7 @@ public sealed class HomeViewModel : ViewModelBase {
             OnPropertyChanged(nameof(ShowResultLimit));
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to load injector reports");
-            ErrorMessage = _localizer["InjectorOverviewLoadFailed"];
+            SetError(exception, "InjectorOverviewLoadFailed", filter, requestedLimit);
             OnPropertyChanged(nameof(SelectedLimit));
         }
     }
@@ -387,6 +420,7 @@ public sealed class HomeViewModel : ViewModelBase {
         if (selected) {
             var selection = _reports.Where(report => _selectedIds.Contains(report.Id)).Append(row.Report);
             if (!InjectorSelectionHelper.CanCompare(selection)) {
+                DatabaseUnavailable = false;
                 ErrorMessage = _localizer["ErrorDiffirentInjectorPartNumber"].Value + _localizer["SymbolDot"].Value;
                 return;
             }
@@ -470,7 +504,7 @@ public sealed class HomeViewModel : ViewModelBase {
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to open injector comparison");
-            ErrorMessage = _localizer["AnalysisLoadFailed"];
+            SetError(exception, "AnalysisLoadFailed", _appliedFilter);
         } finally {
             IsBusy = false;
         }

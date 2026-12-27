@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions {
         services.AddMemoryCache();
         services.AddSingleton<IRuntimeSettingsReader, RuntimeSettingsReader>();
         services.AddSingleton<ISynchronizationStatusService, SynchronizationStatusService>();
+        services.AddSingleton<IDatabaseConnectionCheck, DatabaseConnectionCheck>();
         services.AddScoped<ISecretProtector, SecretProtector>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddSingleton<ITimeZoneService, TimeZoneService>();

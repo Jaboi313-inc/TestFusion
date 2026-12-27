@@ -5,6 +5,7 @@ using TestFusion.Core;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Maui.Configuration;
+using TestFusion.Services.Services;
 
 namespace TestFusion.Maui.ViewModels;
 
@@ -24,6 +25,7 @@ public sealed class SettingsEditorViewModel {
     public bool IsLoading { get; private set; }
     public string Message { get; private set; } = string.Empty;
     public bool HasError { get; private set; }
+    public bool DatabaseUnavailable { get; private set; }
     public event EventHandler? StateChanged;
 
     public Task<bool> LoadAsync() => ExecuteAsync(async service => {
@@ -50,9 +52,34 @@ public sealed class SettingsEditorViewModel {
     }, "SettingsResetFailed");
 
     public void NotifyEdited() {
-        Message = string.Empty;
-        HasError = false;
+        if (!DatabaseUnavailable) {
+            Message = string.Empty;
+            HasError = false;
+        }
         StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async Task<bool> RetryConnectionAsync() {
+        if (IsBusy || !DatabaseUnavailable) { return false; }
+        if (Session == null) { return await LoadAsync(); }
+
+        IsBusy = true;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+        try {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            if (await scope.ServiceProvider.GetRequiredService<IDatabaseConnectionCheck>().CanConnectAsync()) {
+                DatabaseUnavailable = false;
+                HasError = false;
+                Message = string.Empty;
+            }
+        } catch (Exception exception) {
+            _logger.LogWarning(exception, "Could not retry the settings database connection");
+        } finally {
+            IsBusy = false;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+        // Keep the existing edit session and its unsaved changes.
+        return false;
     }
 
     private async Task LoadSessionAsync(ISettingsService service) {
@@ -68,6 +95,7 @@ public sealed class SettingsEditorViewModel {
         IsLoading = loading;
         Message = string.Empty;
         HasError = false;
+        DatabaseUnavailable = false;
         StateChanged?.Invoke(this, EventArgs.Empty);
 
         try {
@@ -75,7 +103,10 @@ public sealed class SettingsEditorViewModel {
             return await operation(scope.ServiceProvider.GetRequiredService<ISettingsService>());
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to process desktop settings operation {Operation}", errorKey);
-            Message = _localizer[errorKey];
+            DatabaseUnavailable = DatabaseConnectionFailure.IsUnavailable(exception);
+            Message = DatabaseUnavailable
+                ? $"{_localizer["DatabaseConnectionUnavailable"]} {_localizer["DatabaseConnectionHint"]}"
+                : _localizer[errorKey].Value;
             HasError = true;
             return false;
         } finally {
