@@ -48,6 +48,8 @@ english.DesktopShortcut=Create a desktop shortcut
 dutch.DesktopShortcut=Een snelkoppeling op het bureaublad maken
 english.Extracting=Preparing installation files...
 dutch.Extracting=Installatiebestanden voorbereiden...
+english.PreparationStage=Step %1 of 6: %2
+dutch.PreparationStage=Stap %1 van 6: %2
 english.Prerequisites=Checking required Windows components...
 dutch.Prerequisites=Vereiste Windows-onderdelen controleren...
 english.Database=Preparing the local database...
@@ -84,6 +86,40 @@ Filename: "{app}\Desktop\TestFusion.Maui.exe"; Parameters: "--configure-carbonx"
 [Code]
 var
   PayloadExtracted: Boolean;
+  PreparationStatus: TNewStaticText;
+  PreparationProgress: TNewProgressBar;
+
+procedure InitializeWizard;
+begin
+  PreparationStatus := TNewStaticText.Create(WizardForm);
+  PreparationStatus.Parent := WizardForm.PreparingPage;
+  PreparationStatus.AutoSize := False;
+  PreparationStatus.WordWrap := True;
+  PreparationStatus.Left := 0;
+  PreparationStatus.Top := ScaleY(12);
+  PreparationStatus.Width := WizardForm.PreparingPage.ClientWidth;
+  PreparationStatus.Height := ScaleY(34);
+  PreparationStatus.Anchors := [akLeft, akTop, akRight];
+  PreparationStatus.Visible := False;
+
+  PreparationProgress := TNewProgressBar.Create(WizardForm);
+  PreparationProgress.Parent := WizardForm.PreparingPage;
+  PreparationProgress.Left := PreparationStatus.Left;
+  PreparationProgress.Top := PreparationStatus.Top + PreparationStatus.Height + ScaleY(6);
+  PreparationProgress.Width := PreparationStatus.Width;
+  PreparationProgress.Height := ScaleY(18);
+  PreparationProgress.Anchors := [akLeft, akTop, akRight];
+  PreparationProgress.Visible := False;
+end;
+
+procedure SetPreparationStatus(const Key: String; Step: Integer);
+begin
+  PreparationStatus.Caption := FmtMessage(CustomMessage('PreparationStage'),
+    [IntToStr(Step), CustomMessage(Key)]);
+  PreparationStatus.Update;
+  PreparationProgress.Update;
+  WizardForm.Update;
+end;
 
 function PowerShellPath: String;
 begin
@@ -93,23 +129,16 @@ begin
 end;
 
 procedure SetupOutput(const S: String; const Error, FirstLine: Boolean);
-var
-  Key: String;
 begin
   Log(S);
-  if S = 'TFSETUP:prerequisites' then Key := 'Prerequisites'
-  else if S = 'TFSETUP:database' then Key := 'Database'
-  else if S = 'TFSETUP:synchronization' then Key := 'Synchronization'
-  else if S = 'TFSETUP:desktop' then Key := 'Desktop'
-  else if S = 'TFSETUP:starting' then Key := 'Starting'
-  else Key := '';
-  if Key <> '' then begin
-    WizardForm.PreparingLabel.Caption := CustomMessage(Key);
-    WizardForm.PreparingLabel.Update;
-  end;
+  if S = 'TFSETUP:prerequisites' then SetPreparationStatus('Prerequisites', 2)
+  else if S = 'TFSETUP:database' then SetPreparationStatus('Database', 3)
+  else if S = 'TFSETUP:synchronization' then SetPreparationStatus('Synchronization', 4)
+  else if S = 'TFSETUP:desktop' then SetPreparationStatus('Desktop', 5)
+  else if S = 'TFSETUP:starting' then SetPreparationStatus('Starting', 6);
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function RunPreparation(var NeedsRestart: Boolean): String;
 var
   Payload, Params: String;
   ResultCode: Integer;
@@ -118,11 +147,11 @@ begin
   NeedsRestart := False;
   try
     if not PayloadExtracted then begin
-      WizardForm.PreparingLabel.Caption := CustomMessage('Extracting');
-      WizardForm.PreparingLabel.Update;
+      SetPreparationStatus('Extracting', 1);
       ExtractTemporaryFiles('{tmp}\payload\*');
       PayloadExtracted := True;
     end;
+    SetPreparationStatus('Prerequisites', 2);
     Payload := ExpandConstant('{tmp}\payload');
     Params := '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
       Payload + '\Manage-Installation.ps1" -Action Install -InstallRoot "' + ExpandConstant('{app}') + '"';
@@ -139,6 +168,20 @@ begin
   except
     Log(GetExceptionMessage);
     Result := CustomMessage('SetupFailed');
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  PreparationStatus.Visible := True;
+  PreparationProgress.Style := npbstMarquee;
+  PreparationProgress.Visible := True;
+  try
+    Result := RunPreparation(NeedsRestart);
+  finally
+    PreparationProgress.Visible := False;
+    PreparationProgress.Style := npbstNormal;
+    PreparationStatus.Visible := False;
   end;
 end;
 
