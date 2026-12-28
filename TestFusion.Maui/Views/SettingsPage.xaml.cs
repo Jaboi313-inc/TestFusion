@@ -33,6 +33,9 @@ public partial class SettingsPage : ContentPage, IQueryAttributable {
     private bool _building;
     private bool _pageActive;
     private bool _focusCarbonX;
+    private bool _focusScrollInProgress;
+    private int _focusScrollAttempts;
+    private readonly BoxView _bottomSpace = new() { HeightRequest = MinimumBottomScrollSpace, BackgroundColor = Colors.Transparent, InputTransparent = true };
     private bool? _compactLayout;
     private readonly IDispatcherTimer _bottomSpaceTimer;
     private Button? _activeNavigationButton;
@@ -44,6 +47,7 @@ public partial class SettingsPage : ContentPage, IQueryAttributable {
         _localizer = localizer;
         _logger = logger;
         InitializeComponent();
+        SettingsContent.Children.Add(_bottomSpace);
 
         Title = localizer["PageTitleSettings"];
         Heading.Text = Title;
@@ -64,18 +68,15 @@ public partial class SettingsPage : ContentPage, IQueryAttributable {
         _bottomSpaceTimer.IsRepeating = false;
         _bottomSpaceTimer.Tick += async (_, _) => {
             if (!_pageActive || !IsLoaded || Handler == null) { return; }
-            UpdateBottomScrollSpace();
-            if (_focusCarbonX && _session != null && !_building && CarbonXCard.Height > 0 && SettingsScroll.Height > 0) {
-                _focusCarbonX = false;
-                try { await SettingsScroll.ScrollToAsync(0, Math.Max(0, GetSectionOffset(CarbonXCard)), true); }
-                catch (Exception exception) { _logger.LogWarning(exception, "Could not scroll to the CarbonX settings"); }
-            }
+            var spaceChanged = UpdateBottomScrollSpace();
+            await CompleteCarbonXNavigationAsync(spaceChanged);
         };
         SettingsScroll.SizeChanged += (_, _) => QueueBottomScrollSpace();
         CarbonXCard.SizeChanged += (_, _) => QueueBottomScrollSpace();
         PageLayout.SizeChanged += (_, _) => UpdateLayout();
         SettingsContent.SizeChanged += (_, _) => {
             if (!_building) { UpdateQuickNavigation(SettingsScroll.ScrollY); }
+            if (_focusCarbonX) { QueueBottomScrollSpace(); }
         };
         _viewModel.StateChanged += (_, _) => UpdateState();
     }
@@ -85,8 +86,37 @@ public partial class SettingsPage : ContentPage, IQueryAttributable {
     }
 
     internal void FocusCarbonX() {
+        _focusScrollAttempts = 0;
         _focusCarbonX = true;
         QueueBottomScrollSpace();
+    }
+
+    private async Task CompleteCarbonXNavigationAsync(bool spaceChanged) {
+        if (!_focusCarbonX || _focusScrollInProgress || _session == null || _building ||
+            !SettingsContent.IsVisible || CarbonXCard.Height <= 0 || SettingsScroll.Height <= 0) { return; }
+        if (++_focusScrollAttempts > 20) {
+            _focusCarbonX = false;
+            _logger.LogWarning("Could not position the CarbonX settings after layout");
+            return;
+        }
+
+        var position = Math.Max(0, GetSectionOffset(CarbonXCard));
+        if (spaceChanged || position + SettingsScroll.Height > SettingsScroll.ContentSize.Height + 2) {
+            QueueBottomScrollSpace();
+            return;
+        }
+
+        _focusScrollInProgress = true;
+        try {
+            await SettingsScroll.ScrollToAsync(0, position, false);
+            if (Math.Abs(SettingsScroll.ScrollY - position) <= 2) {
+                _focusCarbonX = false;
+                UpdateQuickNavigation(SettingsScroll.ScrollY);
+            } else { QueueBottomScrollSpace(); }
+        } catch (Exception exception) {
+            _focusCarbonX = false;
+            _logger.LogWarning(exception, "Could not scroll to the CarbonX settings");
+        } finally { _focusScrollInProgress = false; }
     }
 
     protected override async void OnAppearing() {
@@ -583,6 +613,7 @@ public partial class SettingsPage : ContentPage, IQueryAttributable {
         };
         var sectionCard = target.Parent is Border border ? border : target;
         button.Clicked += async (_, _) => {
+            _focusCarbonX = false;
             HighlightNavigation(button);
             var position = Math.Max(0, GetSectionOffset(sectionCard));
             await SettingsScroll.ScrollToAsync(0, position, true);
@@ -597,13 +628,13 @@ public partial class SettingsPage : ContentPage, IQueryAttributable {
         _bottomSpaceTimer.Start();
     }
 
-    private void UpdateBottomScrollSpace() {
-        if (SettingsScroll.Height <= 0 || CarbonXCard.Height <= 0) { return; }
-        var padding = SettingsContent.Padding;
+    private bool UpdateBottomScrollSpace() {
+        if (SettingsScroll.Height <= 0 || CarbonXCard.Height <= 0) { return false; }
         var requiredSpace = SettingsScroll.Height - CarbonXCard.Height;
         var bottom = Math.Max(MinimumBottomScrollSpace, Math.Ceiling(Math.Max(SettingsScroll.Height * 0.6, requiredSpace)));
-        if (Math.Abs(padding.Bottom - bottom) < 0.5) { return; }
-        SettingsContent.Padding = new Thickness(padding.Left, padding.Top, padding.Right, bottom);
+        if (Math.Abs(_bottomSpace.HeightRequest - bottom) < 0.5) { return false; }
+        _bottomSpace.HeightRequest = bottom;
+        return true;
     }
 
     private void OnSettingsScrolled(object? sender, ScrolledEventArgs e) => UpdateQuickNavigation(e.ScrollY);
