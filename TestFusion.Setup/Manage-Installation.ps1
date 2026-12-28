@@ -4,14 +4,17 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Install', 'Uninstall')]
-    [string]$Action = 'Install'
+    [string]$Action = 'Install',
+    [switch]$RemoveData
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RemoveData -and $Action -ne 'Uninstall') { throw '-RemoveData requires -Action Uninstall.' }
 if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 $commonData = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)
 $installRoot = Join-Path $programFiles 'TestFusion'
+$removalMarker = Join-Path $installRoot '.testfusion-removal-pending'
 $dataRoot = Join-Path $commonData 'TestFusion'
 $desktopDirectory = Join-Path $installRoot 'Desktop'
 $workerDirectory = Join-Path $installRoot 'Worker'
@@ -226,15 +229,76 @@ function Install-Desktop {
     }
 }
 
+function Assert-ProtectedRemovalDirectory {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    Assert-RegularPath $Path
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { throw "Expected a directory: $Path" }
+
+    $trusted = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+    $acl = Get-Acl -LiteralPath $Path
+    if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -notin $trusted) {
+        throw "The installation path has a non-administrative owner: $Path. Data removal was refused."
+    }
+
+    $unsafeRights = [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
+        [System.Security.AccessControl.FileSystemRights]::Delete -bor
+        [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
+        [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
+        [System.Security.AccessControl.FileSystemRights]::WriteAttributes -bor
+        [System.Security.AccessControl.FileSystemRights]::WriteExtendedAttributes
+    $unsafeRights = $unsafeRights -bor [System.Security.AccessControl.FileSystemRights]::WriteData -bor
+        [System.Security.AccessControl.FileSystemRights]::AppendData
+    foreach ($rule in $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+        if ($rule.AccessControlType -eq 'Allow' -and
+            -not ($rule.PropagationFlags -band [System.Security.AccessControl.PropagationFlags]::InheritOnly) -and
+            $rule.IdentityReference.Value -notin $trusted -and ($rule.FileSystemRights -band $unsafeRights)) {
+            throw "The installation path can be replaced or modified by non-administrators: $Path. Data removal was refused."
+        }
+    }
+}
+
+function Assert-ManagedDataTree {
+    param([string]$Path)
+    Assert-RegularPath $Path
+    foreach ($item in Get-ChildItem -LiteralPath $Path -Force) {
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Unexpected reparse point in application data: $($item.FullName)"
+        }
+        if ($item.PSIsContainer) { Assert-ManagedDataTree $item.FullName }
+    }
+}
+
+function Remove-ManagedDataTree {
+    param([string]$Path)
+    Assert-RegularPath $Path
+    foreach ($item in Get-ChildItem -LiteralPath $Path -Force) {
+        Assert-RegularPath $item.FullName
+        if ($item.PSIsContainer) { Remove-ManagedDataTree $item.FullName }
+        else { Remove-Item -LiteralPath $item.FullName -Force }
+    }
+    # Delete only an empty directory; never recursively follow Windows links.
+    Assert-RegularPath $Path
+    [System.IO.Directory]::Delete($Path, $false)
+}
+
 function Remove-ManagedComponents {
-    if (-not (Test-Path -LiteralPath $databaseState -PathType Leaf) -or -not (Test-Path -LiteralPath $sharedConfig -PathType Leaf)) {
+    if (-not $removalPending -and
+        (-not (Test-Path -LiteralPath $databaseState -PathType Leaf) -or -not (Test-Path -LiteralPath $sharedConfig -PathType Leaf))) {
         throw 'Managed installation state is missing. No installation files were removed.'
+    }
+    if ($RemoveData) {
+        Assert-RegularPath $programFiles
+        Assert-RegularPath $commonData
+        Assert-ProtectedRemovalDirectory $installRoot
+        Assert-ProtectedRemovalDirectory $dataRoot
     }
 
     Write-Phase 'remove'
     Stop-ManagedService $workerService
     if (Get-Process -Name 'TestFusion.Worker' -ErrorAction SilentlyContinue) { throw 'Stop the console Worker before uninstalling.' }
     Stop-ManagedService $databaseService
+    if ($RemoveData -and (Test-Path -LiteralPath $dataRoot)) { Assert-ManagedDataTree $dataRoot }
 
     foreach ($name in @($workerService, $databaseService)) {
         if (Get-ManagedService $name) {
@@ -245,15 +309,43 @@ function Remove-ManagedComponents {
         if (Test-Path -LiteralPath $directory) { Remove-Item -LiteralPath $directory -Recurse -Force }
     }
 
-    Write-Host 'TestFusion binaries and services removed. Application data, database backups, shared configuration, keys and logs were retained.'
+    if ($RemoveData) {
+        # Keep a protected marker so an interrupted data deletion can be retried.
+        if (-not $removalPending) {
+            [System.IO.File]::WriteAllText($removalMarker, 'TestFusion managed data removal pending')
+        }
+        if (Test-Path -LiteralPath $dataRoot) {
+            Assert-ManagedDataTree $dataRoot
+            Remove-ManagedDataTree $dataRoot
+        }
+        Remove-Item -LiteralPath $removalMarker -Force
+        Write-Host 'TestFusion binaries, services and managed application data removed.'
+    } else {
+        Write-Host 'TestFusion binaries and services removed. Application data, database backups, shared configuration, keys and logs were retained.'
+    }
 }
 
+Assert-RegularPath $removalMarker
+$removalPending = Test-Path -LiteralPath $removalMarker
+if ($removalPending) {
+    Assert-ProtectedRemovalDirectory $installRoot
+    if (-not (Test-Path -LiteralPath $removalMarker -PathType Leaf) -or
+        (Get-Content -LiteralPath $removalMarker -Raw).Trim() -ne 'TestFusion managed data removal pending') {
+        throw 'The removal marker is invalid.'
+    }
+    if ($Action -ne 'Uninstall' -or -not $RemoveData) {
+        throw 'A previous complete removal was interrupted. Run uninstall again and choose to remove all data.'
+    }
+    if ((Get-ManagedService $workerService) -or (Get-ManagedService $databaseService)) {
+        throw 'A managed service still exists. No application data was removed.'
+    }
+}
 foreach ($path in @($installRoot, $dataRoot, (Split-Path -Parent $databaseData), $databaseData, $databaseSetup, $databaseState, $privateConfig, $sharedConfig, $workerConfig)) {
     Assert-RegularPath $path
 }
 foreach ($directory in @($desktopDirectory, $workerDirectory, $postgresDirectory, (Join-Path $dataRoot 'DataProtectionKeys'), (Join-Path $dataRoot 'logs'))) { Assert-PlainDirectory $directory }
 Assert-DesktopClosed
-Assert-ManagedConfiguration
+if (-not $removalPending) { Assert-ManagedConfiguration }
 if ($Action -eq 'Uninstall') {
     Remove-ManagedComponents
     exit 0

@@ -64,8 +64,8 @@ english.SetupFailed=TestFusion could not be installed. Close TestFusion if it is
 dutch.SetupFailed=TestFusion kon niet worden geïnstalleerd. Sluit TestFusion als het geopend is en raadpleeg het installatielogboek. Bestaande applicatiegegevens zijn niet verwijderd.
 english.RemoveFailed=TestFusion could not be removed completely. Close the application and check the uninstall log.
 dutch.RemoveFailed=TestFusion kon niet volledig worden verwijderd. Sluit de applicatie en raadpleeg het de-installatielogboek.
-english.RetainData=The local database, settings, credentials and logs are retained when uninstalling.
-dutch.RetainData=De lokale database, instellingen, inloggegevens en logbestanden blijven bij het verwijderen behouden.
+english.RemoveData=Also permanently delete all local TestFusion data, including reports, database backups, settings, credentials, encryption keys and logs?%n%nYes: delete these data permanently.%nNo: keep these data for a future installation.
+dutch.RemoveData=Ook alle lokale TestFusion-gegevens definitief verwijderen, inclusief rapporten, databaseback-ups, instellingen, inloggegevens, encryptiesleutels en logbestanden?%n%nJa: deze gegevens definitief verwijderen.%nNee: deze gegevens bewaren voor een volgende installatie.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"
@@ -149,10 +149,12 @@ var
   ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then begin
-    if not UninstallSilent then
-      MsgBox(CustomMessage('RetainData'), mbInformation, MB_OK);
     Params := '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
       ExpandConstant('{app}\Setup\Manage-Installation.ps1') + '" -Action Uninstall';
+    if not UninstallSilent then begin
+      if MsgBox(CustomMessage('RemoveData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+        Params := Params + ' -RemoveData';
+    end;
     if not ExecAndLogOutput(PowerShellPath, Params, ExpandConstant('{app}\Setup'), SW_HIDE,
       ewWaitUntilTerminated, ResultCode, nil) then begin
       SuppressibleMsgBox(CustomMessage('RemoveFailed'), mbError, MB_OK, IDOK);
