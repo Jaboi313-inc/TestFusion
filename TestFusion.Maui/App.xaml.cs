@@ -18,7 +18,10 @@ public partial class App : Application {
 
     protected override Window CreateWindow(IActivationState? activationState) {
         DesktopLanguage.ApplyCurrentCulture();
-        var window = new Window(_services.GetRequiredService<AppShell>()) {
+        var shell = _services.GetRequiredService<AppShell>();
+        var configureCarbonX = Environment.GetCommandLineArgs().Contains("--configure-carbonx", StringComparer.OrdinalIgnoreCase);
+        if (configureCarbonX) { shell.PrepareCarbonXSetup(_services.GetRequiredService<HomePage>()); }
+        var window = new Window(shell) {
             Title = "TestFusion",
             Width = 1200,
             Height = 800,
@@ -29,6 +32,10 @@ public partial class App : Application {
         window.Created += async (_, _) => {
             try { await retention.StartAsync(CancellationToken.None); }
             catch (Exception exception) { _services.GetRequiredService<ILogger<App>>().LogWarning(exception, "Could not start desktop log retention"); }
+            if (configureCarbonX) {
+                try { await shell.OpenCarbonXSetupAsync(); }
+                catch (Exception exception) { _services.GetRequiredService<ILogger<App>>().LogWarning(exception, "Could not open CarbonX setup"); }
+            }
         };
         window.Destroying += (_, _) => retention.Dispose();
         return window;

@@ -16,9 +16,14 @@ public sealed class SynchronizationStatusService(IServiceScopeFactory scopeFacto
             await using var scope = scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var record = await db.SynchronizationStatuses.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1, timeout.Token);
-            var enabled = await db.ApplicationSettings.AsNoTracking().Where(x => x.Id == 1).Select(x => (bool?)x.WorkerEnabled).SingleOrDefaultAsync(timeout.Token) ?? true;
+            var settings = await db.ApplicationSettings.AsNoTracking().Where(x => x.Id == 1)
+                .Select(x => new {
+                    x.WorkerEnabled,
+                    HasCarbonXCredentials = x.CarbonXEmailEncrypted != null && x.CarbonXEmailEncrypted != "" &&
+                        x.CarbonXPasswordEncrypted != null && x.CarbonXPasswordEncrypted != ""
+                }).SingleOrDefaultAsync(timeout.Token);
             Interlocked.Exchange(ref _readFailed, 0);
-            return SynchronizationStatus.From(record, enabled, DateTimeOffset.UtcNow);
+            return SynchronizationStatus.From(record, settings?.WorkerEnabled ?? true, DateTimeOffset.UtcNow, settings?.HasCarbonXCredentials ?? false);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception exception) {
             if (Interlocked.Exchange(ref _readFailed, 1) == 0) { logger.LogWarning(exception, "Synchronization status unavailable"); }

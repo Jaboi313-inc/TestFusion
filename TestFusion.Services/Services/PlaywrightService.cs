@@ -319,10 +319,10 @@ public class PlaywrightService : TestFusion.Core.Interfaces.IPlaywright, IAsyncD
             !string.IsNullOrWhiteSpace(credentials.Password));
 
         if (string.IsNullOrWhiteSpace(credentials.Email))
-            throw new InvalidOperationException("CarbonX e-mailadres is niet ingesteld.");
+            throw new MissingCarbonXCredentialsException("CarbonX e-mailadres is niet ingesteld.");
 
         if (string.IsNullOrWhiteSpace(credentials.Password))
-            throw new InvalidOperationException("CarbonX wachtwoord is niet ingesteld.");
+            throw new MissingCarbonXCredentialsException("CarbonX wachtwoord is niet ingesteld.");
 
         return new CarbonXCredentials { Email = credentials.Email, Password = credentials.Password };
     }

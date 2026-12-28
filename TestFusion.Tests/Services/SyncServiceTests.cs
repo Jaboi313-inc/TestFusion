@@ -56,7 +56,7 @@ public class SyncServiceTests
 
         using var root = BuildProvider(fakePlaywright);
         var reader = new TestRuntimeSettingsReader {
-            Settings = new(new WorkerSettings { Enabled = automatic, ManualMaxReportsPerSync = automatic ? 1 : limit, AutomaticMaxReportsPerSync = automatic ? limit : 1 }, new DiagnosticsSettings())
+            Settings = new(new WorkerSettings { Enabled = automatic, ManualMaxReportsPerSync = automatic ? 1 : limit, AutomaticMaxReportsPerSync = automatic ? limit : 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true }
         };
         var service = CreateService(root, reader);
 
@@ -181,9 +181,20 @@ public class SyncServiceTests
         var playwright = new FakePlaywright { GetAllIdsException = new InvalidOperationException("CarbonX must not be contacted") };
         using var root = BuildProvider(playwright);
         var reader = new TestRuntimeSettingsReader {
-            Settings = new(new WorkerSettings { Enabled = false }, new DiagnosticsSettings())
+            Settings = new(new WorkerSettings { Enabled = false }, new DiagnosticsSettings()) { HasCarbonXCredentials = true }
         };
 
+        Assert.Equal(0, await CreateService(root, reader).RunSync(automatic: true));
+        Assert.Empty(playwright.RequestedIds);
+    }
+
+    [Fact]
+    public async Task RunSync_AutomaticWithoutCredentials_DoesNotContactCarbonX() {
+        var playwright = new FakePlaywright { GetAllIdsException = new InvalidOperationException("CarbonX must not be contacted") };
+        using var root = BuildProvider(playwright);
+        var reader = new TestRuntimeSettingsReader {
+            Settings = new(new WorkerSettings { Enabled = true }, new DiagnosticsSettings())
+        };
         Assert.Equal(0, await CreateService(root, reader).RunSync(automatic: true));
         Assert.Empty(playwright.RequestedIds);
     }

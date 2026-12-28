@@ -72,12 +72,13 @@ public class HomeController : Controller {
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> SynchronizationStatus([FromServices] ISynchronizationStatusService statusService, [FromServices] IStringLocalizer<SharedResource> localizer, [FromServices] ITimeZoneService timeZoneService, CancellationToken cancellationToken) {
         var status = await statusService.GetAsync(cancellationToken);
-        return Json(new { text = SynchronizationStatusDisplay.Format(status, localizer, timeZoneService), databaseUnavailable = status.DatabaseUnavailable });
+        return Json(new { text = SynchronizationStatusDisplay.Format(status, localizer, timeZoneService), databaseUnavailable = status.DatabaseUnavailable, hasCarbonXCredentials = status.HasCarbonXCredentials });
     }
 
     [HttpPost]
     public async Task<IActionResult> Refresh() {
-        await _sync.RunSync();
+        try { await _sync.RunSync(); }
+        catch (MissingCarbonXCredentialsException) { TempData["CarbonXCredentialsMissing"] = true; }
         return RedirectToAction(nameof(Index));
     }
 }

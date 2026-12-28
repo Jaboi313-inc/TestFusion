@@ -35,7 +35,10 @@ public sealed class RuntimeSettingsReader(IServiceScopeFactory scopeFactory, ILo
                         PdfGenerationMs = x.SlowPdfGenerationMs,
                         CarbonXMs = x.SlowCarbonXMs,
                         SynchronizationMs = x.SlowSynchronizationMs
-                    })).SingleOrDefaultAsync(timeout.Token);
+                    }) {
+                    HasCarbonXCredentials = x.CarbonXEmailEncrypted != null && x.CarbonXEmailEncrypted != "" &&
+                        x.CarbonXPasswordEncrypted != null && x.CarbonXPasswordEncrypted != ""
+                }).SingleOrDefaultAsync(timeout.Token);
 
             _cached = settings ?? new RuntimeSettings(new WorkerSettings(), new DiagnosticsSettings());
             _expiresAt = DateTimeOffset.UtcNow.AddSeconds(1);

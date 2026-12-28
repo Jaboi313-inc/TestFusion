@@ -1,4 +1,7 @@
 using Microsoft.Maui.Dispatching;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using TestFusion.Core;
 using TestFusion.Maui.Configuration;
 using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Controls;
@@ -7,6 +10,11 @@ namespace TestFusion.Maui.Views;
 
 public partial class HomePage : ContentPage {
     private readonly HomeViewModel _viewModel;
+    private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly ILogger<HomePage> _logger;
+    private bool _refreshPromptActive;
+    private bool _missingCredentialsPromptShown;
+    private bool _refreshing;
     private bool _pageActive;
     private readonly IDispatcherTimer _statusTimer;
     private CancellationTokenSource? _statusCancellation;
@@ -15,14 +23,19 @@ public partial class HomePage : ContentPage {
     private View? _homeContent;
     private SkeletonView? _languageSkeleton;
 
-    public HomePage(HomeViewModel viewModel) {
+    public HomePage(HomeViewModel viewModel, IStringLocalizer<SharedResource> localizer, ILogger<HomePage> logger) {
         _viewModel = viewModel;
+        _localizer = localizer;
+        _logger = logger;
         InitializeComponent();
         _statusTimer = Dispatcher.CreateTimer();
         _statusTimer.Interval = TimeSpan.FromSeconds(5);
         _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
         Loaded += (_, _) => {
-            if (_pageActive && !_languageRestorePending && _homeContent == null) { StartStatusUpdates(); }
+            if (_pageActive && !_languageRestorePending && _homeContent == null) {
+                StartStatusUpdates();
+                _ = ShowMissingCredentialsIfNeededAsync();
+            }
         };
         Unloaded += (_, _) => StopStatusUpdates();
 
@@ -71,10 +84,12 @@ public partial class HomePage : ContentPage {
             _homeContent = null;
             Content = content;
         }
+        _viewModel.InvalidateCredentialsStatus();
         StartStatusUpdates();
         UpdateLoadingSkeleton();
         await _viewModel.ReloadAsync();
         if (_pageActive) { await InjectorTable.LoadNavigationAsync(); }
+        await ShowMissingCredentialsIfNeededAsync();
     }
 
     protected override void OnDisappearing() {
@@ -105,9 +120,41 @@ public partial class HomePage : ContentPage {
         try {
             await _viewModel.RefreshSynchronizationStatusAsync(_statusCancellation.Token);
         } finally { _statusReading = false; }
+        await ShowMissingCredentialsIfNeededAsync();
     }
 
     private void UpdateLoadingSkeleton() => LoadingSkeleton.IsVisible = _pageActive && _homeContent == null && _viewModel.ShowLoadingSkeleton;
+
+    private async Task ShowMissingCredentialsIfNeededAsync() {
+        if (_viewModel.HasCarbonXCredentials == true) {
+            _missingCredentialsPromptShown = false;
+            return;
+        }
+        if (_viewModel.HasCarbonXCredentials != false || _missingCredentialsPromptShown || _refreshPromptActive ||
+            !_pageActive || !IsLoaded || Handler == null || _languageRestorePending || _homeContent != null ||
+            !_viewModel.HasLoaded || _viewModel.IsBusy) { return; }
+
+        _missingCredentialsPromptShown = true;
+        _refreshPromptActive = true;
+        try {
+            if (await DisplayAlertAsync(_localizer["CarbonXCredentialsMissingTitle"], _localizer["CarbonXCredentialsMissingMessage"],
+                _localizer["PageTitleSettings"], _localizer["ButtonCancel"]) && _pageActive && Shell.Current is AppShell shell) {
+                await shell.OpenSettingsAsync(focusCarbonX: true);
+            }
+        } catch (Exception exception) {
+            _logger.LogWarning(exception, "Could not show the missing CarbonX credentials prompt");
+        } finally { _refreshPromptActive = false; }
+    }
+
+    private async void OnRefreshClicked(object? sender, EventArgs e) {
+        if (!_pageActive || _refreshPromptActive || _refreshing || !_viewModel.CanRefresh) { return; }
+        _refreshing = true;
+        try {
+            await _viewModel.RefreshAsync(ShowMissingCredentialsIfNeededAsync);
+        } catch (Exception exception) {
+            _logger.LogWarning(exception, "Could not complete the refresh");
+        } finally { _refreshing = false; }
+    }
 
     private async void OnRetryConnectionClicked(object? sender, EventArgs e) {
         if (!_pageActive) { return; }

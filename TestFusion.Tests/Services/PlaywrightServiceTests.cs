@@ -39,7 +39,7 @@ public class PlaywrightServiceTests
             CreateScopeFactory(new TestSettingsService { Credentials = new CarbonXCredentials { Email = email, Password = password } }),
             new TestRuntimeSettingsReader());
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => {
+        var exception = await Assert.ThrowsAsync<MissingCarbonXCredentialsException>(async () => {
             if (report) { await service.GetDataForId("test"); }
             else { await service.GetAllIDs(); }
         });

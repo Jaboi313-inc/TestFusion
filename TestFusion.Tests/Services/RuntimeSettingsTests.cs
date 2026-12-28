@@ -129,6 +129,7 @@ public class RuntimeSettingsTests {
         using (var initialReader = new RuntimeSettingsReader(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RuntimeSettingsReader>.Instance)) {
             var defaults = await initialReader.GetAsync();
             Assert.True(defaults.Worker.Enabled);
+            Assert.False(defaults.HasCarbonXCredentials);
             Assert.Equal(720, defaults.Worker.IntervalMinutes);
             Assert.Equal(5, defaults.Worker.ManualMaxReportsPerSync);
             Assert.Equal(5, defaults.Worker.AutomaticMaxReportsPerSync);
@@ -140,7 +141,8 @@ public class RuntimeSettingsTests {
             Assert.Empty(db.ApplicationSettings);
             db.ApplicationSettings.Add(new ApplicationSettings {
                 Id = 1, WorkerEnabled = false, DataFetchingIntervalMinutes = 60, ManualMaxReportsPerSync = 25, AutomaticMaxReportsPerSync = 50,
-                WorkerHeartbeatSeconds = 15, LogRetentionDays = 14, SlowRequestMs = 5000
+                WorkerHeartbeatSeconds = 15, LogRetentionDays = 14, SlowRequestMs = 5000,
+                CarbonXEmailEncrypted = "configured-email", CarbonXPasswordEncrypted = "configured-password"
             });
             await db.SaveChangesAsync();
         }
@@ -148,12 +150,39 @@ public class RuntimeSettingsTests {
         using var reader = new RuntimeSettingsReader(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RuntimeSettingsReader>.Instance);
         var settings = await reader.GetAsync();
         Assert.False(settings.Worker.Enabled);
+        Assert.True(settings.HasCarbonXCredentials);
         Assert.Equal(60, settings.Worker.IntervalMinutes);
         Assert.Equal(25, settings.Worker.ManualMaxReportsPerSync);
         Assert.Equal(50, settings.Worker.AutomaticMaxReportsPerSync);
         Assert.Equal(15, settings.Diagnostics.HeartbeatSeconds);
         Assert.Equal(14, settings.Diagnostics.RetentionDays);
         Assert.Equal(5000, settings.Diagnostics.RequestMs);
+    }
+
+    [Theory]
+    [InlineData(null, "encrypted", false)]
+    [InlineData("encrypted", null, false)]
+    [InlineData("", "encrypted", false)]
+    [InlineData("encrypted", "encrypted", true)]
+    public async Task RuntimeReader_RequiresBothCredentialFields(string? email, string? password, bool configured) {
+        var services = new ServiceCollection();
+        var name = Guid.NewGuid().ToString();
+        services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(name));
+        await using var provider = services.BuildServiceProvider();
+        await using (var scope = provider.CreateAsyncScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var settings = await db.ApplicationSettings.SingleOrDefaultAsync();
+            if (settings == null) {
+                settings = new ApplicationSettings { Id = 1 };
+                db.ApplicationSettings.Add(settings);
+            }
+            settings.CarbonXEmailEncrypted = email;
+            settings.CarbonXPasswordEncrypted = password;
+            await db.SaveChangesAsync();
+        }
+
+        using var reader = new RuntimeSettingsReader(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RuntimeSettingsReader>.Instance);
+        Assert.Equal(configured, (await reader.GetAsync()).HasCarbonXCredentials);
     }
 
     [Fact]

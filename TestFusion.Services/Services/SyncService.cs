@@ -34,9 +34,14 @@ public class SyncService : ISyncService {
             _logger.LogInformation("Synchronization started");
             var playwright = scope.ServiceProvider.GetRequiredService<IPlaywright>();
 
-            var workerSettings = (await _runtimeSettings.GetAsync(ct)).Worker;
+            var runtimeSettings = await _runtimeSettings.GetAsync(ct);
+            var workerSettings = runtimeSettings.Worker;
             if (automatic && !workerSettings.Enabled) {
                 _logger.LogInformation("Automatic synchronization skipped because it is disabled");
+                return 0;
+            }
+            if (automatic && !runtimeSettings.HasCarbonXCredentials) {
+                _logger.LogInformation("Automatic synchronization is waiting for CarbonX credentials");
                 return 0;
             }
 

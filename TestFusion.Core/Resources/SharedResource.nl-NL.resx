@@ -1458,4 +1458,13 @@
   <data name="ButtonRetryConnection" xml:space="preserve">
     <value>Opnieuw proberen</value>
   </data>
+  <data name="CarbonXCredentialsMissingTitle" xml:space="preserve">
+    <value>CarbonX-inloggegevens ontbreken</value>
+  </data>
+  <data name="CarbonXCredentialsMissingMessage" xml:space="preserve">
+    <value>Vul je CarbonX-e-mailadres en wachtwoord in bij Instellingen voordat je rapporten ophaalt.</value>
+  </data>
+  <data name="SynchronizationWorkerWaitingForCredentials" xml:space="preserve">
+    <value>Wacht op inloggegevens</value>
+  </data>
 </root>

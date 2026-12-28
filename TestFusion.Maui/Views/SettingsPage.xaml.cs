@@ -14,10 +14,13 @@ using TestFusion.Maui.Platforms.Windows;
 
 namespace TestFusion.Maui.Views;
 
-public partial class SettingsPage : ContentPage {
+using Microsoft.Extensions.Logging;
+
+public partial class SettingsPage : ContentPage, IQueryAttributable {
     private const double MinimumBottomScrollSpace = 24;
     private readonly SettingsEditorViewModel _viewModel;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly ILogger<SettingsPage> _logger;
     private readonly Dictionary<string, Label> _validationLabels = [];
     private readonly List<(VisualElement Target, Button Button)> _navigation = [];
     private GeneralSettingsEditSession? _session;
@@ -29,15 +32,17 @@ public partial class SettingsPage : ContentPage {
     private string? _previewSignature;
     private bool _building;
     private bool _pageActive;
+    private bool _focusCarbonX;
     private bool? _compactLayout;
     private readonly IDispatcherTimer _bottomSpaceTimer;
     private Button? _activeNavigationButton;
 
     internal bool IsProcessing => _viewModel.IsBusy;
 
-    public SettingsPage(SettingsEditorViewModel viewModel, IStringLocalizer<SharedResource> localizer) {
+    public SettingsPage(SettingsEditorViewModel viewModel, IStringLocalizer<SharedResource> localizer, ILogger<SettingsPage> logger) {
         _viewModel = viewModel;
         _localizer = localizer;
+        _logger = logger;
         InitializeComponent();
 
         Title = localizer["PageTitleSettings"];
@@ -57,8 +62,14 @@ public partial class SettingsPage : ContentPage {
         _bottomSpaceTimer = Dispatcher.CreateTimer();
         _bottomSpaceTimer.Interval = TimeSpan.FromMilliseconds(120);
         _bottomSpaceTimer.IsRepeating = false;
-        _bottomSpaceTimer.Tick += (_, _) => {
-            if (_pageActive && IsLoaded && Handler != null) { UpdateBottomScrollSpace(); }
+        _bottomSpaceTimer.Tick += async (_, _) => {
+            if (!_pageActive || !IsLoaded || Handler == null) { return; }
+            UpdateBottomScrollSpace();
+            if (_focusCarbonX && _session != null && !_building && CarbonXCard.Height > 0 && SettingsScroll.Height > 0) {
+                _focusCarbonX = false;
+                try { await SettingsScroll.ScrollToAsync(0, Math.Max(0, GetSectionOffset(CarbonXCard)), true); }
+                catch (Exception exception) { _logger.LogWarning(exception, "Could not scroll to the CarbonX settings"); }
+            }
         };
         SettingsScroll.SizeChanged += (_, _) => QueueBottomScrollSpace();
         CarbonXCard.SizeChanged += (_, _) => QueueBottomScrollSpace();
@@ -67,6 +78,15 @@ public partial class SettingsPage : ContentPage {
             if (!_building) { UpdateQuickNavigation(SettingsScroll.ScrollY); }
         };
         _viewModel.StateChanged += (_, _) => UpdateState();
+    }
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query) {
+        if (query.TryGetValue("FocusCarbonX", out var value) && value is true) { FocusCarbonX(); }
+    }
+
+    internal void FocusCarbonX() {
+        _focusCarbonX = true;
+        QueueBottomScrollSpace();
     }
 
     protected override async void OnAppearing() {
@@ -128,6 +148,7 @@ public partial class SettingsPage : ContentPage {
         _building = false;
         UpdateState();
         UpdateQuickNavigation(SettingsScroll.ScrollY);
+        if (_focusCarbonX) { QueueBottomScrollSpace(); }
     }
 
     private void BuildAnalysis(SettingsViewModel model) {

@@ -28,8 +28,26 @@ public class SynchronizationStatusServiceTests {
         await service.ReportWorkerAsync(worker, now, false, next);
         await service.RecordSuccessfulSyncAsync(now);
 
+        var waiting = await service.GetAsync();
+        Assert.Equal(WorkerStatus.WaitingForCredentials, waiting.Worker);
+        Assert.False(waiting.HasCarbonXCredentials);
+        Assert.Null(waiting.NextAutomaticSyncUtc);
+
+        await using (var scope = provider.CreateAsyncScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var settings = await db.ApplicationSettings.SingleOrDefaultAsync();
+            if (settings == null) {
+                settings = new ApplicationSettings { Id = 1 };
+                db.ApplicationSettings.Add(settings);
+            }
+            settings.CarbonXEmailEncrypted = "configured-email";
+            settings.CarbonXPasswordEncrypted = "configured-password";
+            await db.SaveChangesAsync();
+        }
+
         var running = await service.GetAsync();
         Assert.Equal(WorkerStatus.Running, running.Worker);
+        Assert.True(running.HasCarbonXCredentials);
         Assert.Equal(now, running.LastSuccessfulSyncUtc);
         Assert.Equal(next, running.NextAutomaticSyncUtc);
 

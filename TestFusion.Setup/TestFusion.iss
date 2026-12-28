@@ -42,6 +42,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "dutch"; MessagesFile: "compiler:Languages\Dutch.isl"
 
 [CustomMessages]
+english.ConfigureCarbonX=Configure CarbonX in TestFusion now (or uncheck to do it later)
+dutch.ConfigureCarbonX=CarbonX nu in TestFusion instellen (of vink uit om dit later te doen)
 english.DesktopShortcut=Create a desktop shortcut
 dutch.DesktopShortcut=Een snelkoppeling op het bureaublad maken
 english.Extracting=Preparing installation files...
@@ -77,6 +79,9 @@ Source: "{#PayloadDir}\Manage-Installation.ps1"; DestDir: "{app}\Setup"; Flags: 
 [Icons]
 Name: "{autoprograms}\TestFusion"; Filename: "{app}\Desktop\TestFusion.Maui.exe"; WorkingDir: "{app}\Desktop"
 Name: "{autodesktop}\TestFusion"; Filename: "{app}\Desktop\TestFusion.Maui.exe"; WorkingDir: "{app}\Desktop"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Desktop\TestFusion.Maui.exe"; Parameters: "--configure-carbonx"; WorkingDir: "{app}\Desktop"; Description: "{cm:ConfigureCarbonX}"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [Code]
 var

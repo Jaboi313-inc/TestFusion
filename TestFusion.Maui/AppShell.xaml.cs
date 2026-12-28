@@ -105,6 +105,8 @@ public partial class AppShell : Shell {
                 foreach (var entry in entries) {
                     if (entry.SelectedIds != null) {
                         await GoToAsync(entry.Route, false, new ShellNavigationQueryParameters { ["SelectedIds"] = entry.SelectedIds });
+                    } else if (entry.FocusCarbonX) {
+                        await GoToAsync(entry.Route, false, new ShellNavigationQueryParameters { ["FocusCarbonX"] = true });
                     } else {
                         await GoToAsync(entry.Route, false);
                     }
@@ -136,7 +138,11 @@ public partial class AppShell : Shell {
         }
     }
 
-    private sealed record LanguageNavigationEntry(string Route, List<string>? SelectedIds = null);
+    private sealed record LanguageNavigationEntry(string Route, List<string>? SelectedIds = null, bool FocusCarbonX = false);
+
+    internal void PrepareCarbonXSetup(HomePage home) => PrepareLanguageRestore(home, SettingsRoute);
+
+    internal Task OpenCarbonXSetupAsync() => RestoreLanguageNavigationAsync([new(SettingsRoute, FocusCarbonX: true)]);
 
     private static bool IsPageBusy(Page page) => page switch {
         SettingsPage settings => settings.IsProcessing,
@@ -157,12 +163,15 @@ public partial class AppShell : Shell {
         });
     }
 
-    internal Task OpenSettingsAsync() {
+    internal Task OpenSettingsAsync(bool focusCarbonX = false) {
         return NavigateSafelyAsync(async () => {
             await CloseDebugIfOpenAsync();
-            if (CurrentPage is not SettingsPage) {
-                await GoToAsync(SettingsRoute, false);
+            if (CurrentPage is SettingsPage settings) {
+                if (focusCarbonX) { settings.FocusCarbonX(); }
+                return;
             }
+            if (focusCarbonX) { await GoToAsync(SettingsRoute, false, new ShellNavigationQueryParameters { ["FocusCarbonX"] = true }); }
+            else { await GoToAsync(SettingsRoute, false); }
         });
     }
 

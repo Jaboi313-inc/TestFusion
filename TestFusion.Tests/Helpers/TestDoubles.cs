@@ -90,6 +90,7 @@ internal sealed class FakeSyncService : ISyncService
     public int CallCount { get; private set; }
     public bool LastAutomatic { get; private set; }
     public int FailuresBeforeSuccess { get; set; }
+    public Exception? SyncException { get; set; }
     public TaskCompletionSource<bool> FirstCall { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<bool> SecondCall { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -105,6 +106,7 @@ internal sealed class FakeSyncService : ISyncService
         if (CallCount >= 2)
             SecondCall.TrySetResult(true);
 
+        if (SyncException != null) { throw SyncException; }
         if (CallCount <= FailuresBeforeSuccess)
             throw new InvalidOperationException("Sync failed for test.");
 

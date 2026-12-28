@@ -45,6 +45,7 @@ public sealed class HomeViewModel : ViewModelBase {
     private int? _retryLimit;
     private string _synchronizationMessage = string.Empty;
     private string _workerStatusText = string.Empty;
+    private bool? _hasCarbonXCredentials;
 
     public HomeViewModel(IServiceScopeFactory scopeFactory, ITimeZoneService timeZoneService, IStringLocalizer<SharedResource> localizer, ILogger<HomeViewModel> logger, ISynchronizationStatusService status) {
         _scopeFactory = scopeFactory;
@@ -56,7 +57,7 @@ public sealed class HomeViewModel : ViewModelBase {
 
         _savedLimit = ReadSavedLimit();
 
-        ReloadCommand = new Command(async () => await RefreshAsync());
+        PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsBusy)) { OnPropertyChanged(nameof(CanRefresh)); } };
         ToggleFiltersCommand = new Command(() => FiltersVisible = !FiltersVisible);
         ApplyFiltersCommand = new Command(async () => await ApplyFiltersAsync());
         ClearFiltersCommand = new Command(async () => await ClearFiltersAsync());
@@ -66,7 +67,6 @@ public sealed class HomeViewModel : ViewModelBase {
         GenerateAnalysisCommand = new Command(async () => await GenerateAnalysisAsync());
     }
 
-    public Command ReloadCommand { get; }
     public Command ToggleFiltersCommand { get; }
     public Command ApplyFiltersCommand { get; }
     public Command ClearFiltersCommand { get; }
@@ -154,6 +154,15 @@ public sealed class HomeViewModel : ViewModelBase {
     }
 
     public bool IsNotBusy => !IsBusy;
+    public bool CanRefresh => IsNotBusy && HasCarbonXCredentials == true;
+    public bool? HasCarbonXCredentials {
+        get => _hasCarbonXCredentials;
+        private set {
+            if (SetProperty(ref _hasCarbonXCredentials, value)) { OnPropertyChanged(nameof(CanRefresh)); }
+        }
+    }
+
+    internal void InvalidateCredentialsStatus() => HasCarbonXCredentials = null;
     internal bool HasWorkingState => _selectedIds.Count > 0 || _sortColumn != null || _appliedFilter.HasActiveFilters || Filter.ToFilter().HasActiveFilters || FiltersVisible;
 
     public bool HasLoaded {
@@ -232,6 +241,7 @@ public sealed class HomeViewModel : ViewModelBase {
             var status = await _status.GetAsync(cancellationToken);
             if (!cancellationToken.IsCancellationRequested) {
                 DesktopLanguage.ApplyCurrentCulture();
+                HasCarbonXCredentials = status.HasCarbonXCredentials;
                 WorkerStatusText = SynchronizationStatusDisplay.Format(status, _localizer, _timeZoneService);
                 if (status.DatabaseUnavailable && !IsBusy && !HasError) {
                     _retryFilter = _appliedFilter;
@@ -243,24 +253,34 @@ public sealed class HomeViewModel : ViewModelBase {
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         catch (Exception exception) {
             _logger.LogWarning(exception, "Could not display synchronization status");
-            if (!cancellationToken.IsCancellationRequested) { WorkerStatusText = $"{_localizer["SynchronizationWorkerStatus"]}: {_localizer["SynchronizationWorkerUnavailable"]}"; }
+            if (!cancellationToken.IsCancellationRequested) {
+                HasCarbonXCredentials = null;
+                WorkerStatusText = $"{_localizer["SynchronizationWorkerStatus"]}: {_localizer["SynchronizationWorkerUnavailable"]}";
+            }
         }
     }
 
     public Task ReloadAsync() => LoadAsync(_appliedFilter, showSkeleton: !HasLoaded);
 
-    private async Task RefreshAsync() {
+    internal async Task RefreshAsync(Func<Task> showMissingCredentialsAsync) {
         DesktopLanguage.ApplyCurrentCulture();
-        if (IsBusy) {
+        if (!CanRefresh) {
             return;
         }
 
         IsBusy = true;
-        ShowLoadingSkeleton = true;
         ClearError();
-        SynchronizationMessage = _localizer["SynchronizationInProgress"];
+        SynchronizationMessage = string.Empty;
+        var missingCredentials = false;
 
         try {
+            await using (var scope = _scopeFactory.CreateAsyncScope()) {
+                var credentials = await scope.ServiceProvider.GetRequiredService<ISettingsService>().GetCarbonXCredentialsAsync();
+                if (!credentials.IsConfigured) { throw new MissingCarbonXCredentialsException(); }
+            }
+
+            ShowLoadingSkeleton = true;
+            SynchronizationMessage = _localizer["SynchronizationInProgress"];
             var storedCount = await Task.Run(async () => {
                 await using var scope = _scopeFactory.CreateAsyncScope();
                 return await scope.ServiceProvider.GetRequiredService<ISyncService>().RunSync(automatic: false);
@@ -268,6 +288,10 @@ public sealed class HomeViewModel : ViewModelBase {
 
             SynchronizationMessage = _localizer["SynchronizationCompleted", storedCount];
             await LoadReportsAsync(_appliedFilter);
+        } catch (MissingCarbonXCredentialsException) {
+            HasCarbonXCredentials = false;
+            missingCredentials = true;
+            SynchronizationMessage = string.Empty;
         } catch (Exception exception) {
             _logger.LogError(exception, "Failed to synchronize reports");
             SynchronizationMessage = string.Empty;
@@ -276,6 +300,7 @@ public sealed class HomeViewModel : ViewModelBase {
             ShowLoadingSkeleton = false;
             IsBusy = false;
         }
+        if (missingCredentials) { await showMissingCredentialsAsync(); }
     }
 
     public Task ChangeLimitAsync(int limit) {

@@ -1458,4 +1458,13 @@
   <data name="ButtonRetryConnection" xml:space="preserve">
     <value>Try again</value>
   </data>
+  <data name="CarbonXCredentialsMissingTitle" xml:space="preserve">
+    <value>CarbonX credentials missing</value>
+  </data>
+  <data name="CarbonXCredentialsMissingMessage" xml:space="preserve">
+    <value>Enter your CarbonX email address and password in Settings before fetching reports.</value>
+  </data>
+  <data name="SynchronizationWorkerWaitingForCredentials" xml:space="preserve">
+    <value>Waiting for credentials</value>
+  </data>
 </root>

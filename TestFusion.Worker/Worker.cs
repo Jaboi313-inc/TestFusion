@@ -64,15 +64,16 @@ public class Worker(ILogger<Worker> logger, IRuntimeSettingsReader settingsReade
             }
 
             var now = _clock.GetUtcNow();
-            if (previouslyEnabled != settings.Worker.Enabled) {
-                logger.LogInformation("Automatic synchronization {State}", settings.Worker.Enabled ? "enabled" : "paused");
-                if (settings.Worker.Enabled) { lastCompleted = null; }
-                previouslyEnabled = settings.Worker.Enabled;
+            var canSynchronize = settings.Worker.Enabled && settings.HasCarbonXCredentials;
+            if (previouslyEnabled != canSynchronize) {
+                logger.LogInformation("Automatic synchronization {State}", canSynchronize ? "enabled" : settings.Worker.Enabled ? "waiting for CarbonX credentials" : "paused");
+                if (canSynchronize) { lastCompleted = null; }
+                previouslyEnabled = canSynchronize;
             }
 
             var interval = TimeSpan.FromMinutes(Math.Clamp(settings.Worker.IntervalMinutes, 1, WorkerSettings.MaximumIntervalMinutes));
-            _schedule = new(false, settings.Worker.Enabled ? lastCompleted?.Add(interval) ?? now : null);
-            if (settings.Worker.Enabled && (lastCompleted == null || now - lastCompleted.Value >= interval)) {
+            _schedule = new(false, canSynchronize ? lastCompleted?.Add(interval) ?? now : null);
+            if (canSynchronize && (lastCompleted == null || now - lastCompleted.Value >= interval)) {
                 _schedule = new(true, null);
                 try {
                     await using var scope = scopeFactory.CreateAsyncScope();

@@ -107,6 +107,17 @@
       asp-append-version="true" />
 
 
+<dialog id="carbonx-credentials-dialog" class="carbonx-credentials-dialog" aria-labelledby="carbonx-credentials-title"
+        data-open="@((TempData["CarbonXCredentialsMissing"] is true).ToString().ToLowerInvariant())">
+    <h3 id="carbonx-credentials-title">@Localizer["CarbonXCredentialsMissingTitle"]</h3>
+    <p>@Localizer["CarbonXCredentialsMissingMessage"]</p>
+    <form method="dialog" class="carbonx-credentials-actions">
+        <a class="btn" asp-controller="Settings" asp-action="Index" asp-fragment="settings-carbonx"
+           asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")">@Localizer["PageTitleSettings"]</a>
+        <button type="submit" class="carbonx-credentials-cancel">@Localizer["ButtonCancel"]</button>
+    </form>
+</dialog>
+
 <form data-loading="reports" data-loading-target="#test-results-list" data-loading-message="@Localizer["SynchronizationInProgress"]"
       id="refresh-form"
       asp-controller="Home"
@@ -154,8 +165,10 @@
 
 
             <button type="submit"
+                    id="refresh-reports"
                     form="refresh-form"
-                    class="btn">
+                    class="btn"
+                    disabled>
                 @Localizer["ButtonRefresh"]
             </button>
 

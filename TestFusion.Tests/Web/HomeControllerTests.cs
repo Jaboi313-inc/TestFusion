@@ -169,6 +169,19 @@ public class HomeControllerTests
         Assert.False(sync.LastAutomatic);
     }
 
+    [Fact]
+    public async Task Refresh_MissingCredentials_RedirectsWithSettingsPrompt()
+    {
+        await using var db = TestData.CreateInMemoryContext();
+        var sync = new FakeSyncService { SyncException = new TestFusion.Core.Models.MissingCarbonXCredentialsException() };
+        var controller = CreateController(db, sync);
+        ControllerTestHelper.AttachHttpContext(controller);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(await controller.Refresh());
+        Assert.Equal(nameof(HomeController.Index), redirect.ActionName);
+        Assert.True(Assert.IsType<bool>(controller.TempData.Peek("CarbonXCredentialsMissing")));
+    }
+
     private static HomeController CreateController(
         TestFusion.Data.AppDbContext db,
         FakeSyncService? sync = null,
