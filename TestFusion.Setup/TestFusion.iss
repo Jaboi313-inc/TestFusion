@@ -17,8 +17,8 @@ AppName=TestFusion
 AppVersion={#AppVersion}
 VersionInfoVersion={#NumericVersion}
 DefaultDirName={autopf}\TestFusion
-UsePreviousAppDir=no
-DisableDirPage=yes
+UsePreviousAppDir=yes
+DisableDirPage=auto
 DefaultGroupName=TestFusion
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\Desktop\TestFusion.Maui.exe
@@ -60,8 +60,6 @@ english.Starting=Starting automatic synchronization...
 dutch.Starting=Automatische synchronisatie starten...
 english.RestartRequired=Windows needs to restart before installation can continue. Run setup again after restarting.
 dutch.RestartRequired=Windows moet opnieuw opstarten voordat de installatie verder kan. Start het installatieprogramma daarna opnieuw.
-english.FixedDirectory=TestFusion must be installed in its standard Program Files directory.
-dutch.FixedDirectory=TestFusion moet in de standaardmap Program Files worden geïnstalleerd.
 english.SetupFailed=TestFusion could not be installed. Close TestFusion if it is open and check the setup log for details. Existing application data has not been deleted.
 dutch.SetupFailed=TestFusion kon niet worden geïnstalleerd. Sluit TestFusion als het geopend is en raadpleeg het installatielogboek. Bestaande applicatiegegevens zijn niet verwijderd.
 english.RemoveFailed=TestFusion could not be removed completely. Close the application and check the uninstall log.
@@ -118,10 +116,6 @@ var
 begin
   Result := '';
   NeedsRestart := False;
-  if CompareText(ExpandConstant('{app}'), ExpandConstant('{autopf}\TestFusion')) <> 0 then begin
-    Result := CustomMessage('FixedDirectory');
-    exit;
-  end;
   try
     if not PayloadExtracted then begin
       WizardForm.PreparingLabel.Caption := CustomMessage('Extracting');
@@ -131,7 +125,7 @@ begin
     end;
     Payload := ExpandConstant('{tmp}\payload');
     Params := '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      Payload + '\Manage-Installation.ps1" -Action Install';
+      Payload + '\Manage-Installation.ps1" -Action Install -InstallRoot "' + ExpandConstant('{app}') + '"';
     if not ExecAndLogOutput(PowerShellPath, Params, Payload, SW_HIDE, ewWaitUntilTerminated, ResultCode, @SetupOutput) then begin
       Result := CustomMessage('SetupFailed');
       exit;
@@ -155,7 +149,7 @@ var
 begin
   if CurUninstallStep = usUninstall then begin
     Params := '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\Setup\Manage-Installation.ps1') + '" -Action Uninstall';
+      ExpandConstant('{app}\Setup\Manage-Installation.ps1') + '" -Action Uninstall -InstallRoot "' + ExpandConstant('{app}') + '"';
     if not UninstallSilent then begin
       if MsgBox(CustomMessage('RemoveData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
         Params := Params + ' -RemoveData';

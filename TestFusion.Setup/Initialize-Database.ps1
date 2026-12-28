@@ -7,7 +7,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$MigrationBundle,
     [ValidateRange(1024, 65515)]
-    [int]$PreferredPort = 55432
+    [int]$PreferredPort = 55432,
+    [string]$InstallRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,7 +16,8 @@ $serviceName = 'TestFusionPostgreSQL'
 if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 $commonData = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::CommonApplicationData)
-$installDirectory = Join-Path $programFiles 'TestFusion\PostgreSQL'
+if (-not $InstallRoot) { $InstallRoot = Join-Path $programFiles 'TestFusion' }
+$installDirectory = Join-Path $InstallRoot 'PostgreSQL'
 $databaseRoot = Join-Path $commonData 'TestFusion\PostgreSQL'
 $dataDirectory = Join-Path $databaseRoot 'data'
 $setupDirectory = Join-Path $databaseRoot 'setup'

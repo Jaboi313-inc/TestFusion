@@ -14,7 +14,8 @@ param(
     [switch]$UseSharedConfiguration,
     [string]$DesktopUserSid,
     [switch]$NoStart,
-    [switch]$DeferAutoStart
+    [switch]$DeferAutoStart,
+    [string]$InstallRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,7 +23,8 @@ if ($DeferAutoStart -and -not $NoStart) { throw '-DeferAutoStart requires -NoSta
 $serviceName = 'TestFusionWorker'
 if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
-$installDirectory = Join-Path $programFiles 'TestFusion\Worker'
+if (-not $InstallRoot) { $InstallRoot = Join-Path $programFiles 'TestFusion' }
+$installDirectory = Join-Path $InstallRoot 'Worker'
 $executable = Join-Path $installDirectory 'TestFusion.Worker.exe'
 $configPath = Join-Path $installDirectory 'appsettings.Production.json'
 $sharedConfigDirectory = Join-Path ([System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::CommonApplicationData)) 'TestFusion'
@@ -126,6 +128,12 @@ function Initialize-SharedConfiguration {
 }
 
 $existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+if ($existingService) {
+    $registered = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'"
+    if ($registered.PathName -ne ('"{0}"' -f $executable) -or $registered.StartName -notin @('NT AUTHORITY\LocalService', 'NT AUTHORITY\LOCAL SERVICE')) {
+        throw 'The installed Worker uses a different application directory or service account. Specify its existing installation root.'
+    }
+}
 
 if ($Action -eq 'Uninstall') {
     if ($existingService) {

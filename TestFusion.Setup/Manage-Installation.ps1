@@ -5,6 +5,7 @@
 param(
     [ValidateSet('Install', 'Uninstall')]
     [string]$Action = 'Install',
+    [string]$InstallRoot,
     [switch]$RemoveData
 )
 
@@ -13,7 +14,31 @@ if ($RemoveData -and $Action -ne 'Uninstall') { throw '-RemoveData requires -Act
 if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 $commonData = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)
-$installRoot = Join-Path $programFiles 'TestFusion'
+$defaultInstallRoot = Join-Path $programFiles 'TestFusion'
+if (-not $InstallRoot) { $InstallRoot = $defaultInstallRoot }
+if ($InstallRoot -notmatch '^[A-Za-z]:[\\/]' -or $InstallRoot.Substring(2) -match '[:*?"<>|]') {
+    throw 'Choose an absolute installation directory on a local drive.'
+}
+$fullInstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
+$volumeRoot = [System.IO.Path]::GetPathRoot($fullInstallRoot)
+$installRoot = $fullInstallRoot.TrimEnd('\', '/')
+if ($installRoot -eq $volumeRoot.TrimEnd('\', '/')) { throw 'Choose a dedicated application directory, not the drive root.' }
+$drive = [System.IO.DriveInfo]::new($volumeRoot)
+if ($drive.DriveType -ne [System.IO.DriveType]::Fixed -or $drive.DriveFormat -ne 'NTFS') {
+    throw 'Choose a directory on a fixed local NTFS drive.'
+}
+foreach ($protectedDirectory in @($commonData, [Environment]::GetFolderPath([Environment+SpecialFolder]::Windows))) {
+    if ($installRoot -eq $protectedDirectory -or $installRoot.StartsWith($protectedDirectory + '\', [StringComparison]::OrdinalIgnoreCase) -or
+        $protectedDirectory.StartsWith($installRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Application binaries must not overlap Windows or ProgramData directories.'
+    }
+}
+foreach ($protectedDirectory in @($programFiles, [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86))) {
+    if ($protectedDirectory -and ($installRoot -eq $protectedDirectory -or $protectedDirectory.StartsWith($installRoot + '\', [StringComparison]::OrdinalIgnoreCase))) {
+        throw 'Choose a dedicated directory within or outside Program Files.'
+    }
+}
+$installMarker = Join-Path $installRoot '.testfusion-installation'
 $removalMarker = Join-Path $installRoot '.testfusion-removal-pending'
 $dataRoot = Join-Path $commonData 'TestFusion'
 $desktopDirectory = Join-Path $installRoot 'Desktop'
@@ -53,6 +78,103 @@ function Assert-PlainDirectory {
         if (-not (Test-Path -LiteralPath $Path -PathType Container)) { throw "Expected an installation directory: $Path" }
         $link = Get-ChildItem -LiteralPath $Path -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | Select-Object -First 1
         if ($link) { throw "Unexpected reparse point in installation directory: $Path" }
+    }
+}
+
+function Assert-SafeInstallDirectory {
+    param([string]$Path, [switch]$IsInstallRoot)
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    Assert-RegularPath $Path
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { throw "Expected a directory: $Path" }
+
+    $trusted = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+    $acl = Get-Acl -LiteralPath $Path
+    if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -notin $trusted) {
+        throw "The installation path has a non-administrative owner: $Path. Choose a new folder under a protected parent."
+    }
+
+    $unsafeRights = [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
+        [System.Security.AccessControl.FileSystemRights]::Delete -bor
+        [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
+        [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
+        [System.Security.AccessControl.FileSystemRights]::WriteAttributes -bor
+        [System.Security.AccessControl.FileSystemRights]::WriteExtendedAttributes
+    if ($IsInstallRoot) {
+        $unsafeRights = $unsafeRights -bor [System.Security.AccessControl.FileSystemRights]::WriteData -bor
+            [System.Security.AccessControl.FileSystemRights]::AppendData
+    }
+    foreach ($rule in $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+        if ($rule.AccessControlType -eq 'Allow' -and
+            -not ($rule.PropagationFlags -band [System.Security.AccessControl.PropagationFlags]::InheritOnly) -and
+            $rule.IdentityReference.Value -notin $trusted -and ($rule.FileSystemRights -band $unsafeRights)) {
+            throw "The installation path can be replaced or modified by non-administrators: $Path. Choose a protected directory."
+        }
+    }
+}
+
+function New-ProtectedInstallDirectory {
+    param([string]$Path)
+    if (Test-Path -LiteralPath $Path) { return }
+    $security = [System.Security.AccessControl.DirectorySecurity]::new()
+    $security.SetOwner([System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'))
+    $security.SetAccessRuleProtection($true, $false)
+    foreach ($entry in @(
+        @{ Sid = 'S-1-5-18'; Rights = 'FullControl' },
+        @{ Sid = 'S-1-5-32-544'; Rights = 'FullControl' },
+        @{ Sid = 'S-1-5-11'; Rights = 'ReadAndExecute' },
+        @{ Sid = 'S-1-5-19'; Rights = 'ReadAndExecute' }
+    )) {
+        $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
+            [System.Security.Principal.SecurityIdentifier]::new($entry.Sid), $entry.Rights,
+            'ContainerInherit, ObjectInherit', 'None', 'Allow')
+        $security.AddAccessRule($rule)
+    }
+    [void][System.IO.Directory]::CreateDirectory($Path, $security)
+    Assert-SafeInstallDirectory $Path -IsInstallRoot
+}
+
+function Get-InstallAncestors {
+    $directories = [System.Collections.Generic.List[string]]::new()
+    for ($parent = [System.IO.DirectoryInfo]::new($installRoot).Parent; $parent; $parent = $parent.Parent) {
+        $directories.Insert(0, $parent.FullName)
+    }
+    return $directories.ToArray()
+}
+
+function Assert-InstallationLocation {
+    foreach ($parent in Get-InstallAncestors) { Assert-SafeInstallDirectory $parent }
+    Assert-SafeInstallDirectory $installRoot -IsInstallRoot
+    Assert-RegularPath $installMarker
+    if ((Test-Path -LiteralPath $installMarker) -and -not (Test-Path -LiteralPath $installMarker -PathType Leaf)) {
+        throw 'The installation marker is not a regular file.'
+    }
+
+    if (Test-Path -LiteralPath $installRoot -PathType Container) {
+        if (Test-Path -LiteralPath $installMarker -PathType Leaf) {
+            if ((Get-Content -LiteralPath $installMarker -Raw).Trim() -ne 'TestFusion managed installation') {
+                throw 'The installation marker is invalid.'
+            }
+        } elseif (@(Get-ChildItem -LiteralPath $installRoot -Force).Count -gt 0) {
+            # Existing installations before directory selection was introduced used the default path.
+            if ($installRoot -ne $defaultInstallRoot -or
+                (-not (Get-ManagedService $workerService) -and -not (Get-ManagedService $databaseService))) {
+                throw 'Choose a new, empty application directory. Existing files were not overwritten.'
+            }
+        }
+    } elseif ($Action -eq 'Uninstall') {
+        throw 'The managed application directory is missing.'
+    }
+}
+
+function Initialize-InstallRoot {
+    foreach ($parent in Get-InstallAncestors) {
+        New-ProtectedInstallDirectory $parent
+        Assert-SafeInstallDirectory $parent
+    }
+    New-ProtectedInstallDirectory $installRoot
+    Assert-SafeInstallDirectory $installRoot -IsInstallRoot
+    if (-not (Test-Path -LiteralPath $installMarker)) {
+        [System.IO.File]::WriteAllText($installMarker, 'TestFusion managed installation')
     }
 }
 
@@ -229,35 +351,6 @@ function Install-Desktop {
     }
 }
 
-function Assert-ProtectedRemovalDirectory {
-    param([string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    Assert-RegularPath $Path
-    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { throw "Expected a directory: $Path" }
-
-    $trusted = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
-    $acl = Get-Acl -LiteralPath $Path
-    if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -notin $trusted) {
-        throw "The installation path has a non-administrative owner: $Path. Data removal was refused."
-    }
-
-    $unsafeRights = [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
-        [System.Security.AccessControl.FileSystemRights]::Delete -bor
-        [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
-        [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
-        [System.Security.AccessControl.FileSystemRights]::WriteAttributes -bor
-        [System.Security.AccessControl.FileSystemRights]::WriteExtendedAttributes
-    $unsafeRights = $unsafeRights -bor [System.Security.AccessControl.FileSystemRights]::WriteData -bor
-        [System.Security.AccessControl.FileSystemRights]::AppendData
-    foreach ($rule in $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
-        if ($rule.AccessControlType -eq 'Allow' -and
-            -not ($rule.PropagationFlags -band [System.Security.AccessControl.PropagationFlags]::InheritOnly) -and
-            $rule.IdentityReference.Value -notin $trusted -and ($rule.FileSystemRights -band $unsafeRights)) {
-            throw "The installation path can be replaced or modified by non-administrators: $Path. Data removal was refused."
-        }
-    }
-}
-
 function Assert-ManagedDataTree {
     param([string]$Path)
     Assert-RegularPath $Path
@@ -288,10 +381,8 @@ function Remove-ManagedComponents {
         throw 'Managed installation state is missing. No installation files were removed.'
     }
     if ($RemoveData) {
-        Assert-RegularPath $programFiles
         Assert-RegularPath $commonData
-        Assert-ProtectedRemovalDirectory $installRoot
-        Assert-ProtectedRemovalDirectory $dataRoot
+        Assert-SafeInstallDirectory $dataRoot -IsInstallRoot
     }
 
     Write-Phase 'remove'
@@ -311,6 +402,9 @@ function Remove-ManagedComponents {
 
     if ($RemoveData) {
         # Keep a protected marker so an interrupted data deletion can be retried.
+        if (-not (Test-Path -LiteralPath $installMarker -PathType Leaf)) {
+            [System.IO.File]::WriteAllText($installMarker, 'TestFusion managed installation')
+        }
         if (-not $removalPending) {
             [System.IO.File]::WriteAllText($removalMarker, 'TestFusion managed data removal pending')
         }
@@ -323,14 +417,16 @@ function Remove-ManagedComponents {
     } else {
         Write-Host 'TestFusion binaries and services removed. Application data, database backups, shared configuration, keys and logs were retained.'
     }
+    if (Test-Path -LiteralPath $installMarker -PathType Leaf) { Remove-Item -LiteralPath $installMarker -Force }
 }
 
+Assert-InstallationLocation
 Assert-RegularPath $removalMarker
 $removalPending = Test-Path -LiteralPath $removalMarker
 if ($removalPending) {
-    Assert-ProtectedRemovalDirectory $installRoot
     if (-not (Test-Path -LiteralPath $removalMarker -PathType Leaf) -or
-        (Get-Content -LiteralPath $removalMarker -Raw).Trim() -ne 'TestFusion managed data removal pending') {
+        (Get-Content -LiteralPath $removalMarker -Raw).Trim() -ne 'TestFusion managed data removal pending' -or
+        -not (Test-Path -LiteralPath $installMarker -PathType Leaf)) {
         throw 'The removal marker is invalid.'
     }
     if ($Action -ne 'Uninstall' -or -not $RemoveData) {
@@ -362,6 +458,7 @@ foreach ($name in @('Desktop\TestFusion.Maui.exe', 'Worker\TestFusion.Worker.exe
 Write-Phase 'prerequisites'
 $restart = Install-Prerequisites
 if ($restart -eq 3010) { exit 3010 }
+Initialize-InstallRoot
 Initialize-DataRoot
 
 Stop-ManagedService $workerService
@@ -373,7 +470,7 @@ if (Get-ManagedService $workerService) {
 
 try {
     Write-Phase 'database'
-    $databaseConfiguration = & (Join-Path $PSScriptRoot 'Initialize-Database.ps1') -PostgresDirectory (Join-Path $PSScriptRoot 'PostgreSQL') -MigrationBundle (Join-Path $PSScriptRoot 'TestFusion.DatabaseMigrations.exe')
+    $databaseConfiguration = & (Join-Path $PSScriptRoot 'Initialize-Database.ps1') -PostgresDirectory (Join-Path $PSScriptRoot 'PostgreSQL') -MigrationBundle (Join-Path $PSScriptRoot 'TestFusion.DatabaseMigrations.exe') -InstallRoot $installRoot
     if ($databaseConfiguration -isnot [string] -or $databaseConfiguration -ne $privateConfig -or -not (Test-Path -LiteralPath $privateConfig -PathType Leaf)) {
         throw 'The database did not return its managed installation configuration.'
     }
@@ -382,6 +479,7 @@ try {
     $workerArguments = @{
         Action = if (Get-ManagedService $workerService) { 'Update' } else { 'Install' }
         PublishedDirectory = Join-Path $PSScriptRoot 'Worker'
+        InstallRoot = $installRoot
         NoStart = $true
         DeferAutoStart = $true
     }
