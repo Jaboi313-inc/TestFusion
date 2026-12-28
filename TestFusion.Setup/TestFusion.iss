@@ -52,8 +52,6 @@ english.PreparationStage=Step %1 of 6: %2
 dutch.PreparationStage=Stap %1 van 6: %2
 english.PreparationTime=Elapsed: %1 | Estimated remaining: %2
 dutch.PreparationTime=Verstreken: %1 | Geschatte resterende tijd: %2
-english.PreparationTimeCalculating=calculating...
-dutch.PreparationTimeCalculating=wordt berekend...
 english.PreparationTimeRecalculating=recalculating...
 dutch.PreparationTimeRecalculating=wordt opnieuw geschat...
 english.PreparationMinutes=about %1 min
@@ -94,6 +92,10 @@ Name: "{autodesktop}\TestFusion"; Filename: "{app}\Desktop\TestFusion.Maui.exe";
 Filename: "{app}\Desktop\TestFusion.Maui.exe"; Parameters: "--configure-carbonx"; WorkingDir: "{app}\Desktop"; Description: "{cm:ConfigureCarbonX}"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [Code]
+const
+  DefaultPreparationUnitTime = 15000;
+  DefaultPreparationWeight = 4;
+
 var
   PayloadExtracted: Boolean;
   PreparationStatus: TNewStaticText;
@@ -174,28 +176,32 @@ end;
 procedure UpdatePreparationTime;
 var
   NowTick, UnitTime, StepBudget, StepElapsed, Remaining: Int64;
-  I: Integer;
+  ActiveStep, I: Integer;
   Estimate: String;
 begin
   NowTick := PreparationTickCount;
-  Estimate := CustomMessage('PreparationTimeCalculating');
-  if (PreparationStep > 0) and (CompletedPreparationWeight > 0) then begin
-    UnitTime := CompletedPreparationTime div CompletedPreparationWeight;
-    if UnitTime < 1000 then UnitTime := 1000;
-    StepBudget := UnitTime * PreparationWeight(PreparationStep);
-    StepElapsed := NowTick - PreparationStepStartedAt;
+  ActiveStep := PreparationStep;
+  if ActiveStep = 0 then begin
+    if PayloadExtracted then ActiveStep := 2
+    else ActiveStep := 1;
+  end;
 
-    if StepElapsed >= StepBudget then
-      Estimate := CustomMessage('PreparationTimeRecalculating')
-    else begin
-      Remaining := StepBudget - StepElapsed;
-      for I := PreparationStep + 1 to 6 do
-        Remaining := Remaining + UnitTime * PreparationWeight(I);
-      if Remaining < 60000 then
-        Estimate := CustomMessage('PreparationUnderMinute')
-      else
-        Estimate := FmtMessage(CustomMessage('PreparationMinutes'), [IntToStr((Remaining + 59999) div 60000)]);
-    end;
+  // Start with a rough estimate and give measured phases increasingly more weight.
+  UnitTime := (CompletedPreparationTime + DefaultPreparationUnitTime * DefaultPreparationWeight) div (CompletedPreparationWeight + DefaultPreparationWeight);
+  if UnitTime < 1000 then UnitTime := 1000;
+  StepBudget := UnitTime * PreparationWeight(ActiveStep);
+  StepElapsed := NowTick - PreparationStepStartedAt;
+
+  if StepElapsed >= StepBudget then
+    Estimate := CustomMessage('PreparationTimeRecalculating')
+  else begin
+    Remaining := StepBudget - StepElapsed;
+    for I := ActiveStep + 1 to 6 do
+      Remaining := Remaining + UnitTime * PreparationWeight(I);
+    if Remaining < 60000 then
+      Estimate := CustomMessage('PreparationUnderMinute')
+    else
+      Estimate := FmtMessage(CustomMessage('PreparationMinutes'), [IntToStr((Remaining + 59999) div 60000)]);
   end;
 
   PreparationTimeLabel.Caption := FmtMessage(CustomMessage('PreparationTime'), [FormatPreparationElapsed((NowTick - PreparationStartedAt) div 1000), Estimate]);
