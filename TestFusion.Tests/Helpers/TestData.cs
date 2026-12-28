@@ -49,7 +49,7 @@ internal static class TestData
             CustomerMail = result.CustomerMail,
             CustomerNotes = result.CustomerNotes,
             TestNotes = result.TestNotes,
-            InjectorSerialNumber = result.InjectorSerialNumber,
+            InjectorSerialNumber = result.InjectorSerialNumber ?? string.Empty,
             Json = JsonSerializer.Serialize(result)
         };
     }

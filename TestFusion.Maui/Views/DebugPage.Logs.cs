@@ -46,9 +46,9 @@ public partial class DebugPage {
         LogsSection.Children.Add(new AdaptiveColumns(300, 2, 420, heading, refresh));
 
         var logs = _model.Logs;
-        var applications = logs.Select(log => log.Application).Concat(["Web", "Worker", "MAUI"]).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();
+        var applications = logs.Select(log => log.Application).Concat(new[] { "Web", "Worker", "MAUI" }).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();
         var categories = logs.Select(log => log.Category).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();
-        var levels = logs.Select(log => log.Level).Concat(["Information", "Warning", "Error", "Debug"]).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var levels = logs.Select(log => log.Level).Concat(new[] { "Information", "Warning", "Error", "Debug" }).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (!applications.Contains(_logApplication)) { _logApplication = null; }
         if (!categories.Contains(_logCategory)) { _logCategory = null; }
         if (!levels.Contains(_logLevel)) { _logLevel = null; }

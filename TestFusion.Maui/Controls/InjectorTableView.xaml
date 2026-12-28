@@ -14,10 +14,10 @@
                             Grid.Row="1"
                             SelectionMode="None"
                             ItemSizingStrategy="MeasureAllItems"
-                            ItemsSource="{Binding Rows, Source={x:Reference Table}}">
+                            ItemsSource="{Binding Rows, Source={x:Reference Table}, x:DataType=controls:InjectorTableView}">
                 <CollectionView.EmptyView>
                     <Grid Padding="16">
-                        <Label Text="{Binding EmptyText, Source={x:Reference Table}}"
+                        <Label Text="{Binding EmptyText, Source={x:Reference Table}, x:DataType=controls:InjectorTableView}"
                                HorizontalOptions="Center"
                                VerticalOptions="Center" />
                     </Grid>

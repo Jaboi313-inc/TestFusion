@@ -74,7 +74,7 @@ public class AnalysisPdfSelectionServiceTests {
         Assert.Equal("Leak test", row.Key);
 
         settings.ShowFullySkippedTests = true;
-        var skipped = Assert.Single(CreateSelection(model).Where(item => item.Key == "Warm Up"));
+        var skipped = Assert.Single(CreateSelection(model), item => item.Key == "Warm Up");
         var indicator = Assert.Single(Assert.Single(Assert.Single(skipped.CustomerGroups).Injectors).Indicators);
         Assert.True(indicator.IsSkipped);
         Assert.False(skipped.HasGreenOrWorse);

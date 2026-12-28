@@ -142,7 +142,7 @@ public partial class AppShell : Shell {
 
     internal void PrepareCarbonXSetup(HomePage home) => PrepareLanguageRestore(home, SettingsRoute);
 
-    internal Task OpenCarbonXSetupAsync() => RestoreLanguageNavigationAsync([new(SettingsRoute, FocusCarbonX: true)]);
+    internal Task OpenCarbonXSetupAsync() => RestoreLanguageNavigationAsync((LanguageNavigationEntry[])[new(SettingsRoute, FocusCarbonX: true)]);
 
     private static bool IsPageBusy(Page page) => page switch {
         SettingsPage settings => settings.IsProcessing,

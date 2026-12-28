@@ -24,7 +24,7 @@ public class AnalysisComparisonTableServiceTests {
         Assert.Equal(new[] { 1, 2, 1 }, table.Rows[0].Cells.Select(cell => cell.ColumnSpan));
         Assert.All(table.Rows, row => Assert.Equal(4, row.Cells.Sum(cell => cell.ColumnSpan)));
 
-        var resultRow = Assert.Single(table.Rows.Where(row => row.Cells.Any(cell => cell.ResultColor.HasValue)));
+        var resultRow = Assert.Single(table.Rows, row => row.Cells.Any(cell => cell.ResultColor.HasValue));
         Assert.Equal(new int?[] { null, 6, 5, 1 }, resultRow.Cells.Select(cell => cell.ResultColor));
         Assert.Contains($"TestAvg: {3m:0.0} OK", resultRow.Cells[1].Text);
         Assert.Contains($"{2m:0.0} | {3m:0.0} | {4m:0.0}", resultRow.Cells[1].Text);
@@ -54,7 +54,7 @@ public class AnalysisComparisonTableServiceTests {
             [skipped.Id, missing.Id], new ApplicationSettings())!;
 
         var table = CreateTable(model);
-        var row = Assert.Single(table.Rows.Where(row => row.Cells.Any(cell => cell.Kind == AnalysisComparisonCellKind.Skipped)));
+        var row = Assert.Single(table.Rows, row => row.Cells.Any(cell => cell.Kind == AnalysisComparisonCellKind.Skipped));
         Assert.Equal("TestSkipped", row.Cells[1].Heading);
         Assert.Equal("-", row.Cells[2].Text);
         Assert.Null(row.Cells[1].ResultColor);

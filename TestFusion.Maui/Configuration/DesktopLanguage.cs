@@ -7,7 +7,7 @@ namespace TestFusion.Maui.Configuration;
 internal static class DesktopLanguage {
     private const string PreferenceKey = "TestFusion.Language";
 
-    public static IReadOnlyList<LanguageOption> Options { get; } = [
+    public static IReadOnlyList<LanguageOption> Options { get; } = (LanguageOption[])[
         new("nl-NL", "NL"),
         new("en-US", "EN")
     ];
