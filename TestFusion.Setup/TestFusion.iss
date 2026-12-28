@@ -114,8 +114,7 @@ end;
 
 procedure SetPreparationStatus(const Key: String; Step: Integer);
 begin
-  PreparationStatus.Caption := FmtMessage(CustomMessage('PreparationStage'),
-    [IntToStr(Step), CustomMessage(Key)]);
+  PreparationStatus.Caption := FmtMessage(CustomMessage('PreparationStage'), [IntToStr(Step), CustomMessage(Key)]);
   PreparationStatus.Update;
   PreparationProgress.Update;
   WizardForm.Update;
