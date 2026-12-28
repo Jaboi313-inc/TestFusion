@@ -13,21 +13,25 @@ param(
     [string]$ConfigurationFile,
     [switch]$UseSharedConfiguration,
     [string]$DesktopUserSid,
-    [switch]$NoStart
+    [switch]$NoStart,
+    [switch]$DeferAutoStart
 )
 
 $ErrorActionPreference = 'Stop'
+if ($DeferAutoStart -and -not $NoStart) { throw '-DeferAutoStart requires -NoStart.' }
 $serviceName = 'TestFusionWorker'
-$programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
+$programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 $installDirectory = Join-Path $programFiles 'TestFusion\Worker'
 $executable = Join-Path $installDirectory 'TestFusion.Worker.exe'
 $configPath = Join-Path $installDirectory 'appsettings.Production.json'
 $sharedConfigDirectory = Join-Path ([System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::CommonApplicationData)) 'TestFusion'
 $sharedConfigPath = Join-Path $sharedConfigDirectory 'installation.json'
-$sessionPath = Join-Path $env:ProgramData 'TestFusion\Worker\playwright-session'
+$sessionPath = Join-Path $sharedConfigDirectory 'Worker\playwright-session'
 
 function Invoke-CheckedCommand {
     param([string]$File, [string[]]$Arguments)
+    if ($File -in @('sc.exe', 'icacls.exe')) { $File = Join-Path ([Environment]::SystemDirectory) $File }
     & $File @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$File failed (exit code $LASTEXITCODE)." }
 }
@@ -317,7 +321,8 @@ try {
         }
         Invoke-CheckedCommand 'sc.exe' @('config', $serviceName, 'depend=', 'TestFusionPostgreSQL')
     }
-    Invoke-CheckedCommand 'sc.exe' @('config', $serviceName, 'start=', 'delayed-auto')
+    $startMode = if ($DeferAutoStart) { 'demand' } else { 'delayed-auto' }
+    Invoke-CheckedCommand 'sc.exe' @('config', $serviceName, 'start=', $startMode)
     if (-not $NoStart) { Start-Service -Name $serviceName }
 
     Get-Service -Name $serviceName

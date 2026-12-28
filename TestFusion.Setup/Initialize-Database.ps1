@@ -12,7 +12,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $serviceName = 'TestFusionPostgreSQL'
-$programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
+$programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 $commonData = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::CommonApplicationData)
 $installDirectory = Join-Path $programFiles 'TestFusion\PostgreSQL'
 $databaseRoot = Join-Path $commonData 'TestFusion\PostgreSQL'
@@ -35,6 +36,7 @@ $requiredTools = @('postgres.exe', 'pg_ctl.exe', 'pg_isready.exe', 'psql.exe', '
 
 function Invoke-CheckedCommand {
     param([string]$File, [string[]]$Arguments)
+    if ($File -in @('sc.exe', 'icacls.exe')) { $File = Join-Path ([Environment]::SystemDirectory) $File }
     & $File @Arguments | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "$(Split-Path -Leaf $File) failed (exit code $LASTEXITCODE)." }
 }
@@ -175,6 +177,8 @@ function Initialize-Cluster {
     try {
         Write-PrivateFile $passwordFile $state.AdminPassword
         Invoke-CheckedCommand 'icacls.exe' @($installDirectory, '/grant:r', ('*{0}:(OI)(CI)RX' -f $installerSid), '/T')
+        # initdb starts with a restricted token; grant its user traversal of the shared parent.
+        Invoke-CheckedCommand 'icacls.exe' @((Split-Path -Parent $databaseRoot), '/grant:r', ('*{0}:RX' -f $installerSid))
         Invoke-CheckedCommand 'icacls.exe' @($databaseRoot, '/grant:r', ('*{0}:RX' -f $installerSid))
         Invoke-CheckedCommand 'icacls.exe' @($setupDirectory, '/grant:r', ('*{0}:RX' -f $installerSid))
         Invoke-CheckedCommand 'icacls.exe' @($passwordFile, '/grant:r', ('*{0}:R' -f $installerSid))
