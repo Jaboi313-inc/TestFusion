@@ -11,9 +11,8 @@
 
         <ApplicationTitle>TestFusion</ApplicationTitle>
         <ApplicationId>com.testfusion.desktop</ApplicationId>
-        <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+        <ApplicationDisplayVersion>$(VersionPrefix)</ApplicationDisplayVersion>
         <ApplicationVersion>1</ApplicationVersion>
-        <VersionSuffix>desktop-dev</VersionSuffix>
 
         <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
         <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>

@@ -8,8 +8,7 @@ param(
     [string]$VcRedistPath,
     [Parameter(Mandatory = $true)]
     [string]$EdgeInstallerPath,
-    [ValidatePattern('^\d+\.\d+\.\d+(-[A-Za-z0-9][A-Za-z0-9.-]*)?$')]
-    [string]$Version = '0.1.0-desktop-preview',
+    [string]$Version,
     [string]$InnoCompiler
 )
 
@@ -18,6 +17,15 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
     throw 'Build the installer on 64-bit Windows with the .NET MAUI Windows workload.'
 }
 $root = Split-Path -Parent $PSScriptRoot
+if (-not $Version) {
+    $project = [xml](Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw)
+    $prefix = [string]$project.Project.PropertyGroup.VersionPrefix
+    $suffix = [string]$project.Project.PropertyGroup.VersionSuffix
+    $Version = if ($suffix) { "$prefix-$suffix" } else { $prefix }
+}
+if ($Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9][A-Za-z0-9.-]*)?$') {
+    throw 'The release version must use a three-part version number and an optional prerelease suffix.'
+}
 $publish = Join-Path $PSScriptRoot 'publish'
 $stage = Join-Path $publish ('build-' + [Guid]::NewGuid().ToString('N'))
 $payload = Join-Path $stage 'payload'

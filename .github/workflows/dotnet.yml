@@ -5,6 +5,7 @@ on:
     branches: [ "dev", "main" ]
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
@@ -20,11 +21,23 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Restore MAUI workload
+        run: dotnet workload restore TestFusion.Maui/TestFusion.Maui.csproj
+      - name: Validate Windows setup scripts
+        shell: powershell
+        run: |
+          $files = @(Get-ChildItem TestFusion.Setup -Filter '*.ps1' -File) + @(Get-Item TestFusion.Worker/Manage-WindowsService.ps1)
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw "$($file.Name): $($errors[0].Message)" }
+          }
       - name: Restore dependencies
         run: dotnet restore TestFusion.slnx
       - name: Build
         run: dotnet build TestFusion.slnx --configuration Release --no-restore
       - name: Unit tests
-        run: dotnet test TestFusion.slnx --configuration Release --no-build --filter "Category!=Integration" --verbosity normal
+        run: dotnet test TestFusion.Tests/TestFusion.Tests.csproj --configuration Release --no-build --filter "Category!=Integration" --verbosity normal
       - name: Browser integration tests
-        run: dotnet test TestFusion.slnx --configuration Release --no-build --filter "Category=Integration" --verbosity normal
+        run: dotnet test TestFusion.Tests/TestFusion.Tests.csproj --configuration Release --no-build --filter "Category=Integration" --verbosity normal

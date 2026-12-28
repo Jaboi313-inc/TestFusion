@@ -18,10 +18,10 @@ Obtain the prerequisite packages from the official sources, verify their version
 From the solution root in PowerShell:
 
 ~~~powershell
-.\TestFusion.Setup\Build-Installer.ps1 -PostgresDirectory "C:\ReleaseDependencies\pgsql" -VcRedistPath "C:\ReleaseDependencies\vc_redist.x64.exe" -EdgeInstallerPath "C:\ReleaseDependencies\MicrosoftEdgeEnterpriseX64.msi" -Version "0.1.0-desktop-preview"
+.\TestFusion.Setup\Build-Installer.ps1 -PostgresDirectory "C:\ReleaseDependencies\pgsql" -VcRedistPath "C:\ReleaseDependencies\vc_redist.x64.exe" -EdgeInstallerPath "C:\ReleaseDependencies\MicrosoftEdgeEnterpriseX64.msi"
 ~~~
 
-The result is `TestFusion.Setup\publish\TestFusion-Setup-0.1.0-desktop-preview-x64.exe`. The build also prints the SHA-256 hash. If Inno Setup is in a nonstandard directory, pass `-InnoCompiler` with the full path to ISCC.exe.
+The result is `TestFusion.Setup\publish\TestFusion-Setup-1.0.0-x64.exe`. The version is read from the solution-wide version in `Directory.Build.props`; supply `-Version` only when intentionally overriding it. The build also prints the SHA-256 hash. If Inno Setup is in a nonstandard directory, pass `-InnoCompiler` with the full path to ISCC.exe.
 
 This is a release-development process, not an end-user requirement. The installer does not need the .NET SDK, EF tools, Inno Setup or access to NuGet on the target computer. Code signing of the installer and the final clean-machine Windows tests are release steps.
 
