@@ -1,11 +1,15 @@
 using TestFusion.Maui.Configuration;
 using TestFusion.Maui.ViewModels;
 using TestFusion.Maui.Platforms.Windows;
+using NativeElement = Microsoft.UI.Xaml.UIElement;
+using NativeDependencyObject = Microsoft.UI.Xaml.DependencyObject;
+using WinUIInput = Microsoft.UI.Xaml.Input;
 
 namespace TestFusion.Maui.Views;
 
 public partial class AnalysisPage : ContentPage, IQueryAttributable {
     private readonly AnalysisViewModel _viewModel;
+    private WinUIInput.PointerEventHandler? _highlightPointerHandler;
 
     public AnalysisPage(AnalysisViewModel viewModel) {
         InitializeComponent();
@@ -31,6 +35,28 @@ public partial class AnalysisPage : ContentPage, IQueryAttributable {
         base.OnAppearing();
         await _viewModel.LoadAsync();
         await ComparisonView.LoadNavigationAsync();
+    }
+
+    protected override void OnHandlerChanged() {
+        base.OnHandlerChanged();
+        if (Handler?.PlatformView is NativeElement view) {
+            _highlightPointerHandler = OnPagePointerPressed;
+            view.AddHandler(NativeElement.PointerPressedEvent, _highlightPointerHandler, true);
+        }
+    }
+
+    protected override void OnHandlerChanging(HandlerChangingEventArgs args) {
+        if (args.OldHandler?.PlatformView is NativeElement view && _highlightPointerHandler != null) {
+            view.RemoveHandler(NativeElement.PointerPressedEvent, _highlightPointerHandler);
+            _highlightPointerHandler = null;
+        }
+        base.OnHandlerChanging(args);
+    }
+
+    private void OnPagePointerPressed(object sender, WinUIInput.PointerRoutedEventArgs args) {
+        if (args.GetCurrentPoint(null).Properties.IsLeftButtonPressed) {
+            ComparisonView.ClearHighlightOutside(args.OriginalSource as NativeDependencyObject);
+        }
     }
 
     private async void OnRetryConnectionClicked(object? sender, EventArgs e) {

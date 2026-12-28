@@ -1,6 +1,8 @@
 using TestFusion.Core.Helpers;
 using TestFusion.Core.Models.ViewModels;
 using TestFusion.Maui.Platforms.Windows;
+using NativeDependencyObject = Microsoft.UI.Xaml.DependencyObject;
+using NativeVisualTreeHelper = Microsoft.UI.Xaml.Media.VisualTreeHelper;
 
 namespace TestFusion.Maui.Controls;
 
@@ -14,9 +16,15 @@ public partial class AnalysisComparisonView : ContentView {
 
     private const double TestInfoColumnWidth = 260;
     private readonly Dictionary<string, View> _targets = new(StringComparer.Ordinal);
+    private readonly List<CellVisual> _cells = [];
+    private AnalysisComparisonHighlight? _highlight;
+
     private readonly List<View> _stickyHeaders = [];
     private readonly List<View> _stickyTestInformation = [];
     private readonly StickyScrollComposition _stickyScroll = new();
+
+    private sealed record CellVisual(View View, Border Border, AnalysisComparisonCell Cell, int Row, int Column);
+    private enum CellHighlight { Normal, Dimmed, Row, Column, Target }
 
     public Task LoadNavigationAsync() => NavigationArrows.AttachAsync(TableScroll, "Analysis/Index");
 
@@ -50,13 +58,102 @@ public partial class AnalysisComparisonView : ContentView {
     }
 
     public Task ScrollToTargetAsync(string targetId) {
-        if (!_targets.TryGetValue(targetId, out var target)) { return Task.CompletedTask; }
+        if (Table == null || !_targets.TryGetValue(targetId, out var target)
+            || AnalysisComparisonHighlight.Find(Table, targetId) is not { } highlight) { return Task.CompletedTask; }
 
+        var previous = _highlight;
+        _highlight = highlight;
+        UpdateHighlight(previous);
         var headerHeight = _stickyHeaders.Select(cell => cell.Y + Math.Max(0, cell.Height)).DefaultIfEmpty(0).Max();
-        var x = Math.Max(0, target.X - TestInfoColumnWidth);
-        var y = _stickyHeaders.Contains(target) ? TableScroll.ScrollY : Math.Max(0, target.Y - headerHeight);
+        var availableWidth = Math.Max(0, TableScroll.Width - TestInfoColumnWidth);
+        var x = Math.Max(0, target.X - TestInfoColumnWidth - Math.Max(0, availableWidth - target.Width) / 2);
+        var firstRow = _cells.First(cell => cell.Row == highlight.FirstRow).View;
+        var y = _stickyHeaders.Contains(target) ? TableScroll.ScrollY : Math.Max(0, firstRow.Y - headerHeight);
         return TableScroll.ScrollToAsync(x, y, false);
     }
+
+    public void ClearHighlight() {
+        if (_highlight == null) { return; }
+        var previous = _highlight;
+        _highlight = null;
+        UpdateHighlight(previous);
+    }
+
+    internal void ClearHighlightOutside(NativeDependencyObject? source) {
+        if (_highlight is not { } highlight) { return; }
+
+        var ancestors = new HashSet<NativeDependencyObject>();
+        for (var current = source; current != null; current = NativeVisualTreeHelper.GetParent(current)) {
+            ancestors.Add(current);
+        }
+        bool Includes(View view) {
+            var handler = view.Handler as IViewHandler;
+            return (handler?.PlatformView is NativeDependencyObject native && ancestors.Contains(native))
+                || (handler?.HasContainer == true && handler.ContainerView is NativeDependencyObject container && ancestors.Contains(container));
+        }
+
+        if (Includes(ValidationPanel) || Includes(NavigationArrows)
+            || _cells.Any(cell => highlight.IncludesRow(cell.Row) && Includes(cell.View))) { return; }
+        ClearHighlight();
+    }
+
+    private void UpdateHighlight(AnalysisComparisonHighlight? previous) {
+        foreach (var cell in _cells) {
+            var appearance = GetCellHighlight(cell, _highlight);
+            if (appearance == GetCellHighlight(cell, previous)) { continue; }
+            ApplyCellAppearance(cell.Border, cell.Cell, appearance, cell.Column == 0);
+        }
+    }
+
+    private static CellHighlight GetCellHighlight(CellVisual cell, AnalysisComparisonHighlight? highlight) {
+        if (highlight == null) { return CellHighlight.Normal; }
+        var row = highlight.IncludesRow(cell.Row);
+        var column = highlight.IncludesColumn(cell.Column, cell.Cell.ColumnSpan);
+        return row && column ? CellHighlight.Target : row ? CellHighlight.Row : column ? CellHighlight.Column : CellHighlight.Dimmed;
+    }
+
+    private static void ApplyCellAppearance(Border border, AnalysisComparisonCell cell, CellHighlight appearance, bool firstColumn) {
+        var dimmed = appearance == CellHighlight.Dimmed;
+        var target = appearance == CellHighlight.Target;
+        var tint = appearance switch {
+            CellHighlight.Target => 0.35f,
+            CellHighlight.Row => 0.15f,
+            CellHighlight.Column => 0.10f,
+            _ => 0f
+        };
+        var (light, dark) = cell.Kind switch {
+            AnalysisComparisonCellKind.Header => ("#F2F2F2", "#2B2B2B"),
+            AnalysisComparisonCellKind.TestHeader => ("#E7ECE8", "#303A34"),
+            AnalysisComparisonCellKind.Skipped => ("#E5E5E5", "#3B3B3B"),
+            _ => ("#FFFFFF", "#1D1D1D")
+        };
+        var lightColor = Color.FromArgb(light);
+        var darkColor = Color.FromArgb(dark);
+        if (cell.ResultColor is int resultColor) {
+            lightColor = darkColor = Color.FromArgb(AnalysisHelper.GetResultBackgroundColor(resultColor));
+        }
+
+        if (dimmed && !firstColumn) {
+            lightColor = Blend(lightColor, Colors.White, 0.80f);
+            darkColor = Blend(darkColor, Color.FromArgb("#1D1D1D"), 0.80f);
+        } else if (tint > 0) {
+            var yellow = Color.FromArgb("#FFC107");
+            lightColor = Blend(lightColor, yellow, tint);
+            darkColor = Blend(darkColor, yellow, tint);
+        }
+
+        // Keep cell backgrounds opaque so sticky headers never show the results behind them.
+        border.SetAppThemeColor(VisualElement.BackgroundColorProperty, lightColor, darkColor);
+        if (border.Content is VisualElement content) { content.Opacity = dimmed ? 0.20 : 1; }
+        border.SetAppTheme<Brush>(Border.StrokeProperty,
+            new SolidColorBrush(target ? Color.FromArgb("#F0AD00") : Colors.LightGray),
+            new SolidColorBrush(target ? Color.FromArgb("#F0AD00") : Color.FromArgb("#555555")));
+    }
+
+    private static Color Blend(Color background, Color overlay, float amount) => Color.FromRgb(
+        background.Red + (overlay.Red - background.Red) * amount,
+        background.Green + (overlay.Green - background.Green) * amount,
+        background.Blue + (overlay.Blue - background.Blue) * amount);
 
     private void BuildTable() {
         _stickyScroll.Clear();
@@ -64,6 +161,8 @@ public partial class AnalysisComparisonView : ContentView {
         Matrix.RowDefinitions.Clear();
         Matrix.ColumnDefinitions.Clear();
         _targets.Clear();
+        _cells.Clear();
+        _highlight = null;
         _stickyHeaders.Clear();
         _stickyTestInformation.Clear();
         ValidationContent.Children.Clear();
@@ -81,7 +180,8 @@ public partial class AnalysisComparisonView : ContentView {
             Matrix.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var columnIndex = 0;
             foreach (var cell in Table.Rows[rowIndex].Cells) {
-                var view = CreateCell(cell);
+                var view = CreateCell(cell, out var border);
+                _cells.Add(new CellVisual(view, border, cell, rowIndex, columnIndex));
                 Grid.SetRow((BindableObject)view, rowIndex);
                 Grid.SetColumn((BindableObject)view, columnIndex);
                 Grid.SetColumnSpan((BindableObject)view, cell.ColumnSpan);
@@ -134,24 +234,12 @@ public partial class AnalysisComparisonView : ContentView {
         return background;
     }
 
-    private View CreateCell(AnalysisComparisonCell cell) {
+    private View CreateCell(AnalysisComparisonCell cell, out Border border) {
         var content = new VerticalStackLayout { Spacing = 5, Padding = 9 };
-        var border = new Border { StrokeThickness = 0.5, Padding = 0, Content = content };
-        border.SetAppTheme<Brush>(Border.StrokeProperty, new SolidColorBrush(Colors.LightGray), new SolidColorBrush(Color.FromArgb("#555555")));
+        border = new Border { StrokeThickness = 0.5, Padding = 0, Content = content };
+        ApplyCellAppearance(border, cell, CellHighlight.Normal, false);
 
-        Color? textColor = null;
-        if (cell.ResultColor is int resultColor) {
-            border.BackgroundColor = Color.FromArgb(AnalysisHelper.GetResultBackgroundColor(resultColor));
-            textColor = Color.FromArgb(AnalysisHelper.GetResultTextColor(resultColor));
-        } else {
-            var (light, dark) = cell.Kind switch {
-                AnalysisComparisonCellKind.Header => ("#F2F2F2", "#2B2B2B"),
-                AnalysisComparisonCellKind.TestHeader => ("#E7ECE8", "#303A34"),
-                AnalysisComparisonCellKind.Skipped => ("#E5E5E5", "#3B3B3B"),
-                _ => ("#FFFFFF", "#1D1D1D")
-            };
-            border.SetAppThemeColor(VisualElement.BackgroundColorProperty, Color.FromArgb(light), Color.FromArgb(dark));
-        }
+        var textColor = cell.ResultColor is int resultColor ? Color.FromArgb(AnalysisHelper.GetResultTextColor(resultColor)) : null;
 
         if (!string.IsNullOrEmpty(cell.Heading)) {
             var heading = CreateLabel(cell.Heading, true, textColor);
