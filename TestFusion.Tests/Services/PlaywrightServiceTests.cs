@@ -9,6 +9,7 @@ using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 using TestFusion.Services;
 using TestFusion.Services.Models;
+using TestFusion.Services.Extensions;
 using TestFusion.Tests.Helpers;
 
 namespace TestFusion.Tests.Services;
@@ -23,6 +24,43 @@ public class PlaywrightServiceTests
         var exception = await Record.ExceptionAsync(async () => await service.DisposeAsync());
 
         Assert.Null(exception);
+    }
+
+    [Theory]
+    [InlineData("", "", false, "CarbonX e-mailadres is niet ingesteld.")]
+    [InlineData("account@example.invalid", "", false, "CarbonX wachtwoord is niet ingesteld.")]
+    [InlineData("", "example", true, "CarbonX e-mailadres is niet ingesteld.")]
+    [InlineData("account@example.invalid", "", true, "CarbonX wachtwoord is niet ingesteld.")]
+    public async Task Requests_WithoutCompleteCredentials_FailBeforeStartingBrowser(string email, string password, bool report, string message)
+    {
+        await using var service = new PlaywrightService(
+            NullLogger<PlaywrightService>.Instance,
+            Options.Create(new SiteSettings()),
+            CreateScopeFactory(new TestSettingsService { Credentials = new CarbonXCredentials { Email = email, Password = password } }),
+            new TestRuntimeSettingsReader());
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => {
+            if (report) { await service.GetDataForId("test"); }
+            else { await service.GetAllIDs(); }
+        });
+
+        Assert.Equal(message, exception.Message);
+    }
+
+    [Fact]
+    public async Task Registration_ReusesBrowserOnlyWithinOneOperationScope()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IRuntimeSettingsReader>(new TestRuntimeSettingsReader());
+        services.AddTestFusionSynchronization(new ConfigurationBuilder().Build());
+
+        await using var provider = services.BuildServiceProvider();
+        await using var first = provider.CreateAsyncScope();
+        await using var second = provider.CreateAsyncScope();
+
+        Assert.Same(first.ServiceProvider.GetRequiredService<IPlaywright>(), first.ServiceProvider.GetRequiredService<IPlaywright>());
+        Assert.NotSame(first.ServiceProvider.GetRequiredService<IPlaywright>(), second.ServiceProvider.GetRequiredService<IPlaywright>());
     }
 
     [Trait("Category", "Integration")]
@@ -63,7 +101,9 @@ public class PlaywrightServiceTests
         var service = new PlaywrightService(
             NullLogger<PlaywrightService>.Instance,
             Options.Create(new SiteSettings()),
-            CreateScopeFactory(new TestSettingsService()),
+            CreateScopeFactory(new TestSettingsService {
+                Credentials = new CarbonXCredentials { Email = "account@example.invalid", Password = "example" }
+            }),
             new TestRuntimeSettingsReader());
 
         var initializeBrowser = typeof(PlaywrightService).GetMethod(
@@ -92,6 +132,30 @@ public class PlaywrightServiceTests
 
         Assert.All(startedProcesses, processId =>
             Assert.False(IsProcessRunning(processId), $"Edge process {processId} was not closed."));
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task InitializeBrowser_NewOperation_DoesNotReusePreviousCookies()
+    {
+        var settings = new TestSettingsService {
+            Credentials = new CarbonXCredentials { Email = "account@example.invalid", Password = "example" }
+        };
+        var options = Options.Create(new SiteSettings());
+        var scopeFactory = CreateScopeFactory(settings);
+        await using var first = new PlaywrightService(NullLogger<PlaywrightService>.Instance, options, scopeFactory, new TestRuntimeSettingsReader());
+        await using var second = new PlaywrightService(NullLogger<PlaywrightService>.Instance, options, scopeFactory, new TestRuntimeSettingsReader());
+
+        var initializeBrowser = typeof(PlaywrightService).GetMethod("InitializeBrowser", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var contextField = typeof(PlaywrightService).GetField("_context", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        await (Task)initializeBrowser.Invoke(first, null)!;
+        var firstContext = (Microsoft.Playwright.IBrowserContext)contextField.GetValue(first)!;
+        await firstContext.AddCookiesAsync([new Microsoft.Playwright.Cookie { Name = "session", Value = "example", Url = "https://example.invalid/" }]);
+        Assert.Contains(await firstContext.CookiesAsync(), cookie => cookie.Name == "session");
+
+        await (Task)initializeBrowser.Invoke(second, null)!;
+        var secondContext = (Microsoft.Playwright.IBrowserContext)contextField.GetValue(second)!;
+        Assert.Empty(await secondContext.CookiesAsync());
     }
 
     private static HashSet<int> GetEdgeProcessIds()

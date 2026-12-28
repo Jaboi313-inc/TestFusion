@@ -40,7 +40,7 @@ public static class ServiceCollectionExtensions {
         if (sessionPath != null) {
             services.PostConfigure<SiteSettings>(settings => settings.SessionPath = sessionPath);
         }
-        services.AddSingleton<IPlaywright, PlaywrightService>();
+        services.AddScoped<IPlaywright, PlaywrightService>();
         services.AddScoped<ISyncService, SyncService>();
         services.AddScoped<ReportJsonService>();
         services.AddScoped<DebugOverviewService>();
