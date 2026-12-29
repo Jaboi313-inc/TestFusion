@@ -46,4 +46,6 @@ public sealed class DiagnosticsSettings {
     public int SynchronizationMs { get; set; } = 10000;
 }
 
-public sealed record RuntimeSettings(WorkerSettings Worker, DiagnosticsSettings Diagnostics);
+public sealed record RuntimeSettings(WorkerSettings Worker, DiagnosticsSettings Diagnostics) {
+    public bool HasCarbonXCredentials { get; init; }
+}

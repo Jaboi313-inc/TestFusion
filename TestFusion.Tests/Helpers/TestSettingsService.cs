@@ -102,6 +102,17 @@ public class TestSettingsService : ISettingsService {
         return Task.CompletedTask;
     }
 
+    public Task<byte[]> ExportSettingsAsync() {
+        Settings.PageNavigationSettingsJson = NavigationSettingsHelper.SerializeNavigationPages(NavigationPages);
+        return Task.FromResult(SettingsBackupHelper.Export(Settings));
+    }
+
+    public async Task ImportSettingsAsync(Stream stream, CancellationToken cancellationToken = default) {
+        var backup = await SettingsBackupHelper.ReadAsync(stream, cancellationToken);
+        SettingsBackupHelper.Apply(Settings, backup);
+        NavigationPages = NavigationSettingsHelper.GetNavigationPages(Settings);
+    }
+
     public Task<CarbonXCredentials> GetCarbonXCredentialsAsync() {
         return Task.FromResult(Credentials);
     }

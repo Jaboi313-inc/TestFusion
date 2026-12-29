@@ -107,21 +107,35 @@
       asp-append-version="true" />
 
 
-<form id="refresh-form"
+<dialog id="carbonx-credentials-dialog" class="carbonx-credentials-dialog" aria-labelledby="carbonx-credentials-title"
+        data-open="@((TempData["CarbonXCredentialsMissing"] is true).ToString().ToLowerInvariant())">
+    <h3 id="carbonx-credentials-title">@Localizer["CarbonXCredentialsMissingTitle"]</h3>
+    <p>@Localizer["CarbonXCredentialsMissingMessage"]</p>
+    <form method="dialog" class="carbonx-credentials-actions">
+        <a class="btn" asp-controller="Settings" asp-action="Index" asp-fragment="settings-carbonx"
+           asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")">@Localizer["PageTitleSettings"]</a>
+        <button type="submit" class="carbonx-credentials-cancel">@Localizer["ButtonCancel"]</button>
+    </form>
+</dialog>
+
+<form data-loading="reports" data-loading-target="#test-results-list" data-loading-message="@Localizer["SynchronizationInProgress"]"
+      id="refresh-form"
       asp-controller="Home"
       asp-action="Refresh"
       method="post">
 </form>
 
 
-<form id="result-limit-form"
+<form data-loading="reports" data-loading-target="#test-results-list"
+      id="result-limit-form"
       asp-controller="Home"
       asp-action="Index"
       method="get">
 </form>
 
 
-<form id="filter-form"
+<form data-loading="reports" data-loading-target="#test-results-list"
+      id="filter-form"
       asp-controller="Home"
       asp-action="Index"
       method="get">
@@ -137,7 +151,7 @@
 
 
 
-<form id="injector-analysis-form" asp-controller="Analysis"
+<form data-loading="analysis" id="injector-analysis-form" asp-controller="Analysis"
       asp-action="Generate"
       method="post">
 
@@ -151,8 +165,10 @@
 
 
             <button type="submit"
+                    id="refresh-reports"
                     form="refresh-form"
-                    class="btn">
+                    class="btn"
+                    disabled>
                 @Localizer["ButtonRefresh"]
             </button>
 
@@ -169,7 +185,7 @@
                             name="resultLimit"
                             form="result-limit-form"
                             class="result-limit-select"
-                            onchange="this.form.submit()">
+                            data-submit-on-change>
 
                         @foreach (var option in resultLimitOptions)
                         {
@@ -222,6 +238,10 @@
 
     </div>
 
+
+    <div id="synchronization-status" class="synchronization-status" role="status"
+         data-url="@Url.Action("SynchronizationStatus", "Home")"
+         data-unavailable="@(Localizer["SynchronizationWorkerStatus"].Value + ": " + Localizer["SynchronizationWorkerUnavailable"].Value)">@Localizer["Loading"]</div>
 
     <div id="filter-panel"
          class="filter-panel @(hasActiveFilters ? "is-open" : "")">

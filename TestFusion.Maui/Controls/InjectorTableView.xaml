@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:TestFusion.Maui.Controls"
+             x:Class="TestFusion.Maui.Controls.InjectorTableView"
+             x:Name="Table">
+    <Border Stroke="{AppThemeBinding Light=#D8D8D8, Dark=#505050}"
+            StrokeShape="RoundRectangle 6"
+            Padding="0">
+        <Grid RowDefinitions="Auto,*">
+            <Grid x:Name="HeaderRow"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource NavigationBackground}, Dark={StaticResource NavigationBackgroundDark}}" />
+            <CollectionView x:Name="ReportList"
+                            Grid.Row="1"
+                            SelectionMode="None"
+                            ItemSizingStrategy="MeasureAllItems"
+                            ItemsSource="{Binding Rows, Source={x:Reference Table}, x:DataType=controls:InjectorTableView}">
+                <CollectionView.EmptyView>
+                    <Grid Padding="16">
+                        <Label Text="{Binding EmptyText, Source={x:Reference Table}, x:DataType=controls:InjectorTableView}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </CollectionView.EmptyView>
+            </CollectionView>
+            <controls:FloatingNavigationView x:Name="NavigationArrows" Grid.Row="1" />
+        </Grid>
+    </Border>
+</ContentView>

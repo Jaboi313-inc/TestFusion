@@ -6,6 +6,60 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    const credentialsDialog = document.getElementById("carbonx-credentials-dialog");
+    const refreshButton = document.getElementById("refresh-reports");
+    const promptKey = "TestFusion.CarbonXCredentialsPromptShown";
+    let hasCarbonXCredentials = null;
+    let credentialsPromptShown = false;
+    try { credentialsPromptShown = sessionStorage.getItem(promptKey) === "true"; } catch { }
+    const showCredentialsDialog = (force = false) => {
+        if (!credentialsDialog || credentialsDialog.open || (!force && credentialsPromptShown)) { return; }
+        credentialsDialog.showModal();
+        credentialsPromptShown = true;
+        try { sessionStorage.setItem(promptKey, "true"); } catch { }
+    };
+    const updateCredentials = configured => {
+        hasCarbonXCredentials = configured;
+        if (refreshButton) { refreshButton.disabled = configured !== true; }
+        if (configured === true) {
+            credentialsPromptShown = false;
+            try { sessionStorage.removeItem(promptKey); } catch { }
+        } else if (configured === false) { showCredentialsDialog(); }
+    };
+    if (credentialsDialog?.dataset.open === "true") {
+        updateCredentials(false);
+        showCredentialsDialog(true);
+    }
+    document.getElementById("refresh-form")?.addEventListener("submit", event => {
+        if (hasCarbonXCredentials !== true) {
+            event.preventDefault();
+            if (hasCarbonXCredentials === false) { showCredentialsDialog(true); }
+        }
+    });
+
+    const synchronizationStatus = document.getElementById("synchronization-status");
+    if (synchronizationStatus) {
+        const refreshStatus = async () => {
+            if (!document.hidden) {
+                try {
+                    const response = await fetch(synchronizationStatus.dataset.url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+                    if (!response.ok) { throw new Error("Synchronization status unavailable"); }
+                    const result = await response.json();
+                    updateCredentials(result.hasCarbonXCredentials);
+                    if (result.databaseUnavailable) { window.TestFusionDatabase?.show(false); }
+                    if (synchronizationStatus.textContent !== result.text) { synchronizationStatus.textContent = result.text; }
+                } catch {
+                    updateCredentials(null);
+                    if (synchronizationStatus.textContent !== synchronizationStatus.dataset.unavailable) {
+                        synchronizationStatus.textContent = synchronizationStatus.dataset.unavailable;
+                    }
+                }
+            }
+            window.setTimeout(refreshStatus, 5000);
+        };
+        refreshStatus();
+    }
+
     const checkboxes = document.querySelectorAll('input[type="checkbox"][name="selectedIds"]');
     const selectAllSameButtons = document.querySelectorAll(".select-all-same");
     const selectTimeGroupButtons = document.querySelectorAll(".select-time-group");
@@ -266,7 +320,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     clearFiltersButton?.addEventListener("click", function () {
         if (hasAppliedFilters) {
-            window.location.href = clearFiltersUrl;
+            if (window.TestFusionLoading) { window.TestFusionLoading.navigate(clearFiltersUrl, "reports", "#test-results-list"); }
+            else { window.location.href = clearFiltersUrl; }
             return;
         }
 

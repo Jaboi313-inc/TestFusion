@@ -1,4 +1,17 @@
 ﻿document.addEventListener("DOMContentLoaded", function () {
+    const jsonForm = document.querySelector(".json-viewer-form");
+    if (jsonForm) {
+        const input = jsonForm.querySelector("#json-id");
+        const button = jsonForm.querySelector('button[type="submit"]');
+        const updateJsonButton = () => { button.disabled = !input.value.trim(); };
+        input.addEventListener("input", updateJsonButton);
+        jsonForm.addEventListener("submit", event => {
+            if (!input.value.trim()) { event.preventDefault(); updateJsonButton(); }
+        });
+        window.addEventListener("pageshow", updateJsonButton);
+        updateJsonButton();
+    }
+
     const runtimeForm = document.querySelector(".debug-settings-form");
     if (runtimeForm) {
         const saveButton = runtimeForm.querySelector('button[type="submit"]');

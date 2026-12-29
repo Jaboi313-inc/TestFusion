@@ -52,7 +52,7 @@ public class SharedDesktopHelpersTests {
         var settings = ResultLimitSettings.CreateDefault();
         var rows = SettingsValidationHelper.GetResultLimitPreview(90, settings);
         Assert.Equal(90, rows[0].Total);
-        Assert.Single(rows.Where(row => row.Total == 90));
+        Assert.Single(rows, row => row.Total == 90);
         foreach (var row in rows) { Assert.Equal(ResultLimitOptionBuilder.Create(row.Total, settings), row.Options); }
     }
 

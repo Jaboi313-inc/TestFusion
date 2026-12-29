@@ -12,31 +12,47 @@ public class SyncService : ISyncService {
     private readonly ILogger<SyncService> _logger;
     private readonly JSONService _jsonService;
     private readonly IRuntimeSettingsReader _runtimeSettings;
+    private readonly ISynchronizationStatusService? _status;
 
-    public SyncService(IServiceScopeFactory scopeFactory, ILogger<SyncService> logger, JSONService jsonService, IRuntimeSettingsReader runtimeSettings) {
+    public SyncService(IServiceScopeFactory scopeFactory, ILogger<SyncService> logger, JSONService jsonService, IRuntimeSettingsReader runtimeSettings, ISynchronizationStatusService? status = null) {
         _scopeFactory = scopeFactory;
         _logger = logger;
         _jsonService = jsonService;
         _runtimeSettings = runtimeSettings;
+        _status = status;
     }
 
-    public async Task RunSync(CancellationToken ct = default, bool automatic = false) {
+    public async Task<int> RunSync(CancellationToken ct = default, bool automatic = false) {
         var stopwatch = Stopwatch.StartNew();
 
         try {
-            _logger.LogInformation("Synchronization started");
-            using var scope = _scopeFactory.CreateScope();
+            await using var scope = _scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await using var lease = await SynchronizationLease.AcquireAsync(db, _logger, ct);
+
+            stopwatch.Restart();
+            _logger.LogInformation("Synchronization started");
             var playwright = scope.ServiceProvider.GetRequiredService<IPlaywright>();
 
-            var workerSettings = (await _runtimeSettings.GetAsync(ct)).Worker;
+            var runtimeSettings = await _runtimeSettings.GetAsync(ct);
+            var workerSettings = runtimeSettings.Worker;
+            if (automatic && !workerSettings.Enabled) {
+                _logger.LogInformation("Automatic synchronization skipped because it is disabled");
+                return 0;
+            }
+            if (automatic && !runtimeSettings.HasCarbonXCredentials) {
+                _logger.LogInformation("Automatic synchronization is waiting for CarbonX credentials");
+                return 0;
+            }
+
             var maxReports = automatic ? workerSettings.AutomaticMaxReportsPerSync : workerSettings.ManualMaxReportsPerSync;
             if (maxReports < 0) { throw new InvalidOperationException("The synchronization report limit cannot be negative."); }
 
             var allIds = await playwright.GetAllIDs();
+            lease.EnsureHeld();
             var existingIds = await db.TestReports.Select(x => x.Id).ToListAsync(ct);
             var existingIdSet = existingIds.ToHashSet();
-            var newIds = allIds.Where(id => !existingIdSet.Contains(id)).ToList();
+            var newIds = allIds.Distinct(StringComparer.Ordinal).Where(id => !existingIdSet.Contains(id)).ToList();
             var limitedIds = maxReports == 0 ? newIds : newIds.Take(maxReports).ToList();
 
             _logger.LogInformation("Synchronization found {SourceCount} reports at the source, {ExistingCount} already stored and {NewCount} new reports", allIds.Count, existingIds.Count, newIds.Count);
@@ -44,7 +60,7 @@ public class SyncService : ISyncService {
             if (limitedIds.Count == 0) {
                 stopwatch.Stop();
                 await LogCompletionAsync(0, stopwatch.ElapsedMilliseconds);
-                return;
+                return 0;
             }
 
             _logger.LogInformation("Fetching {FetchCount} of {NewCount} new reports (configured limit: {MaxReports}, 0 means unlimited)", limitedIds.Count, newIds.Count, maxReports);
@@ -63,10 +79,12 @@ public class SyncService : ISyncService {
                 }
             }
 
+            lease.EnsureHeld();
             db.TestReports.AddRange(testReports);
             await db.SaveChangesAsync(ct);
             stopwatch.Stop();
             await LogCompletionAsync(testReports.Count, stopwatch.ElapsedMilliseconds);
+            return testReports.Count;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) {
             stopwatch.Stop();
@@ -83,6 +101,7 @@ public class SyncService : ISyncService {
     }
 
     private async Task LogCompletionAsync(int storedCount, long durationMs) {
+        if (_status != null) { await _status.RecordSuccessfulSyncAsync(DateTimeOffset.UtcNow); }
         var diagnostics = await _runtimeSettings.GetDiagnosticsAsync();
         using var scope = _logger.BeginScope(new Dictionary<string, object> { ["DurationMs"] = durationMs });
         if (durationMs >= diagnostics.SynchronizationMs) _logger.LogWarning("Synchronization completed with {Count} reports stored, but took longer than expected", storedCount);

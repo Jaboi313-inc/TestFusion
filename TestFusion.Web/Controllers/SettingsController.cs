@@ -71,6 +71,34 @@ public class SettingsController : Controller {
         });
     }
 
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ExportSettings() {
+        var data = await _settingsService.ExportSettingsAsync();
+        return File(data, "application/json", SettingsBackupHelper.GetFileName(DateTime.Now));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(SettingsBackupHelper.MaxFileBytes + 65536)]
+    [RequestFormLimits(MultipartBodyLengthLimit = SettingsBackupHelper.MaxFileBytes + 65536)]
+    public async Task<IActionResult> ImportSettings(IFormFile? file, string? returnUrl) {
+        try {
+            if (file == null || file.Length == 0) { throw new SettingsBackupException("SettingsBackupInvalid"); }
+            if (file.Length > SettingsBackupHelper.MaxFileBytes) { throw new SettingsBackupException("SettingsBackupFileTooLarge"); }
+            await using var stream = file.OpenReadStream();
+            await _settingsService.ImportSettingsAsync(stream, HttpContext.RequestAborted);
+            TempData["Success"] = _localizer?["SettingsBackupImported"].Value ?? "SettingsBackupImported";
+            TempData["SuccessDuration"] = 6000;
+        } catch (SettingsBackupException exception) {
+            TempData["SettingsImportError"] = _localizer?[exception.ResourceKey].Value ?? exception.ResourceKey;
+        } catch (IOException) {
+            TempData["SettingsImportError"] = _localizer?["SettingsBackupImportFailed"].Value ?? "SettingsBackupImportFailed";
+        }
+
+        return RedirectToAction(nameof(Index), new { returnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult PreviewResultLimits([FromBody] ResultLimitSettings? settings, int currentTotal = 0) {

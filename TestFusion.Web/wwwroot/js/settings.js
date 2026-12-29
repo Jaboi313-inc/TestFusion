@@ -20,6 +20,49 @@ document.addEventListener("DOMContentLoaded", function () {
         updateWorkerOptions();
         const getFormState = () => new URLSearchParams(new FormData(form)).toString();
         const initialState = getFormState();
+        const importForm = document.getElementById("settings-import-form");
+        const importFile = document.getElementById("settings-import-file");
+        const importButton = document.getElementById("settings-import-button");
+        const importDirty = document.getElementById("settings-import-dirty");
+        const importSizeError = document.getElementById("settings-import-size-error");
+
+        function validateImportFile() {
+            const file = importFile?.files[0];
+            const tooLarge = !!file && file.size > Number(importFile.dataset.maxBytes);
+            const empty = !!file && file.size === 0;
+            if (importSizeError) {
+                importSizeError.textContent = tooLarge ? importSizeError.dataset.sizeMessage : empty ? importSizeError.dataset.emptyMessage : "";
+                importSizeError.hidden = !tooLarge && !empty;
+            }
+            return !!file && !tooLarge && !empty;
+        }
+
+        function updateImportButton(dirty) {
+            if (!importFile || !importButton) { return; }
+            importFile.disabled = dirty;
+            importButton.disabled = dirty || !importForm;
+            if (importDirty) { importDirty.hidden = !dirty; }
+            if (dirty && importSizeError) { importSizeError.hidden = true; }
+        }
+
+        importButton?.addEventListener("click", () => {
+            if (!importFile || importButton.disabled || getFormState() !== initialState) { return; }
+            importFile.value = "";
+            if (importSizeError) { importSizeError.hidden = true; }
+            importFile.click();
+        });
+
+        importFile?.addEventListener("change", () => {
+            const dirty = getFormState() !== initialState;
+            updateImportButton(dirty);
+            if (!dirty && validateImportFile()) { importForm?.requestSubmit(); }
+        });
+
+        importForm?.addEventListener("submit", event => {
+            const dirty = getFormState() !== initialState;
+            updateImportButton(dirty);
+            if (dirty || !validateImportFile()) { event.preventDefault(); }
+        });
 
         const injectorColumns = Array.from(form.querySelectorAll('.settings-injector-columns input[type="checkbox"]'));
         const injectorValidation = document.getElementById("injector-overview-validation");
@@ -42,7 +85,9 @@ document.addEventListener("DOMContentLoaded", function () {
             updateWorkerOptions();
             const columnsValid = validateInjectorColumns();
             const runtimeValid = validateRuntimeRanges(form);
-            saveButton.disabled = !columnsValid || !runtimeValid || getFormState() === initialState;
+            const dirty = getFormState() !== initialState;
+            saveButton.disabled = !columnsValid || !runtimeValid || !dirty;
+            updateImportButton(dirty);
         }
 
         form.addEventListener("input", updateSaveButton);

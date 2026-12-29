@@ -86,10 +86,13 @@ public static class TestOverviewService {
         var previousCulture = CultureInfo.CurrentUICulture;
 
         try {
-            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(cultureName);
+            var culture = CultureInfo.GetCultureInfo(cultureName);
+            CultureInfo.CurrentUICulture = culture;
+            var resources = localizer is SelectedCultureStringLocalizer<SharedResource> selected
+                ? selected.GetAllStrings(culture, includeParentCultures: false)
+                : localizer.GetAllStrings(includeParentCultures: false);
 
-            return localizer.GetAllStrings(includeParentCultures: false)
-                .Where(x => x.Name.StartsWith("TestDescription", StringComparison.Ordinal) && !x.ResourceNotFound)
+            return resources.Where(x => x.Name.StartsWith("TestDescription", StringComparison.Ordinal) && !x.ResourceNotFound)
                 .GroupBy(x => x.Name, StringComparer.Ordinal)
                 .ToDictionary(x => x.Key, x => x.First().Value.Trim(), StringComparer.Ordinal);
         }

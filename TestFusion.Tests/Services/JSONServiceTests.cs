@@ -66,7 +66,7 @@ public class JSONServiceTests
     public void ConvertToTestReportModel_NullSerialNumber_BecomesEmptyString()
     {
         var input = TestData.CreateResult("report-1");
-        input.InjectorSerialNumber = null!;
+        input.InjectorSerialNumber = null;
 
         var result = _service.ConvertToTestReportModel(input);
 

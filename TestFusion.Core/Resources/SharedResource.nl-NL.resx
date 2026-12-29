@@ -342,6 +342,18 @@
   <data name="DebugViewJson" xml:space="preserve">
     <value>JSON bekijken</value>
   </data>
+  <data name="DebugJsonProgressReadStored" xml:space="preserve">
+    <value>Opgeslagen JSON controleren…</value>
+  </data>
+  <data name="DebugJsonProgressFetchRaw" xml:space="preserve">
+    <value>Ruwe JSON ophalen uit CarbonX…</value>
+  </data>
+  <data name="DebugJsonProgressProcess" xml:space="preserve">
+    <value>JSON verwerken…</value>
+  </data>
+  <data name="DebugJsonProgressCompareStored" xml:space="preserve">
+    <value>Verwerkte en opgeslagen JSON vergelijken…</value>
+  </data>
   <data name="DebugRawJson" xml:space="preserve">
     <value>Ruwe JSON</value>
   </data>
@@ -442,7 +454,7 @@
     <value>Logs</value>
   </data>
   <data name="DebugLogsDescription" xml:space="preserve">
-    <value>Toont de laatste 500 logregels van de webapplicatie en worker</value>
+    <value>Toont de laatste 500 logregels van Web, Worker en MAUI</value>
   </data>
   <data name="Source" xml:space="preserve">
     <value>Bron</value>
@@ -723,6 +735,48 @@
   <data name="SettingsResetDefaultsConfirm" xml:space="preserve">
     <value>Weet je zeker dat je de standaardinstellingen wilt herstellen{0} CarbonX-inloggegevens, Worker- en debuginstellingen blijven behouden{1}</value>
   </data>
+  <data name="SettingsBackupDescription" xml:space="preserve">
+    <value>Exporteer of importeer opgeslagen instellingen. Inloggegevens worden niet meegenomen.</value>
+  </data>
+  <data name="SettingsBackupExport" xml:space="preserve">
+    <value>Instellingen exporteren</value>
+  </data>
+  <data name="SettingsBackupImport" xml:space="preserve">
+    <value>Instellingen importeren</value>
+  </data>
+  <data name="SettingsBackupSaveFirst" xml:space="preserve">
+    <value>Sla je wijzigingen op of maak ze ongedaan voordat je importeert.</value>
+  </data>
+  <data name="SettingsBackupImportConfirm" xml:space="preserve">
+    <value>Wil je de huidige instellingen vervangen? Je inloggegevens blijven behouden.</value>
+  </data>
+  <data name="SettingsBackupImporting" xml:space="preserve">
+    <value>Instellingen worden geïmporteerd…</value>
+  </data>
+  <data name="SettingsBackupImported" xml:space="preserve">
+    <value>Instellingen zijn geïmporteerd.</value>
+  </data>
+  <data name="SettingsBackupExported" xml:space="preserve">
+    <value>Instellingen zijn geëxporteerd.</value>
+  </data>
+  <data name="SettingsBackupImportFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden geïmporteerd.</value>
+  </data>
+  <data name="SettingsBackupExportFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden geëxporteerd.</value>
+  </data>
+  <data name="SettingsBackupInvalid" xml:space="preserve">
+    <value>Dit is geen geldig of volledig TestFusion-instellingenbestand.</value>
+  </data>
+  <data name="SettingsBackupVersionUnsupported" xml:space="preserve">
+    <value>Deze versie van het instellingenbestand wordt niet ondersteund.</value>
+  </data>
+  <data name="SettingsBackupFileTooLarge" xml:space="preserve">
+    <value>Het instellingenbestand mag maximaal 64 KB groot zijn.</value>
+  </data>
+  <data name="SettingsBackupValuesInvalid" xml:space="preserve">
+    <value>Het instellingenbestand bevat ongeldige waarden. Er zijn geen instellingen gewijzigd.</value>
+  </data>
   <data name="SettingsSaved" xml:space="preserve">
     <value>Instellingen zijn opgeslagen</value>
   </data>
@@ -817,13 +871,13 @@
     <value>Het aantal verstuivers moet tussen {1} en {2} liggen</value>
   </data>
   <data name="SettingsAnalysisValidationEnabled" xml:space="preserve">
-    <value>Weergave van analysecontrole</value>
+    <value>Analysecontrole inschakelen</value>
   </data>
   <data name="SettingsAnalysisValidationEnabledDescription" xml:space="preserve">
     <value>Controleert of de geselecteerde verstuivers en tests correct met elkaar vergeleken kunnen worden</value>
   </data>
   <data name="SettingsAnalysisValidationDisplayMode" xml:space="preserve">
-    <value>Analysecontrole inschakelen</value>
+    <value>Weergave van analysecontrole</value>
   </data>
   <data name="SettingsAnalysisValidationDisplayModeDescription" xml:space="preserve">
     <value>Bepaalt wanneer het resultaat van de analysecontrole wordt getoond</value>
@@ -992,6 +1046,12 @@
   </data>
   <data name="SettingsResultLimitsDragRule" xml:space="preserve">
     <value>Versleep om de regel te verplaatsen; gebruik pijltje omhoog of omlaag met het toetsenbord</value>
+  </data>
+  <data name="SettingsResultLimitsMoveUp" xml:space="preserve">
+    <value>Regel omhoog verplaatsen</value>
+  </data>
+  <data name="SettingsResultLimitsMoveDown" xml:space="preserve">
+    <value>Regel omlaag verplaatsen</value>
   </data>
   <data name="SettingsResultLimitsInsertBelow" xml:space="preserve">
     <value>Regel hieronder toevoegen</value>
@@ -1225,7 +1285,7 @@
     <value>Automatische synchronisatie</value>
   </data>
   <data name="SettingsAutomaticSynchronizationDescription" xml:space="preserve">
-    <value>De Worker moet afzonderlijk worden gestart.</value>
+    <value>Automatische synchronisatie wordt uitgevoerd door de afzonderlijke Worker.</value>
   </data>
   <data name="SettingsWorkerEnabled" xml:space="preserve">
     <value>Automatische synchronisatie inschakelen</value>
@@ -1255,7 +1315,7 @@
     <value>Worker en logging</value>
   </data>
   <data name="DebugRuntimeSettingsDescription" xml:space="preserve">
-    <value>Technische instellingen voor Web en Worker. Logbestanden worden ongeveer iedere minuut op bewaartermijn gecontroleerd.</value>
+    <value>Technische instellingen voor Web, Worker en MAUI. Logbestanden worden ongeveer elke minuut gecontroleerd op bewaartermijn.</value>
   </data>
 	<data name="DebugRuntimeGeneral" xml:space="preserve">
 		<value>Algemeen</value>
@@ -1292,5 +1352,119 @@
   </data>
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Voer een gehele duur in tussen 1 milliseconde en 1 uur.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Laden…</value>
+  </data>
+  <data name="SynchronizationInProgress" xml:space="preserve">
+    <value>Rapporten ophalen bij CarbonX…</value>
+  </data>
+  <data name="SynchronizationCompleted" xml:space="preserve">
+    <value>Synchronisatie voltooid. Nieuwe rapporten: {0}.</value>
+  </data>
+  <data name="SynchronizationFailed" xml:space="preserve">
+    <value>Rapporten konden niet worden gesynchroniseerd. Controleer de CarbonX-instellingen en verbinding en probeer het opnieuw.</value>
+  </data>
+  <data name="InjectorOverviewLoadFailed" xml:space="preserve">
+    <value>Rapporten konden niet worden geladen. Controleer de databaseverbinding en probeer het opnieuw.</value>
+  </data>
+  <data name="InjectorOverviewInvalidDateRange" xml:space="preserve">
+    <value>De begindatum moet op of voor de einddatum liggen.</value>
+  </data>
+  <data name="AnalysisLoadFailed" xml:space="preserve">
+    <value>De vergelijking van verstuivers kon niet worden geladen.</value>
+  </data>
+  <data name="PDFProgressGenerating" xml:space="preserve">
+    <value>PDF wordt gegenereerd…</value>
+  </data>
+  <data name="PDFProgressReady" xml:space="preserve">
+    <value>PDF is klaar — kies waar je het bestand wilt opslaan.</value>
+  </data>
+  <data name="PDFProgressSaving" xml:space="preserve">
+    <value>PDF wordt opgeslagen…</value>
+  </data>
+  <data name="PDFProgressDownloading" xml:space="preserve">
+    <value>PDF wordt gedownload…</value>
+  </data>
+  <data name="PDFExportFailed" xml:space="preserve">
+    <value>De PDF kon niet worden geëxporteerd.</value>
+  </data>
+  <data name="SettingsLoadFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden geladen.</value>
+  </data>
+  <data name="SettingsSaveFailed" xml:space="preserve">
+    <value>De instellingen konden niet worden opgeslagen.</value>
+  </data>
+  <data name="SettingsResetFailed" xml:space="preserve">
+    <value>De standaardinstellingen konden niet worden hersteld of opnieuw geladen.</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Annuleren</value>
+  </data>
+  <data name="DebugLoadFailed" xml:space="preserve">
+    <value>Het debugoverzicht kon niet worden geladen.</value>
+  </data>
+  <data name="DebugActionFailed" xml:space="preserve">
+    <value>De debugbewerking kon niet worden uitgevoerd.</value>
+  </data>
+  <data name="DebugExportFailed" xml:space="preserve">
+    <value>Het bestand kon niet worden geëxporteerd.</value>
+  </data>
+  <data name="DesktopLanguage" xml:space="preserve">
+    <value>Taal</value>
+  </data>
+  <data name="DesktopLanguageChange" xml:space="preserve">
+    <value>Taal wijzigen</value>
+  </data>
+  <data name="DesktopLanguageBusy" xml:space="preserve">
+    <value>Wacht tot de huidige bewerking is voltooid voordat je de taal wijzigt.</value>
+  </data>
+  <data name="DesktopLanguageReloadConfirm" xml:space="preserve">
+    <value>Bij het wijzigen van de taal wordt de huidige pagina opnieuw geladen. Niet-opgeslagen wijzigingen, filters en tijdelijke selecties kunnen verloren gaan. Doorgaan?</value>
+  </data>
+  <data name="DesktopLanguageFailed" xml:space="preserve">
+    <value>De taal kon niet worden gewijzigd.</value>
+  </data>
+  <data name="SynchronizationWorkerStatus" xml:space="preserve">
+    <value>Automatische synchronisatie</value>
+  </data>
+  <data name="SynchronizationWorkerUnavailable" xml:space="preserve">
+    <value>Niet beschikbaar</value>
+  </data>
+  <data name="SynchronizationWorkerStopped" xml:space="preserve">
+    <value>Niet actief</value>
+  </data>
+  <data name="SynchronizationWorkerPaused" xml:space="preserve">
+    <value>Uitgeschakeld</value>
+  </data>
+  <data name="SynchronizationWorkerRunning" xml:space="preserve">
+    <value>Actief</value>
+  </data>
+  <data name="SynchronizationWorkerSynchronizing" xml:space="preserve">
+    <value>Bezig</value>
+  </data>
+  <data name="SynchronizationLastSuccessful" xml:space="preserve">
+    <value>Laatste succesvolle synchronisatie</value>
+  </data>
+  <data name="SynchronizationNextAutomatic" xml:space="preserve">
+    <value>Volgende synchronisatie</value>
+  </data>
+  <data name="DatabaseConnectionUnavailable" xml:space="preserve">
+    <value>De database is niet bereikbaar.</value>
+  </data>
+  <data name="DatabaseConnectionHint" xml:space="preserve">
+    <value>Controleer of PostgreSQL draait en bereikbaar is en probeer het opnieuw.</value>
+  </data>
+  <data name="ButtonRetryConnection" xml:space="preserve">
+    <value>Opnieuw proberen</value>
+  </data>
+  <data name="CarbonXCredentialsMissingTitle" xml:space="preserve">
+    <value>CarbonX-inloggegevens ontbreken</value>
+  </data>
+  <data name="CarbonXCredentialsMissingMessage" xml:space="preserve">
+    <value>Vul je CarbonX-e-mailadres en wachtwoord in bij Instellingen voordat je rapporten ophaalt.</value>
+  </data>
+  <data name="SynchronizationWorkerWaitingForCredentials" xml:space="preserve">
+    <value>Wacht op inloggegevens</value>
   </data>
 </root>

@@ -142,6 +142,20 @@ public class SettingsService : ISettingsService {
         _logger.LogInformation("Application settings reset to defaults. Worker and debug settings were preserved");
     }
 
+    public async Task<byte[]> ExportSettingsAsync() {
+        var data = SettingsBackupHelper.Export(await GetSettingsAsync());
+        _logger.LogInformation("Application and debug settings exported");
+        return data;
+    }
+
+    public async Task ImportSettingsAsync(Stream stream, CancellationToken cancellationToken = default) {
+        var backup = await SettingsBackupHelper.ReadAsync(stream, cancellationToken);
+        var settings = await GetSettingsAsync();
+        SettingsBackupHelper.Apply(settings, backup);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Application and debug settings imported");
+    }
+
     public async Task<CarbonXCredentials> GetCarbonXCredentialsAsync() {
         var settings = await GetSettingsAsync();
         return new CarbonXCredentials {

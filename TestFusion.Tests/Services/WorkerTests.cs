@@ -25,7 +25,7 @@ public class WorkerTests {
     [Fact]
     public async Task Worker_WhenDisabled_DoesNotStartSyncUntilEnabled() {
         var sync = new FakeSyncService();
-        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { Enabled = false }, new DiagnosticsSettings()) };
+        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { Enabled = false }, new DiagnosticsSettings()) { HasCarbonXCredentials = true } };
         using var provider = BuildProvider(sync);
         using var worker = CreateWorker(provider, reader);
 
@@ -34,7 +34,25 @@ public class WorkerTests {
             await Task.Delay(TimeSpan.FromMilliseconds(1500));
             Assert.False(sync.FirstCall.Task.IsCompleted);
 
-            reader.Settings = new(new WorkerSettings { Enabled = true }, new DiagnosticsSettings());
+            reader.Settings = new(new WorkerSettings { Enabled = true }, new DiagnosticsSettings()) { HasCarbonXCredentials = true };
+            await sync.FirstCall.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally { await worker.StopAsync(CancellationToken.None); }
+    }
+
+    [Fact]
+    public async Task Worker_WhenCredentialsMissing_WaitsUntilConfigured() {
+        var sync = new FakeSyncService();
+        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { Enabled = true }, new DiagnosticsSettings()) };
+        using var provider = BuildProvider(sync);
+        using var worker = CreateWorker(provider, reader);
+
+        await worker.StartAsync(CancellationToken.None);
+        try {
+            await Task.Delay(TimeSpan.FromMilliseconds(1500));
+            Assert.False(sync.FirstCall.Task.IsCompleted);
+
+            reader.Settings = reader.Settings with { HasCarbonXCredentials = true };
             await sync.FirstCall.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally { await worker.StopAsync(CancellationToken.None); }
@@ -71,7 +89,7 @@ public class WorkerTests {
             // Wait until the first cycle records completion before advancing the clock.
             await Task.Delay(TimeSpan.FromMilliseconds(1500));
             Assert.False(sync.SecondCall.Task.IsCompleted);
-            reader.Settings = new(new WorkerSettings { IntervalMinutes = 1 }, new DiagnosticsSettings());
+            reader.Settings = new(new WorkerSettings { IntervalMinutes = 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true };
             clock.Advance(TimeSpan.FromMinutes(2));
             await sync.SecondCall.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
@@ -81,7 +99,7 @@ public class WorkerTests {
     [Fact]
     public async Task Worker_WhenDisabledAfterSync_DoesNotStartAnotherCycle() {
         var sync = new FakeSyncService();
-        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { IntervalMinutes = 1 }, new DiagnosticsSettings()) };
+        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { IntervalMinutes = 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true } };
         var clock = new TestClock();
         using var provider = BuildProvider(sync);
         using var worker = CreateWorker(provider, reader, clock);
@@ -89,11 +107,11 @@ public class WorkerTests {
         await worker.StartAsync(CancellationToken.None);
         try {
             await sync.FirstCall.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            reader.Settings = new(new WorkerSettings { Enabled = false, IntervalMinutes = 1 }, new DiagnosticsSettings());
+            reader.Settings = new(new WorkerSettings { Enabled = false, IntervalMinutes = 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true };
             clock.Advance(TimeSpan.FromMinutes(2));
             await Task.Delay(TimeSpan.FromMilliseconds(1500));
             Assert.False(sync.SecondCall.Task.IsCompleted);
-            reader.Settings = new(new WorkerSettings { Enabled = true, IntervalMinutes = 1 }, new DiagnosticsSettings());
+            reader.Settings = new(new WorkerSettings { Enabled = true, IntervalMinutes = 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true };
             await sync.SecondCall.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally { await worker.StopAsync(CancellationToken.None); }
@@ -102,7 +120,7 @@ public class WorkerTests {
     [Fact]
     public async Task Worker_DisablingDuringSync_LetsActiveCycleFinish() {
         var sync = new BlockingSyncService();
-        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { IntervalMinutes = 1 }, new DiagnosticsSettings()) };
+        var reader = new TestRuntimeSettingsReader { Settings = new(new WorkerSettings { IntervalMinutes = 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true } };
         var clock = new TestClock();
         using var provider = BuildProvider(sync);
         using var worker = CreateWorker(provider, reader, clock);
@@ -110,7 +128,7 @@ public class WorkerTests {
         await worker.StartAsync(CancellationToken.None);
         try {
             await sync.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            reader.Settings = new(new WorkerSettings { Enabled = false, IntervalMinutes = 1 }, new DiagnosticsSettings());
+            reader.Settings = new(new WorkerSettings { Enabled = false, IntervalMinutes = 1 }, new DiagnosticsSettings()) { HasCarbonXCredentials = true };
             await Task.Delay(TimeSpan.FromMilliseconds(1500));
             Assert.False(sync.Finished.Task.IsCompleted);
 
@@ -133,11 +151,12 @@ public class WorkerTests {
         public TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<bool> Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public async Task RunSync(CancellationToken ct = default, bool automatic = false) {
+        public async Task<int> RunSync(CancellationToken ct = default, bool automatic = false) {
             Interlocked.Increment(ref _callCount);
             Started.TrySetResult(true);
             await Release.Task.WaitAsync(ct);
             Finished.TrySetResult(true);
+            return 0;
         }
     }
 

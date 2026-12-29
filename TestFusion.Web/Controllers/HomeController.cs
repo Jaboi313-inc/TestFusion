@@ -1,5 +1,8 @@
 using TestFusion.Services.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+using TestFusion.Core;
+using TestFusion.Core.Helpers;
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 
@@ -65,9 +68,17 @@ public class HomeController : Controller {
         return View(result.Reports);
     }
 
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> SynchronizationStatus([FromServices] ISynchronizationStatusService statusService, [FromServices] IStringLocalizer<SharedResource> localizer, [FromServices] ITimeZoneService timeZoneService, CancellationToken cancellationToken) {
+        var status = await statusService.GetAsync(cancellationToken);
+        return Json(new { text = SynchronizationStatusDisplay.Format(status, localizer, timeZoneService), databaseUnavailable = status.DatabaseUnavailable, hasCarbonXCredentials = status.HasCarbonXCredentials });
+    }
+
     [HttpPost]
     public async Task<IActionResult> Refresh() {
-        await _sync.RunSync();
+        try { await _sync.RunSync(); }
+        catch (MissingCarbonXCredentialsException) { TempData["CarbonXCredentialsMissing"] = true; }
         return RedirectToAction(nameof(Index));
     }
 }

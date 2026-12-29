@@ -125,6 +125,38 @@ namespace TestFusion.Data.Migrations
                     b.ToTable("application_settings", (string)null);
                 });
 
+            modelBuilder.Entity("TestFusion.Core.Models.SynchronizationStatusRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedNever()
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("AutomaticSyncInProgress")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulSyncUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("NextAutomaticSyncUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("WorkerHeartbeatUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("WorkerInstanceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("synchronization_status", (string)null);
+
+                    b.HasData(new
+                        {
+                            Id = 1,
+                            AutomaticSyncInProgress = false
+                        });
+                });
+
             modelBuilder.Entity("TestFusion.Core.Models.TestReportModel", b =>
                 {
                     b.Property<string>("Id")

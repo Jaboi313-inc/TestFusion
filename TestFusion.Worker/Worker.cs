@@ -1,17 +1,31 @@
 using TestFusion.Core.Interfaces;
 using TestFusion.Core.Models;
 
-public class Worker(ILogger<Worker> logger, IRuntimeSettingsReader settingsReader, IServiceScopeFactory scopeFactory, TimeProvider? clock = null) : BackgroundService {
+public class Worker(ILogger<Worker> logger, IRuntimeSettingsReader settingsReader, IServiceScopeFactory scopeFactory, TimeProvider? clock = null, ISynchronizationStatusService? status = null) : BackgroundService {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly Guid _instanceId = Guid.NewGuid();
+    private volatile WorkerSchedule _schedule = new(false, null);
+    private sealed record WorkerSchedule(bool IsSyncing, DateTimeOffset? NextSyncUtc);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
         logger.LogInformation("Worker started");
         try {
-            await Task.WhenAll(RunDataFetchingLoop(stoppingToken), RunHeartbeatLoop(stoppingToken));
+            await Task.WhenAll(RunDataFetchingLoop(stoppingToken), RunHeartbeatLoop(stoppingToken), status == null ? Task.CompletedTask : RunStatusLoop(stoppingToken));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
-        finally { logger.LogInformation("Worker stopped"); }
+        finally {
+            if (status != null) { await status.StopWorkerAsync(_instanceId); }
+            logger.LogInformation("Worker stopped");
+        }
+    }
+
+    private async Task RunStatusLoop(CancellationToken stoppingToken) {
+        while (!stoppingToken.IsCancellationRequested) {
+            var schedule = _schedule;
+            await status!.ReportWorkerAsync(_instanceId, _clock.GetUtcNow(), schedule.IsSyncing, schedule.NextSyncUtc, stoppingToken);
+            await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
+        }
     }
 
     private async Task RunHeartbeatLoop(CancellationToken stoppingToken) {
@@ -44,19 +58,23 @@ public class Worker(ILogger<Worker> logger, IRuntimeSettingsReader settingsReade
             catch (Exception ex) {
                 if (!settingsUnavailable) { logger.LogWarning(ex, "Worker settings unavailable. Automatic synchronization paused until settings can be read"); }
                 settingsUnavailable = true;
+                _schedule = new(false, null);
                 await Task.Delay(PollInterval, stoppingToken);
                 continue;
             }
 
             var now = _clock.GetUtcNow();
-            if (previouslyEnabled != settings.Worker.Enabled) {
-                logger.LogInformation("Automatic synchronization {State}", settings.Worker.Enabled ? "enabled" : "paused");
-                if (settings.Worker.Enabled) { lastCompleted = null; }
-                previouslyEnabled = settings.Worker.Enabled;
+            var canSynchronize = settings.Worker.Enabled && settings.HasCarbonXCredentials;
+            if (previouslyEnabled != canSynchronize) {
+                logger.LogInformation("Automatic synchronization {State}", canSynchronize ? "enabled" : settings.Worker.Enabled ? "waiting for CarbonX credentials" : "paused");
+                if (canSynchronize) { lastCompleted = null; }
+                previouslyEnabled = canSynchronize;
             }
 
             var interval = TimeSpan.FromMinutes(Math.Clamp(settings.Worker.IntervalMinutes, 1, WorkerSettings.MaximumIntervalMinutes));
-            if (settings.Worker.Enabled && (lastCompleted == null || now - lastCompleted.Value >= interval)) {
+            _schedule = new(false, canSynchronize ? lastCompleted?.Add(interval) ?? now : null);
+            if (canSynchronize && (lastCompleted == null || now - lastCompleted.Value >= interval)) {
+                _schedule = new(true, null);
                 try {
                     await using var scope = scopeFactory.CreateAsyncScope();
                     await scope.ServiceProvider.GetRequiredService<ISyncService>().RunSync(stoppingToken, automatic: true);
@@ -64,6 +82,7 @@ public class Worker(ILogger<Worker> logger, IRuntimeSettingsReader settingsReade
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 catch (Exception) { logger.LogWarning("Sync cycle failed. Worker will retry after {Interval}", interval); }
                 lastCompleted = _clock.GetUtcNow();
+                _schedule = new(false, lastCompleted.Value.Add(interval));
             }
 
             await Task.Delay(PollInterval, stoppingToken);
