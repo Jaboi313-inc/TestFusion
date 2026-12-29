@@ -45,6 +45,8 @@ The Windows installer includes the application runtimes, local database, automat
 
 ### Desktop application
 
+The installer is published separately from the source code. Until a Windows setup executable is available in the releases, follow the instructions under **Desktop application from source**.
+
 1. Download the Windows x64 setup executable from the project's [releases](../../releases).
 2. Run the installer from your normal Windows desktop and approve the administrator prompt.
 3. Open TestFusion from the Start menu or desktop shortcut.
@@ -52,7 +54,7 @@ The Windows installer includes the application runtimes, local database, automat
 
 The installer automatically provisions PostgreSQL, applies the database migrations and registers the synchronization service. The web application is not installed with the desktop application.
 
-To update an existing managed installation, close TestFusion and run the new installer. It retains the database, settings, credentials and encryption keys and backs up the database before migration. Uninstalling through Windows Settings removes the application and its managed services but retains application data for recovery or reinstallation.
+To update an existing managed installation, close TestFusion and run the new installer. It retains the database, settings, credentials and encryption keys and backs up the database before migration. Uninstalling through Windows Settings removes the application and its managed services. By default, application data is retained for recovery or reinstallation. During interactive uninstallation, you can also choose to permanently delete the local database, backups, settings, credentials, encryption keys and logs.
 
 See [installer build and verification instructions](TestFusion.Setup/README.md) for building the setup executable from source.
 
