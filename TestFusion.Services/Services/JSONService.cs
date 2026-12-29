@@ -245,7 +245,7 @@ namespace TestFusion.Services.Services
                 : 0;
         }
 
-        private static string GetFirstResult(JsonElement rspResults) {
+        private static string? GetFirstResult(JsonElement rspResults) {
             if (rspResults.ValueKind != JsonValueKind.Object)
                 return null;
 
@@ -255,7 +255,7 @@ namespace TestFusion.Services.Services
             foreach (var item in arr.EnumerateArray())
             {
                 if (item.TryGetProperty("result", out var r))
-                    return r.GetString() ?? null;
+                    return r.GetString();
             }
 
             return null;

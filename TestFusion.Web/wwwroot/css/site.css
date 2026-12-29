@@ -150,3 +150,20 @@ body {
 .duration-error.field-validation-valid {
     display: none;
 }
+
+
+.database-connection-error {
+    width: fit-content;
+    max-width: 720px;
+    box-sizing: border-box;
+    margin: 20px;
+    padding: 16px;
+    border: 1px solid #e4b7b4;
+    border-radius: 8px;
+    background: #fff3f2;
+    color: #842029;
+}
+
+.database-connection-error p {
+    margin: 8px 0 12px;
+}

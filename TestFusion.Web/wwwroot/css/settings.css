@@ -1003,3 +1003,9 @@
 .settings-validation.field-validation-error {
     display: block;
 }
+
+#settings-import-file[hidden],
+#settings-import-dirty[hidden],
+#settings-import-size-error[hidden] {
+    display: none;
+}

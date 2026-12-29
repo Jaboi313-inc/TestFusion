@@ -371,3 +371,16 @@ FodyWeavers.xsd
 /DataProtectionKeys
 /TestFusion.Web/wwwroot/images/test-results
 /TestFusion.Web/wwwroot/images/icons
+
+# Local secrets and private application data
+.env
+.env.*
+!.env.example
+!.env.sample
+secrets.json
+*.p12
+*.pem
+*.key
+*.dump
+*.bak
+**/DataProtectionKeys/

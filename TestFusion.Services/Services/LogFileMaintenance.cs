@@ -10,7 +10,7 @@ public static class LogFileMaintenance {
         foreach (var file in Directory.EnumerateFiles(logDirectory, "*.jsonl")) {
             var fileName = Path.GetFileName(file);
             if (filePrefix != null && !fileName.StartsWith(filePrefix, StringComparison.OrdinalIgnoreCase)) { continue; }
-            if (!fileName.StartsWith("web-", StringComparison.OrdinalIgnoreCase) && !fileName.StartsWith("worker-", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!fileName.StartsWith("web-", StringComparison.OrdinalIgnoreCase) && !fileName.StartsWith("worker-", StringComparison.OrdinalIgnoreCase) && !fileName.StartsWith("maui-", StringComparison.OrdinalIgnoreCase)) continue;
 
             try {
                 if (File.GetLastWriteTimeUtc(file) >= cutoff) continue;

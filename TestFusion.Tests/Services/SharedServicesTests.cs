@@ -64,8 +64,8 @@ public class SharedServicesTests {
 
         Assert.True(SimulatedReportService.IsFakeReportId(report.Id));
         Assert.Equal(2, report.Tests.Count);
-        Assert.Equal(1, Assert.Single(report.Tests.Where(test => test.TestName == "Warm Up")).TestStatus);
-        var sub = Assert.Single(Assert.Single(report.Tests.Where(test => test.TestName == "Leak test")).SubTests);
+        Assert.Equal(1, Assert.Single(report.Tests, test => test.TestName == "Warm Up").TestStatus);
+        var sub = Assert.Single(Assert.Single(report.Tests, test => test.TestName == "Leak test").SubTests);
         Assert.All(sub.Results, value => Assert.Equal(Math.Round(value, 1), value));
         Assert.Equal(sub.Results.Any(value => value < sub.Min || value > sub.Max) ? 1 : 6, sub.ResultColor);
         Assert.EndsWith("%", sub.ResultAverage);
@@ -79,10 +79,10 @@ public class SharedServicesTests {
         report.Tests[0].TestName = "Warm Up : HP ERROR";
         report.Tests.Add(new TestModel { TestName = "Warm Up : SKIPPED", TestStatus = 1, TestType = "" });
         var tests = TestOverviewService.BuildUniqueTestOverview([JsonSerializer.Serialize(report)], new TestStringLocalizer());
-        var observed = Assert.Single(tests.Where(test => test.TestName == "Warm Up"));
+        var observed = Assert.Single(tests, test => test.TestName == "Warm Up");
         Assert.True(observed.ExistsInDatabase);
         Assert.False(observed.HasDescription);
-        var known = Assert.Single(tests.Where(test => test.TestName == "CFL"));
+        var known = Assert.Single(tests, test => test.TestName == "CFL");
         Assert.False(known.ExistsInDatabase);
         Assert.True(known.HasDescription);
     }
@@ -95,6 +95,15 @@ public class SharedServicesTests {
         Assert.Equal("Synchronization", entry.Category);
         Assert.Equal(12L, entry.DurationMs.GetValueOrDefault());
         Assert.Single(DebugLogService.FilterLogs([entry], "worker", "Synchronization", "Information", "123"));
+    }
+
+    [Fact]
+    public void ParseLogLine_RecognizesMauiDebugLogs() {
+        var entry = DebugLogService.ParseLogLine("""{"@t":"2026-10-18T12:00:00Z","@mt":"Debug opened","SourceContext":"TestFusion.Maui.Views.DebugPage"}""", "maui-test.jsonl");
+        Assert.NotNull(entry);
+        Assert.Equal("MAUI", entry.Application);
+        Assert.Equal("Debug", entry.Category);
+        Assert.Single(DebugLogService.FilterLogs([entry], "MAUI", null, null, null));
     }
 
     [Fact]

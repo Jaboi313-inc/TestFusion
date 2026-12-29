@@ -342,6 +342,18 @@
   <data name="DebugViewJson" xml:space="preserve">
     <value>View JSON</value>
   </data>
+  <data name="DebugJsonProgressReadStored" xml:space="preserve">
+    <value>Checking stored JSON…</value>
+  </data>
+  <data name="DebugJsonProgressFetchRaw" xml:space="preserve">
+    <value>Fetching raw JSON from CarbonX…</value>
+  </data>
+  <data name="DebugJsonProgressProcess" xml:space="preserve">
+    <value>Processing JSON…</value>
+  </data>
+  <data name="DebugJsonProgressCompareStored" xml:space="preserve">
+    <value>Comparing processed and stored JSON…</value>
+  </data>
   <data name="DebugRawJson" xml:space="preserve">
     <value>Raw JSON</value>
   </data>
@@ -442,7 +454,7 @@
     <value>Logs</value>
   </data>
   <data name="DebugLogsDescription" xml:space="preserve">
-    <value>Shows the latest 500 log entries from the web application and worker</value>
+    <value>Shows the latest 500 log entries from Web, Worker and MAUI</value>
   </data>
   <data name="Source" xml:space="preserve">
     <value>Source</value>
@@ -723,6 +735,48 @@
   <data name="SettingsResetDefaultsConfirm" xml:space="preserve">
     <value>Are you sure you want to restore the default settings{0} CarbonX credentials, Worker settings and debug settings are preserved{1}</value>
   </data>
+  <data name="SettingsBackupDescription" xml:space="preserve">
+    <value>Export or import saved settings. Sign-in details are not included.</value>
+  </data>
+  <data name="SettingsBackupExport" xml:space="preserve">
+    <value>Export settings</value>
+  </data>
+  <data name="SettingsBackupImport" xml:space="preserve">
+    <value>Import settings</value>
+  </data>
+  <data name="SettingsBackupSaveFirst" xml:space="preserve">
+    <value>Save or discard your changes before importing.</value>
+  </data>
+  <data name="SettingsBackupImportConfirm" xml:space="preserve">
+    <value>Do you want to replace the current settings? Your sign-in details will be preserved.</value>
+  </data>
+  <data name="SettingsBackupImporting" xml:space="preserve">
+    <value>Importing settings…</value>
+  </data>
+  <data name="SettingsBackupImported" xml:space="preserve">
+    <value>Settings imported successfully.</value>
+  </data>
+  <data name="SettingsBackupExported" xml:space="preserve">
+    <value>Settings exported successfully.</value>
+  </data>
+  <data name="SettingsBackupImportFailed" xml:space="preserve">
+    <value>The settings could not be imported.</value>
+  </data>
+  <data name="SettingsBackupExportFailed" xml:space="preserve">
+    <value>The settings could not be exported.</value>
+  </data>
+  <data name="SettingsBackupInvalid" xml:space="preserve">
+    <value>The file is not a valid or complete TestFusion settings file.</value>
+  </data>
+  <data name="SettingsBackupVersionUnsupported" xml:space="preserve">
+    <value>This version of the settings file is not supported.</value>
+  </data>
+  <data name="SettingsBackupFileTooLarge" xml:space="preserve">
+    <value>The settings file must not exceed 64 KB.</value>
+  </data>
+  <data name="SettingsBackupValuesInvalid" xml:space="preserve">
+    <value>The settings file contains invalid values. No settings have been changed.</value>
+  </data>
   <data name="SettingsSaved" xml:space="preserve">
     <value>Settings have been saved</value>
   </data>
@@ -993,6 +1047,12 @@
   <data name="SettingsResultLimitsDragRule" xml:space="preserve">
     <value>Drag to reorder the rule; use the up or down arrow keys with a keyboard</value>
   </data>
+  <data name="SettingsResultLimitsMoveUp" xml:space="preserve">
+    <value>Move rule up</value>
+  </data>
+  <data name="SettingsResultLimitsMoveDown" xml:space="preserve">
+    <value>Move rule down</value>
+  </data>
   <data name="SettingsResultLimitsInsertBelow" xml:space="preserve">
     <value>Insert rule below</value>
   </data>
@@ -1225,7 +1285,7 @@
     <value>Automatic synchronization</value>
   </data>
   <data name="SettingsAutomaticSynchronizationDescription" xml:space="preserve">
-    <value>The Worker must be started separately.</value>
+    <value>Automatic synchronization is handled by the separate Worker.</value>
   </data>
   <data name="SettingsWorkerEnabled" xml:space="preserve">
     <value>Enable automatic synchronization</value>
@@ -1255,7 +1315,7 @@
     <value>Worker and logging</value>
   </data>
   <data name="DebugRuntimeSettingsDescription" xml:space="preserve">
-    <value>Technical settings for Web and Worker. Log files are checked for retention approximately every minute.</value>
+    <value>Technical settings for Web, Worker and MAUI. Log files are checked for retention approximately every minute.</value>
   </data>
 	<data name="DebugRuntimeGeneral" xml:space="preserve">
 		<value>General</value>
@@ -1292,5 +1352,119 @@
   </data>
   <data name="DebugThresholdInvalid" xml:space="preserve">
 		<value>Enter a whole-number duration between 1 millisecond and 1 hour.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="SynchronizationInProgress" xml:space="preserve">
+    <value>Fetching reports from CarbonX…</value>
+  </data>
+  <data name="SynchronizationCompleted" xml:space="preserve">
+    <value>Synchronization completed. New reports: {0}.</value>
+  </data>
+  <data name="SynchronizationFailed" xml:space="preserve">
+    <value>Reports could not be synchronized. Check the CarbonX settings and connection, and try again.</value>
+  </data>
+  <data name="InjectorOverviewLoadFailed" xml:space="preserve">
+    <value>Unable to load reports. Check the database connection and try again.</value>
+  </data>
+  <data name="InjectorOverviewInvalidDateRange" xml:space="preserve">
+    <value>The start date must be on or before the end date.</value>
+  </data>
+  <data name="AnalysisLoadFailed" xml:space="preserve">
+    <value>The injector comparison could not be loaded.</value>
+  </data>
+  <data name="PDFProgressGenerating" xml:space="preserve">
+    <value>Generating PDF…</value>
+  </data>
+  <data name="PDFProgressReady" xml:space="preserve">
+    <value>PDF ready — choose where to save it.</value>
+  </data>
+  <data name="PDFProgressSaving" xml:space="preserve">
+    <value>Saving PDF…</value>
+  </data>
+  <data name="PDFProgressDownloading" xml:space="preserve">
+    <value>Downloading PDF…</value>
+  </data>
+  <data name="PDFExportFailed" xml:space="preserve">
+    <value>The PDF could not be exported.</value>
+  </data>
+  <data name="SettingsLoadFailed" xml:space="preserve">
+    <value>The settings could not be loaded.</value>
+  </data>
+  <data name="SettingsSaveFailed" xml:space="preserve">
+    <value>The settings could not be saved.</value>
+  </data>
+  <data name="SettingsResetFailed" xml:space="preserve">
+    <value>The default settings could not be restored or reloaded.</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="DebugLoadFailed" xml:space="preserve">
+    <value>The debug overview could not be loaded.</value>
+  </data>
+  <data name="DebugActionFailed" xml:space="preserve">
+    <value>The debug operation could not be completed.</value>
+  </data>
+  <data name="DebugExportFailed" xml:space="preserve">
+    <value>The file could not be exported.</value>
+  </data>
+  <data name="DesktopLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="DesktopLanguageChange" xml:space="preserve">
+    <value>Change language</value>
+  </data>
+  <data name="DesktopLanguageBusy" xml:space="preserve">
+    <value>Wait for the current operation to finish before changing the language.</value>
+  </data>
+  <data name="DesktopLanguageReloadConfirm" xml:space="preserve">
+    <value>Changing the language reloads the current page. Unsaved changes, filters and temporary selections may be lost. Continue?</value>
+  </data>
+  <data name="DesktopLanguageFailed" xml:space="preserve">
+    <value>The language could not be changed.</value>
+  </data>
+  <data name="SynchronizationWorkerStatus" xml:space="preserve">
+    <value>Automatic synchronization</value>
+  </data>
+  <data name="SynchronizationWorkerUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="SynchronizationWorkerStopped" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="SynchronizationWorkerPaused" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="SynchronizationWorkerRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="SynchronizationWorkerSynchronizing" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="SynchronizationLastSuccessful" xml:space="preserve">
+    <value>Last successful synchronization</value>
+  </data>
+  <data name="SynchronizationNextAutomatic" xml:space="preserve">
+    <value>Next synchronization</value>
+  </data>
+  <data name="DatabaseConnectionUnavailable" xml:space="preserve">
+    <value>The database is unavailable.</value>
+  </data>
+  <data name="DatabaseConnectionHint" xml:space="preserve">
+    <value>Check whether PostgreSQL is running and accessible, then try again.</value>
+  </data>
+  <data name="ButtonRetryConnection" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="CarbonXCredentialsMissingTitle" xml:space="preserve">
+    <value>CarbonX credentials missing</value>
+  </data>
+  <data name="CarbonXCredentialsMissingMessage" xml:space="preserve">
+    <value>Enter your CarbonX email address and password in Settings before fetching reports.</value>
+  </data>
+  <data name="SynchronizationWorkerWaitingForCredentials" xml:space="preserve">
+    <value>Waiting for credentials</value>
   </data>
 </root>

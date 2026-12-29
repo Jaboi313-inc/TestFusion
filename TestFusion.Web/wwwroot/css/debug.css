@@ -277,7 +277,8 @@
         margin: 0;
     }
 
-.json-preview-card pre {
+.json-preview-card pre,
+.json-preview-card .skeleton-json-code {
     height: 560px;
     overflow: auto;
     box-sizing: border-box;
@@ -658,7 +659,8 @@
         grid-template-columns: 1fr;
     }
 
-    .json-preview-card pre {
+    .json-preview-card pre,
+    .json-preview-card .skeleton-json-code {
         height: 400px;
     }
 
